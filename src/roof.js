@@ -146,7 +146,14 @@
   box(C.darkGlass,mid,back,garden+1.65,right-left,.2,3.53);
   for(let i=0;i<=6;i++)box(C.frame,left+.12+(right-left-.24)*i/6,back+.14,garden+1.62,.16,.22,3.34);
   guard([left,edgeA],[right,edgeB],garden);
-  const truss=finish(0x848d98,.52),low=garden-2*FH;
+  const truss=finish(0x919492,.52),low=garden-2*FH;
+  // Recessed window strip behind the exposed diagonal bracing.
+  const angle=-Math.atan2(edgeB-edgeA,right-left),span=Math.hypot(right-left,edgeB-edgeA);
+  const front=(edgeA+edgeB)/2;
+  box(C.darkGlass,mid,front-1.23,garden-3.01,span,.16,5.25,0,angle);
+  for(let i=0;i<=10;i++){
+   box(C.steel,left+(right-left)*i/10,edgeA+(edgeB-edgeA)*i/10-1.1,garden-3.01,.094,.22,5.29,0,angle)
+  }
   for(const dz of [0,-4.7]){
    const pt=t=>new THREE.Vector3(left+t*(right-left),garden-.42,edgeA+(edgeB-edgeA)*t+dz);
    function beam(a,b,width){
@@ -154,7 +161,7 @@
     const e=new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1,0,0),v.normalize()));
     box(truss,m.x,m.z,m.y,length,width,width,e.x,e.y,e.z)
    }
-   const chord=t=>{const p=pt(t);p.y=low+Math.abs(t-.5)*3.1;return p};
+   const chord=t=>{const p=pt(t);p.y=low+Math.abs(t-(side<0?.32:.68))*2.83;return p};
    beam(pt(0),pt(1),.43);
    for(let i=0;i<=4;i++){
     const t=i/4;
@@ -307,7 +314,7 @@
   box(iron,x,z,deck+.629,1.06,1.23,.146);
   box(coping,x,z,deck+.779,1.36,1.51,.17)
  }
- for(const [x,z] of [[-38,-40],[-23,-40],[-11,-38],[17,-40],[33.3,-40],[42,-36],
+ for(const [x,z] of [[-38,-39.45],[-23,-40],[-11,-38],[17,-40],[33.9,-35],[42,-34],
   [-38,40],[-32,40],[-23,40],[-5,41],[-1,41],[2,41],[8,35],[20.4,40],[26.4,40],[33,40],[39,37],[47,26]]){
   footing(x,z,.7,.7,.085);
   box(blue,x,z,deck+.285,.76,.76,.57,0,0,0,cyl);

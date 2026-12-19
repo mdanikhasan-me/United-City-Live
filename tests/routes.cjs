@@ -36,7 +36,8 @@ const url=process.env.UIU_URL||require('url').pathToFileURL(require('path').reso
    const west=impact(court(-55,-57),court(-49,-57));
    const middle=impact(court(1,-65),court(1,-58));
    if(west===1||middle===1)throw Error('Walked through closed gate '+[west,middle]);
-   traverse('motorcycle',court,[[-44,-66],[-44,-56]]);
+   if(impact(court(-44,-66),court(-44,-56))===1)throw Error('Former car gate should be closed');
+   traverse('motorcycle',court,[[-33,-66],[-33,-56],[-41,-52]]);
    traverse('farGate',court,[[33,-57],[33,-66]]);
    traverse('left',u,[[-10,57],[-10,37]]);
    traverse('right',u,[[6,57],[6,51.31],[9.3,45.61],[9.3,37.2],[7.9,34.3]]);

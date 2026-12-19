@@ -59,7 +59,7 @@ function makeCar(roadEdges){
    if(a>=0&&b>=0&&z>=0||a<=0&&b<=0&&z<=0)return true
   }
   const e=(x-19.45)*cos+(y+104.16)*sin,n=(y+104.16)*cos-(x-19.45)*sin;
-  return e> -53&&e<38&&n> -73.5&&n< -55.65
+  return e> -53&&e<40&&n> -73.5&&n< -55.1
  }
  function loose(e,n){
   const x=-Math.sin(c.angle),y=Math.cos(c.angle);
@@ -78,7 +78,7 @@ function makeCar(roadEdges){
   obstacle(b.x,b.y,b.angle*Math.PI/180,b.d-.88,b.w-.88,b.parked)
  }
  for(const [x,y,w,h,a] of mapData.skyline)obstacle(x,y,a*Math.PI/180,h/2,w/2);
- obstacle(19.45-4.395*cos+61.86*sin,-104.16-4.395*sin-61.86*cos,12.95*Math.PI/180,.855,31.745);
+
  const halfWidth=[.97,.91,.99,1.11,1.23,.72,.49,.4];
  // Minimum translation along one of the two vehicles' four separating axes.
  let nx=0,ny=0,depth=0;

@@ -4,27 +4,48 @@
  const paving=SM({map:tex(512,512,(g,w,h)=>{
   g.fillStyle='#82786b';g.fillRect(0,0,w,h);
   for(let j=0;j<24;j++)for(let i=-1;i<=12;i++){
-   const a=165+rand()*37;g.fillStyle='rgb('+a+','+(a-8)+','+(a-24)+')';
+   const a=122+rand()*25;g.fillStyle='rgb('+a+','+(a-8)+','+(a-24)+')';
    g.fillRect((i+.5*(j%2))*w/12+1,j*h/24+1,w/12-1.7,h/24-1.6)
   }
  }),roughness:.92});paving.name='Parking pavers';
- const bump=paint('Safety amber',0xf3a324),racing=paint('Reflective strip',0xc8332d);
+ const bump=paint('Safety amber',0xc48339),racing=paint('Reflective strip',0xc8332d);
  const pave=(x,n,w,l)=>p(paving,x,n,.125,1,1,1,0,wbox(w,.162,l,3.1));
- pave(-43.84,-5.3,16.24,88);pave(-43.8,-54.38,16.23,10.41);pave(-43.8,-61,16.23,3.14);
- p(cement,-36.12,0,4,.61,77.8,7.7);
- for(let j=-36;j<38;j+=.8){
-  p(umber,-36.53,j,4.07,.27,.774,7.5);
-  for(let n=0;n<8;n++)p(umber,-36.76,j+.08*(n%2),.96+n*.85,.23,.29,.116)
+ pave(-41.9,-46.7,12.31,17.22);
+ pave(-41.9,34.4,12.31,11.86);
+ // Shared surface with a soft contact band under the brick arcade.
+ const garageFloor=SM({map:tex(256,512,(g,w,h)=>{
+  const wash=g.createLinearGradient(0,0,w,0);
+  wash.addColorStop(0,'#71695e');wash.addColorStop(.18,'#8b8176');
+  wash.addColorStop(.68,'#a19a8c');wash.addColorStop(1,'#aaa394');
+  g.fillStyle=wash;g.fillRect(0,0,w,h);
+  for(let i=0;i<4700;i++){
+   g.fillStyle=i%2?'#fffde81d':'#41392c20';g.fillRect(campusVariation(i,5)*w,campusVariation(i,6)*h,1.6,1.6);
+  }
+ }),roughness:.92});
+ garageFloor.map.repeat.y=5;
+ p(garageFloor,-41.9,-4.82,.091,12.31,66.61,.23);
+ for(let j=-37;j<29;j+=4.42)p(joint,-41.9,j,.209,12.31,.018,.005);
+ // Screen wall continues down to the parking slab. Map brick in metres,
+ // including the low courses between columns.
+ p(C.brick,-36.35,-.31,4.05,1,1,1,0,wbox(.42,7.84,76.32,4));
+ for(let j=-36;j<38;j+=8.1){
+  p(C.cast,-36.59,j,4.05,.19,.32,7.8);
+  p(grille,-36.91,j,3.81,.71,.06,.043);
+  p(oil,-37.17,j,3.88,.35,.18,.105);
+  p(C.lamp,-37.17,j,3.82,.26,.105,.021);
  }
- for(let j of [-37.32,-33.5,-26.8,-20.56,-9.07,-2.8,9.94,16.5,28.32,37.13]){
-  const x=Math.abs(j)>29?-40.75:(j>0&&j<14||j<0&&j>-5)?-47.9:-44.43;
-  p(patina,x,j,4,.58,.73,7.7);p(cladBase(),(x-36.17)/2,j,5.48,Math.abs(x+36.15)+.48,.65,.46);
-  p(grille,-37,j,4.79,1.54,.12,.12);p(lantern,-37.66,j,4.66,.36,.38,.09);
+ // The front row carries the brick screens. Beams return to the inner wall.
+ for(const [x,j] of parkingPiers){
+  p(patina,x,j,4,.59,.68,7.9);
+  p(patina,(x-36.17)/2,j,7.39,Math.abs(x+36.15)+.5,.65,.54);
+  p(grille,-37,j,7.1,1.54,.12,.12);p(lantern,-37.66,j,7,.36,.38,.09);
   p(precast,x,j,.55,.77,.92,.69)
  }
- function cladBase(){return patina}
- for(let [x,d,ww,ll] of [[-38.65,-32.25,5.6,10.35],[-40.1,-14.72,9.1,12.25],[-41.81,3.78,12.85,13.19],[-40.12,22.24,9.11,12.2],[-38.61,33.1,5.68,9.48]]){
-  p(precast,x,d,7.41,ww,ll,.47);for(let j=-3;j<=3;j++)p(joint,x,d+j*ll/7.2,7.13,ww,.094,.22)
+ for(const [x,n] of parkingPiers){
+  const span=-36.36-x;
+  p(C.cast,x+span/2,n,4.42,span,.35,.37);
+  p(grille,x-.37,n,3.69,.86,.075,.065);
+  p(grille,x-.81,n,3.75,.41,.24,.11);
  }
  // Split-level ramp protected by concrete walls. Depth is estimated from the visible entry.
  const zTop=.19,zBottom=-3.38,y0=-54.97,y1=-36.15,L=y1-y0;
@@ -40,22 +61,67 @@
   for(let i=0;i<7;i++)p(lantern,x-sign*.22,-52+i*2.43,.405-i*.46,.18,.46,.16)
  }
  for(let i=0;i<40;i++)p(i%2?joint:precast,-31.61,y0+i*L/40,zTop-i*3.57/40+.03,5.08,.072,.032);
- p(lobby,-31.7,-41.34,4.24,7.88,10.93,.132);
+ p(glass,-31.7,-41.34,4.24,7.88,10.93,.132);
+ for(let i=1;i<6;i++)p(grille,-35.64+1.31*i,-41.34,4.32,.057,10.91,.069);
  for(let j=-46;j<=-36.8;j+=1.32)p(grille,-31.7,j,4.16,8.06,.136,.22);
  for(let h of [-35.64,-27.79]){p(grille,h,-41.32,4.17,.185,11.08,.26);for(let n of [-45.91,-37.53])p(grille,h,n,2.14,.15,.15,4.28)}
  sign(p,'P    ↓',-31.59,-46.8,3.53,5,.18,0,'#f1f6f9','#24495e');
- for(let x of [-45.31,-41.03]){
-  p(bump,x,-46.24,.93,.46,.55,1.49);p(oil,x,-46.24,1.73,.47,.57,.169);
-  p(chalk,x,-46.31,2.97,.127,.13,3.46);
-  for(let j=0;j<4;j++)p(racing,x,-46.31,1.99+j*.77,.14,.145,.36)
+ // Five short barrier arms, each with a return stand, matching the
+ // owner's entrance photo. The clear aisle is between the two rows.
+ const armLine=-46.24;
+ for(let j=0;j<5;j++){
+  const x=-46.12+1.85*j;
+  p(precast,x,armLine,.285,.64,.61,.16);
+  p(bump,x,armLine,.862,.42,.46,1.01);
+  p(C.core,x,armLine-.25,.84,.084,.056,.084);
+  p(chalk,x-.8,armLine-.06,1.25,1.79,.094,.097);
+  for(const dx of [-.41,-1.3])p(racing,x+dx,armLine-.06,1.25,.315,.102,.101);
+  const rest=x-1.52;
+  p(C.core,rest,armLine-.05,.33,.24,.25,.25);
+  p(C.band,rest,armLine-.05,.776,.076,.086,.7);
+  p(C.band,rest+.066,armLine-.05,1.17,.073,.084,.205,0,unit,-41);
+  p(joint,x,armLine-1.04,.227,.51,2.4,.038);
+  for(let k=0;k<4;k++)p(bump,x,armLine-.46-k*.5,.25,.36,.14,.014);
  }
- const westStart=-61.1,westEnd=42.42,mid=(westStart+westEnd)/2,length=westEnd-westStart;
- for(let n=westStart+2.63;n<westEnd;n+=2.63)p(grille,-51.86,n,1.28,.072,.08,2.35);
- for(let h of [.59,1.24,2.11])p(edge,-51.86,mid,h,.07,length,.064);
- for(let n=westStart+.12;n<westEnd;n+=.242)p(grille,-51.86,n,1.21,.036,.038,1.94);
- p(umber,-51.86,mid,.26,.33,length,.54);
- border(p,-52.28,mid,.76,length,.58,1.07,90);
- const black=paint('Saddle',0x242127,.63),colors=[oil,edge,roofRed,blueRoof,black,cement,teal,saffron];
+ // The garden is inside the fence. Keep a clipped hedge on the parking
+ // edge, two thin wires, roses and the distinctive row of raised topiary.
+ const start=-54.9,end=40.3,mid=(start+end)/2,length=end-start;
+ p(green,-49.95,mid,.135,3.79,length,.21);
+ p(wood,-49.66,mid,.236,.81,length,.032);
+ p(C.core,-48.07,mid,.226,.17,length,.29);
+ border(p,-48.43,mid,.59,length,.66,.76,90);
+ for(let n=start;n<=end;n+=3.15)p(grille,-48.14,n,.637,.03,.035,.85);
+ for(const h of [.75,1.02])p(edge,-48.14,mid,h,.023,length,.022);
+ for(let j=0;j<30;j++){
+  const n=start+1.55+3.15*j;
+  p(wood,-51.03,n,.78,.081,.081,1.21,0,cyl6);
+  p(leaves[0],-51.03,n,1.43,1.34,1.49,.65,0,round);
+  if(j%5===2)gardenTree(p,-50.46,n-1.21,4.86+.5*Math.cos(j),j*113);
+  for(let i=0;i<3;i++){
+   const t=n+i-.87,x=-49.66+.21*Math.sin(j+i),height=.38+.49*campusVariation(i,j);
+   p(leaves[1],x,t,.23+height*.5,.056,.065,height,0,cyl6);
+   for(const side of [-1,1]){
+    p(leaves[i+1],x+.12*side,t-.1*side,.17+height*.69,.25,.45,.16,j*22,blob,side*32);
+    p(leaves[0],x-.08*side,t+.12*side,.18+height*.44,.23,.35,.13,j*37,blob,-side*19);
+   }
+   p((i+j)%4?flower:salmon,x,t,.26+height,.205,.214,.172,j*45,blob);
+  }
+ }
+ // Screen between the field and parking with a brick guard post.
+ campusFence(p,-51.86,40.3,-35.72,40.3);
+ p(C.brick,-50.12,42.12,1.49,1,1,1,0,wbox(2.06,3,1.91,4));
+ p(C.cast,-50.12,42.12,3.05,2.59,2.48,.16);
+ for(const x of [-50.51,-49.77])p(glass,x,41.13,1.963,.665,.098,1.43);
+ const exit=SM({map:tex(256,205,(g,w,h)=>{
+  g.fillStyle='#f6eacf';g.fillRect(0,0,w,h);
+  g.fillStyle='#b8211d';g.font='bold 69px Arial';g.textAlign='center';g.fillText('EXIT',128,85);
+  g.fillRect(41,132,143,18);g.beginPath();g.moveTo(170,110);g.lineTo(222,141);g.lineTo(170,172);g.fill();
+ },false)});
+ p(exit,-40.31,32.72,1.28,.72,.042,.58);
+ p(C.core,-40.31,32.72,.61,.039,.042,.83);
+ for(let x of [-40.49,-40.13])p(C.core,x,32.72,.231,.036,.44,.052);
+ p(C.core,-40.31,32.72,.229,.4,.056,.046);
+ const black=paint('Saddle',0x242127,.63),colors=[oil,edge,roofRed,blueRoof,black,oil,edge,black];
  const motorcycle=fleet.build('Motorcycle',656,({shell,side,end,box,rod,spoked,face})=>{
   const rubber=0x191d23,steel=0x99a1a7,coat=null;
   for(const s of [-1,1]){
@@ -92,7 +158,7 @@
   }
  });
  function farBike(moving){
-  return fleet.build('Motorcycle far '+moving,moving?132:44,({face,shell,box})=>{
+  return fleet.build('Motorcycle far '+moving,moving?132:72,({face,shell,box})=>{
    for(const z of [-.644,.644])for(const s of [-1,1]){
     const rim=[];
     for(let j=0;j<8;j++)rim.push([s*.066,.315+.315*Math.cos(j*Math.PI/4),z+s*.315*Math.sin(j*Math.PI/4)]);
@@ -100,6 +166,10 @@
    }
    box(0x262d32,0,.54,-.123,.297,.384,1.319);
    box(null,0,.851,.134,.381,.27,.783,'paint');
+   if(!moving){
+    box(0x242a2f,0,1.04,.404,.69,.055,.079);
+    box(0x26282c,0,.793,-.522,.32,.17,.64);
+   }
    if(moving){
     box(0x222328,0,1.688,-.015,.327,.35,.302);
     shell(null,[[.838,.154,-.426,-.138,.054],[1.54,.213,-.217,.025,.065]],'paint');
@@ -112,21 +182,26 @@
   const x=moving?e:19.45+e*c-n*s,y=moving?n:-104.16+n*c+e*s,angle=moving?a:12.95+a;
   const b=site('Motorcycles',x,y,angle,moving?-.112:0);
   const col=colors[rand()*colors.length|0];
-  motorcycle(b,col,.222);
-  farBike(moving)(site('Parked bikes',x,y,angle,moving?-.112:0),col,.222);
+  if(!moving){
+   const shadow=new THREE.Matrix4().makeRotationY(angle*rad);
+   shadow.scale(new THREE.Vector3(1.12,1,2.43)).setPosition(-x,.219,y);
+   parkedShadows.push({shadow,x,y,overnight:false});
+  }
+  motorcycle(b,col,moving?.222:.207);
+  farBike(moving)(site('Parked bikes',x,y,angle,moving?-.112:0),col,moving?.222:.207);
   if(moving)rider(true)(b,[teal,chalk,truckBlue,roofRed,edge][Math.abs(Math.floor(x))%5],.222)
  }
- for(let side of [-1,1]){
-  const x=side===-1?-49.71:-38.05;
-  for(let j=0;j<68;j++){
-   const n=-39.2+j*1.095;
-   if(j%11===3||j%17===0)continue;
-   p(chalk,x,n-.51,.217,1.98,.045,.017,side*13);
-   bike(x,n,side===-1?-76+rr(-5,5):104+rr(-5,5))
+ // Break the rows at the pier feet and leave the apron clear of bikes.
+ for(const outer of [false,true]){
+  for(let j=0;j<61;j++){
+   const n=-39.2+j*1.23,x=(outer?-46.59:-38.03)+.22*Math.sin(j*3.7);
+   if((j+Number(outer)*3)%9===0||j%13===5)continue;
+   if(parkingPiers.some(([u,v])=>Math.abs(x-u)<1.65&&Math.abs(n-v)<1.12))continue;
+   if(outer&&n>28||!outer&&n<-36)continue;
+   p(bump,x,n-.58,.214,2.05,.058,.011,outer?8:-9);
+   bike(x,n,outer?rr(69,92):rr(-112,-85))
   }
  }
- for(let x of [-49.36,-39.49])for(let i=0;i<5;i++)bike(x,-44.66+i*1.1,x<-43?-82:93);
- for(let x of [-47.55,-38.8])for(let j=0;j<5;j++)p(chalk,x,-51.16+j*1.08,.214,1.8,.059,.014);
  for(const [x,y,a,k] of mapData.traffic)if(k===7)bike(x,y,a,true);
  finish()
 }

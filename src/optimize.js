@@ -64,6 +64,9 @@ function batchDistrict(){
     const w=a[0]*a[0]+a[1]*a[1]+a[2]*a[2],h=a[4]*a[4]+a[5]*a[5]+a[6]*a[6],d=a[8]*a[8]+a[9]*a[9]+a[10]*a[10];
     const second=Math.sqrt(Math.max(Math.min(w,h),Math.min(d,Math.max(w,h))));
     size=Math.min(r,second*1.65+Math.min(r*.067,.19));
+    // Cull narrow campus rails and trims below their readable size. Preserve
+    // the load-bearing frame and the silhouette from distant map views.
+    if(parent===S&&second<.22)size=Math.min(size,second*1.75);
     if(name==='Field boundary'&&second<.065)size*=.54;
     if(name==='District walls'&&second<.063)size*=.53;
     if(name==='Courtside pavilions'&&r<1.4)size*=.55;

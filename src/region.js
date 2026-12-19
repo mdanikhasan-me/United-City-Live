@@ -27,12 +27,7 @@ const gardenWall=(b,x0,y0,x1,y1,h=1.72)=>{
  for(const x of [-47,-38,-31,-23])gardenTree(lot,x,-79.81,4.14+.71*Math.cos(x),x*13)
 }
 for(const [x,y,X,Y] of mapData.fieldRing){
- const l=Math.hypot(X-x,Y-y),angle=Math.atan2(Y-y,X-x)/rad;
- const b=site('Field boundary',(x+X)/2,(y+Y)/2,angle);
- b(tile,0,0,.265,l+.021,.259,.55);b(clad,0,0,.595,l+.035,.306,.099);
- b(parapet,-l/2,0,.953,.175,.194,1.907);
- for(let z of [.77,1.82])b(gate,0,0,z,l+.032,.063,.07);
- for(let j=1;j<12;j++)b(gate,-l/2+l*j/12,0,1.289,.039,.044,1.19)
+ campusFence(site('Field boundary',x,y),0,0,X-x,Y-y);
 }
 for(const [x,y,a,d,k] of mapData.walls){
  const z=k===0?.48:k===1?1.62:k===2?.3:k===3?1.73:k===4?1.26:.73;
@@ -185,38 +180,18 @@ for(const [x,y,w,d,a,n,k] of mapData.towers){
  }
  g(parapet,0,0,4.34,10.87,1.03,.62)
 }
-// UIU field gate, cantilevered wall strips, perimeter, seating and drop-off.
+// The field marker is one straight slab with flush lettering.
 {
- const b=site('District UIU',19.45,-104.16,12.95);
- for(let si of [-1,1]){
-  for(let j=0;j<=13;j++){
-   const z=.69+j*3.59;
-   if(j!==13)for(let x of [-34,-28,28,34]){
-    const n=si*39.06;
-    if(j<10){
-     b(grille,x,n,z+1.79,.07,.09,3.07);
-     b(clad,x,n,z+.43,1.45,.26,.123)
-    }
-   }
-  }
- }
- for(let j of [2,3,10,11,12,13]){
-  b(clad,-35+j*5.4,-45.5,.31,4.95,1.6,.22);
-  for(let i=0;i<4;i++)b(tile,-35+j*5.4+i*.57,-43.5,.31,.54,2,.19)
- }
- for(let t of [0,1,2])for(let i=3;i<17;i++){
-  b(tile,-37+4.6*i,-51+t*.71,.195,4.54,.64,.117)
- }
- const g=site('District monument',-81,144,10);
- g(parapet,0,0,5.2,1.45,1.09,10.41);g(parapet,0,0,10.61,2.12,1.54,2.6);
- const mark=SM({map:roofSignTex(),roughness:.45});mark.name='District insignia';
- g(mark,0,.81,10.56,2,.11,.73);
- for(let i=0;i<2;i++)g(parapet,2.62+i*.67,0,2.5,.25,.53,5);
-
+ const g=site('District monument',-78.5,144,10);
+ g(C.cast,0,0,7.33,2.84,1.23,14.84);
+ g(C.slab,0,0,.23,3.17,1.74,.62);
+ for(let i=1;i<10;i++)g(C.core,0,0,i*1.47,2.85,1.24,.026);
+ const mark=SM({map:roofSignTex(),roughness:.82});mark.name='District insignia';
+ for(const side of [-1,1])g(mark,0,.624*side,11.15,2.82,.022,1.28);
 }
 // High polymer shade, painted vault ribs, village verandas and a timber spectator rail.
 {
- const b=site('District sports hall',7.467,-211.352,12.95);
+ const b=site('District sports hall',...hallSite);
  for(let k of [-1,1]){
   for(let n=0;n<16;n++){
    b(sandstone,13.16*k,n*1.43-10.71,4.14,.23,1.32,7.9);

@@ -6,11 +6,14 @@ const trafficStep=1/30;
 const passingBikes=[],darting=[];
 const vehicleWidths=[.97,.91,.99,1.11,1.23,.72,.49,.4];
 let live=false,trafficClock=0,quietHours=false;
-// The rear loop turns through the two end gates.
+// Metres in the site frame. The two curves pass through the gate centres.
+// Keep the former entrance at -44 clear of all drop-off traffic.
+const campusGates={west:[-37,-28.5],east:[27.1,39.9],line:-62.2};
 const court=[];
-for(const [x,y,a] of [[30,-62,-90],[-40,-62,90]]){
+for(const [edges,a] of [[campusGates.east,-90],[campusGates.west,90]]){
+ const radius=4.35,x=(edges[0]+edges[1])/2-Math.sign(edges[0])*radius;
  for(let j=0;j<=24;j++){
-  const t=(a+j*7.5)*Math.PI/180,u=x+3.8*Math.cos(t),n=y+3.8*Math.sin(t),r=12.95*Math.PI/180;
+  const t=(a+j*7.5)*Math.PI/180,u=x+radius*Math.cos(t),n=campusGates.line+radius*Math.sin(t),r=12.95*Math.PI/180;
   court.push([19.45+u*Math.cos(r)-n*Math.sin(r),-104.16+n*Math.cos(r)+u*Math.sin(r)])
  }
 }

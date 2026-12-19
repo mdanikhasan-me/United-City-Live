@@ -7,7 +7,7 @@ const R=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-per
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;
 const root=new THREE.Scene(),S=new THREE.Group(),cam=new THREE.PerspectiveCamera(46,1,.38,6500),ctl={target:new THREE.Vector3()};
 const hemi=new THREE.HemisphereLight(0xfffaff,0xc2b6a2,.67),sun=new THREE.DirectionalLight(0xffedd1,1.01);root.add(hemi,sun,sun.target);
-sun.castShadow=true;sun.shadow.mapSize.setScalar(constrained?1024:2048);sun.shadow.bias=-.00012;sun.shadow.normalBias=.09;
+sun.castShadow=true;sun.shadow.mapSize.setScalar(constrained?1024:2048);sun.shadow.bias=-.00012;sun.shadow.normalBias=.047;
 root.fog=new THREE.FogExp2(0xd8e4ea,.00187);
 /*MODEL*/
 /*lod*/
@@ -318,15 +318,19 @@ const illumination=[];
 for(const [x,n,h,power,radius,color] of [[-294,-109,7.46,1.64,33,0xffdbb4],[-262,-108,13.46,1.48,42,0xffebcc],[-281,-108,31.46,1.5,28,0xffdcaa],[-293,-121,4.46,1.4,14,0x87deff],[-124,86,7,3,36,0xffdb9a],[5,-60,5,1.81,26,0xffda97],[26,-61,8,2.5,34,0xffe1ac],[1,-244,3,2,16,0xffb671]]){
  const p=new THREE.PointLight(color,0,radius,1.6);p.position.set(-x,h,n);p.userData.power=power;root.add(p);illumination.push(p)
 }
+const campusPoint=(x,n,h)=>{
+ const a=12.95*rad;
+ return [19.45+x*Math.cos(a)-n*Math.sin(a),-104.16+n*Math.cos(a)+x*Math.sin(a),h];
+};
 const views={
  'Campus':[[102,263,145],[-65,-24,8],51],
- 'Entrance':[[36.1,-168,3.23],[30.7,-145.2,4.38],53],
+ 'Entrance':[campusPoint(2.44,-59.12,2.38),campusPoint(2.7,-37.58,5.94),53],
  'Lower entrance':[[44.2,-159.4,2.31],[37.5,-135.4,2.45],49],
  'Field approach':[[-4.66,-19.2,22.5],[10.16,-65.5,6.8],34],
  'Roof gardens':[[-.8,-29,99],[17.1,-94,46],47],
  'Rooftop':[[27.2,-195.2,94],[19.5,-105,46],46],
  'Roof plan':[[18.98,-102.09,165],[19.45,-104.16,47],44],
- 'Main gate':[[46,-236,31],[28,-137,21],39],
+ 'Main gate':[[56,-244,42],[27,-138,24],38],
  'Residence':[[-330,-241,79],[-238,-211,17],53],
  'Brick wing':[[-128,3,54],[18,-104,20],32],
  'UIU':[[-14,69,28],[16,-95,23],29],
@@ -342,15 +346,18 @@ const views={
  'South field':[[42,-308,55],[33,-190,5],50],
  'Café Neptune': [[-10.4,-251.7,3.25],[9,-248,1.62],45],
  'Java area':[[2,-313,49],[69,-278,2],50],
+ 'Canal wing':[campusPoint(70,4.5,1.86),campusPoint(40,1,6.12),51],
  'Canal bank':[[142.32,-266.86,3.52],[134.1,-259.74,1.04],39],
  'Java shop':[[16,-264,6.3],[32,-285,2],45],
  'Grove walk':[[53,-265.35,2.45],[81,-258,2.52],59],
  'Rickshaws':[[-48.52,-183.41,17],[-25.11,-151.35,1.1],46],
  'Sports hall':[[-47,-162,23],[2,-206,2.1],44],
  'AC shuttle':[[-33.7,-194,2.35],[-26.63,-204,1.65],43],
- 'West gate':[[-39.02,-206.88,12],[-8.48,-170.1,2],43],
+ 'West gate':[campusPoint(-48,-72,6.4),campusPoint(-33,-56,1.6),51],
  'Drop-off loop':[[38,-207,43],[32,-164,1],45],
- 'Bike parking':[[-8.786,-173.24,2.14],[-17.75,-134.26,2.43],41],
+ 'Bike parking':[campusPoint(-41.29,12.14,1.98),campusPoint(-42.43,-9.3,4.14),61],
+ 'Bike entry':[campusPoint(-39.74,-52.79,1.76),campusPoint(-42.33,-46.1,1.33),48],
+ 'Flower garden':[campusPoint(-46.14,28.43,2.18),campusPoint(-50.7,24.09,1.19),54],
  'Basement':[[3.58,-173.48,3.33],[-2.245,-148.14,.24],43],
  'Bus stand':[[9,-294,35],[-16,-234,1],51],
  'Shuttles':[[27,-164.7,3.84],[37,-171.64,1.55],51],
@@ -409,7 +416,7 @@ for(let [x,y,w,d,h,base] of [[0,0,87,64,46.3,1.23],[-19,-37,22,14,8.4,6.58],[22,
  solids[solids.length-1].base=base+(base>2?hospitalDeck:0)
 }
 solid(-89,-181.5,49,20,10.9,11.5);localSolid(-89,-181.5,11.5,-15,20,17.3,18,10);
-solid(7.467,-211.352,28.15,41.15,12.34,12.95);solid(9,-248,17.9,23.4,4.41,12);solid(32,-285,23,14.5,4.48,12);
+solid(hallSite[0],hallSite[1],31.56,43.94,14.91,hallSite[2]);solid(9,-248,17.9,23.4,4.41,12);solid(32,-285,23,14.5,4.48,12);
 solid(256,184,26,7.8,6.5,2);solid(228,190,3,8.5,5.9,6);
 for(let [x,y] of [[516.5,172],[519,123]]){
  solid(x,y,36,36,11.1,8);
@@ -423,14 +430,15 @@ for(const [e,n,a] of mapData.privateCars)solid(e,n,1.88,4.45,1.67,a);
 for(const b of solids.slice(dayParkingStart))b.parked=true;
 localSolid(19.45,-104.16,12.95,-42.4,0,13,80,55.7);
 solids[solids.length-1].base=6.21;
-for(let north of [-37.32,-33.5,-26.8,-20.56,-9.07,-2.8,9.94,16.5,28.32,37.13]){
- const x=Math.abs(north)>29?-40.75:(north>0&&north<14||north<0&&north>-5)?-47.9:-44.43;
- localSolid(19.45,-104.16,12.95,x,north,.58,.73,6)
+for(const [x,north] of parkingPiers)localSolid(19.45,-104.16,12.95,x,north,.59,.68,6);
+// Match the two supports at the outer corner of the canal wing.
+for(const north of [-37.94,-35])localSolid(19.45,-104.16,12.95,45.74*S.scale.x,north*S.scale.z,.55,.61,6);
+// Share the fence and gate footprints with both walking and driving.
+for(const [x,n,w,d,h,angle=0] of gateSolids){
+ const a=12.95*rad;
+ solid(19.45+x*Math.cos(a)-n*Math.sin(a),-104.16+x*Math.sin(a)+n*Math.cos(a),w,d,h,12.95+angle);
 }
-// The side fence and middle separator leave only the two end gates open.
-for(const row of [[-51.86,-9.34,.33,103.52,2.39],[-49.95,-61.1,3.65,.23,1.9],[-37.8,-61.1,3.65,.23,1.9],
- [-4.395,-61.86,63.49,1.71,.55],[44.89,-61.1,13.94,.21,1.5],[51.86,-50.64,.07,20.97,1.5]])
- localSolid(19.45,-104.16,12.95,...row);
+solid(-78.5,144,2.84,1.23,14.75,10);
 const grid=new Map(),cell=52;
 for(const b of solids){
  const dx=Math.abs(b.c)*b.w+Math.abs(b.s)*b.d,dy=Math.abs(b.s)*b.w+Math.abs(b.c)*b.d;
@@ -548,7 +556,7 @@ function jump(key,instant=false){
  dirty=true
 }
 const keys=new Set();
-const placeGroups={'University':['Campus','Main gate','Campus parking','Entrance','Lower entrance','UIU','Field approach','Roof gardens','Rooftop','Roof plan','Signage','Brick wing','West gate','Drop-off loop','Bike parking','Basement','South field','Sports hall','UIU Road','Shuttles','AC shuttle','Shuttle bays','Bus stand'],'Neighbourhood':['Mosque','Prayer hall entrance','Hospital','Drop-off','Hospital parking','Garage ramp','Hospital exit','Residence','Unimart HQ','Café Neptune','Java area','Java shop','Grove walk','Canal bank','Rickshaws','Village'],'Sports & roads':['Karting','Practice loop','Pit lane','Start line','From the track','Courtside','Dining terrace','Sports plaza','West bridge','Canal bridge','North canal','North road','UIU junction','Madani U-turn','Road view','Traffic','Madani Avenue','Madani','Divider','Earth lane','Canal','Waterfront','Horizon','Map']};
+const placeGroups={'University':['Campus','Main gate','Campus parking','Entrance','Lower entrance','UIU','Field approach','Roof gardens','Rooftop','Roof plan','Signage','Canal wing','Brick wing','West gate','Drop-off loop','Bike entry','Bike parking','Flower garden','Basement','South field','Sports hall','UIU Road','Shuttles','AC shuttle','Shuttle bays','Bus stand'],'Neighbourhood':['Mosque','Prayer hall entrance','Hospital','Drop-off','Hospital parking','Garage ramp','Hospital exit','Residence','Unimart HQ','Café Neptune','Java area','Java shop','Grove walk','Canal bank','Rickshaws','Village'],'Sports & roads':['Karting','Practice loop','Pit lane','Start line','From the track','Courtside','Dining terrace','Sports plaza','West bridge','Canal bridge','North canal','North road','UIU junction','Madani U-turn','Road view','Traffic','Madani Avenue','Madani','Divider','Earth lane','Canal','Waterfront','Horizon','Map']};
 const compact=matchMedia('(max-width: 880px)'),motionOff=matchMedia('(prefers-reduced-motion: reduce)');
 const listRows=[],places=$('nav'),drawer=$('drawer'),search=$('search');
 const names={'Practice loop':'Dirt loop',Karting:'Go Kart',UIU:'Academic building','Brick wing':'West wing','Residence':'Residential area','Java area':'Jhao Bon','Divider':'Mosque junction','Earth lane':'Lane behind Neptune','Campus':'Campus overview'};
@@ -655,6 +663,12 @@ for(let i=0;i<mapData.track.length;i+=8){
 for(let [x,y]of [[427,204],[431,171],[461,190],[436,53],[440,19]])poolsAt.push([x,y,.22,38]);
 for(let [x,y]of [[516,170],[516,122],[-19,-250],[12,-162],[34,-165],[54,-157],[-15,-237],[-21,-265],[-100,103],[-76,98],[-69,67],[-62,35],[-54,4],[-47,-26],[-40,-60],[-33,-91],[-26,-122],[-19,-153]])poolsAt.push([x,y,.148,25]);
 poolsAt.push([32,-278,.164,18]);
+// One shared pool batch lights the canopy and the recessed landings.
+for(const [x,y,z,size] of [[-11,.26,-40,9],[6,.26,-40,9],[-2,4.25,-38,10],
+  [-2,.22,-54.7,8],[-10,.17,42,6],[8,4.28,38,8]]){
+ const at=S.localToWorld(new THREE.Vector3(x,y,z));
+ poolsAt.push([-at.x,at.z,at.y,size])
+}
 const groundLights=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),poolLight,poolsAt.length);
 groundLights.frustumCulled=false;groundLights.renderOrder=2;
 poolsAt.forEach(([x,y,z,d],i)=>groundLights.setMatrixAt(i,new THREE.Matrix4().makeScale(d,1,d).setPosition(-x,z,y)));
@@ -679,7 +693,7 @@ const lampBloom=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new THREE.S
 }),avenueHeads.length);
 avenueHeads.forEach((pos,i)=>lampBloom.setMatrixAt(i,new THREE.Matrix4().makeTranslation(...pos)));
 lampBloom.frustumCulled=false;lampBloom.renderOrder=3;root.add(lampBloom);
-const tones=[0xfffcf5,0xb0ccff,0xe3efff,0x91b2ed,0xd4e3ef,0x202a40,0xff9a52,0xffb590,0xd3d8dc,0x7584a6,0xe49473,0xb0766b].map(v=>new THREE.Color(v));
+const tones=[0xfffcf5,0xb0ccff,0xe7f2ff,0x91b2ed,0xd4e3ef,0x202a40,0xff9a52,0xffb590,0xe5d8c6,0x7584a6,0xe49473,0xb0766b].map(v=>new THREE.Color(v));
 let twilight=null;
 function lightAt(f){
  skyU.night.value=f;
@@ -695,17 +709,17 @@ function lightAt(f){
  }
  const glow=smooth(f,.4,.8),moon=smooth(f,.61,1),day=1-smooth(f,.11,.6);
  sun.color.copy(tones[0]).lerp(tones[6],dusk).lerp(tones[1],moon);
- sun.intensity=.79*day+.245*moon;
+ sun.intensity=.704*day+.245*moon;
  hemi.color.copy(tones[2]).lerp(tones[7],dusk*.52).lerp(tones[3],glow);
  hemi.groundColor.copy(tones[8]).lerp(tones[11],dusk*.49).lerp(tones[9],glow);
- hemi.intensity=.916-.467*smooth(f,.22,.89);
+ hemi.intensity=.916+.122*day-.467*smooth(f,.22,.89);
  root.fog.color.copy(tones[4]).lerp(tones[5],f).lerp(tones[10],dusk*.75);
  groundLights.visible=lampBloom.visible=glow>0;
  lampBloom.material.uniforms.power.value=glow*.91;
  poolLight.opacity=glow*.38;
  for(const m of uiuNight){m.color.setScalar(1-f*.82);m.emissiveIntensity=.68*glow}
  for(const [m,v] of litSurfaces)m.emissiveIntensity=v*glow;
- signM.emissiveIntensity+=.35*(1-glow);
+ signM.emissiveIntensity+=.17*(1-glow);
  for(const p of illumination)p.intensity=p.userData.power*glow;
  dirty=true
 }
@@ -789,7 +803,8 @@ function frame(t){
   cam.setViewOffset(innerWidth,innerHeight,0,-30,innerWidth,innerHeight);cam.zoom=1
  }else{cam.clearViewOffset();cam.aspect=innerWidth/innerHeight;cam.zoom=1}
  cam.updateProjectionMatrix();
- const size=cam.position.y>460?730:broad?460:distance<60?85:205;
+ const nearCampus=distance<190&&Math.hypot(ctl.target.x+19.45,ctl.target.z+104.16)<59;
+ const size=cam.position.y>460?730:broad?460:distance<45&&nearCampus?59:distance<60?85:nearCampus?102:205;
  const focus=proposal.copy(ctl.target);
  if(focus.y>80||focus.y<0)focus.lerpVectors(cam.position,ctl.target,Math.min(1,70/distance));
  focus.y=THREE.MathUtils.clamp(focus.y,0,55);

@@ -51,7 +51,31 @@ function campusSurface(material) {
  return (x,z,y=65)=>new THREE.Raycaster(S.localToWorld(new THREE.Vector3(x,y,z)),new THREE.Vector3(0,-1,0))
    .intersectObject(draw.o).map(hit=>hit.point.y-S.position.y);
 }
-const floorsAt=campusSurface(C.slab);
+// Probe the finished wall batches at eye height, above the rail. The three
+// street galleries stay open while the neighbouring classrooms have glazing.
+const glazedWalls=allDraws.filter(({o})=>o.material===C.win||o.material===C.galWin).map(({o})=>o);
+const intoCampus=new THREE.Vector3(0,0,1).transformDirection(S.matrixWorld);
+for(const [x,start,open] of [[-27,1,true],[-3.5,3,true],[20,1,true],[-20,1,false],[5,3,false],[14,1,false]]){
+ for(let f=start;f<NF;f++){
+  const eye=S.localToWorld(new THREE.Vector3(x,campusLevel(f)+1.75,-45));
+  const hits=new THREE.Raycaster(eye,intoCampus,0,12).intersectObjects(glazedWalls);
+  assert.equal(hits.length===0,open,'Street opening at '+[x,f]);
+ }
+}
+const floorsAt=campusSurface(C.floors);
+const plinth=allDraws.find(({o,raw})=>o.material===C.foundation&&!raw).o;
+const baseBounds=new THREE.Box3().setFromObject(plinth);
+assert(baseBounds.min.y<=-.09 && baseBounds.max.y>=POD+S.position.y-.291,'Building is above grade');
+for(const [x,z] of [[-49,27],[-52,9],[-39,-11],[-46,-23],[-12,-22],[33,32]]){
+ const origin=S.localToWorld(new THREE.Vector3(x,2,z));
+ const hits=new THREE.Raycaster(origin,new THREE.Vector3(0,-1,0)).intersectObject(plinth);
+ assert(hits.length&&Math.abs(hits[0].point.y-(POD+S.position.y-.29))<.002,'Foundation at '+[x,z]);
+}
+for(const x of [-21,21]){
+ const ys=floorsAt(x,0);
+ assert(ys.length&&ys.every(y=>Math.abs(y-POD)<.002),'Interior air well at '+x);
+}
+
 const roofAt=campusSurface(allDraws.find(({o})=>o.material.name==='UIU continuous roof').o.material);
 for(const [x,z] of [[-32,23],[0,21],[32,23],[1,-34],[-44,0],[49,0]]){
  assert(Math.abs(roofAt(x,z)[0]-(campusLevel(NF)+.4))<.002,'Roof seam at '+[x,z]);

@@ -13,7 +13,7 @@ const parkedShadows=[];
 const transform=new THREE.Object3D(),matrix=new THREE.Matrix4(),groups=new Map();
 function site(name,x=0,y=0,angle=0,elevation=0){
  const m=new THREE.Matrix4().makeRotationY(angle*rad);m.setPosition(-x,elevation,y);
- if(name==='Covered hall'||name==='District sports hall')m.scale(new THREE.Vector3(1.018,1,1.62));
+ if(name==='Covered hall'||name==='District sports hall')m.scale(new THREE.Vector3(1.148,1.22,1.73));
  const plant=name==='Vegetation';
  const bus=name==='Air conditioned shuttle'||name==='Shuttle fleet';
  if(bus||name==='Private cars'||name==='Vehicles'){
@@ -360,37 +360,22 @@ function shed(e,n,w,d,a){
 
 for(const p of mapData.blocks) dwelling(...p,p[1]<-242&&p[0]<-155&&p[0]>-295?'Executive Complex':'Neighbourhood');
 const skyline=site('Skyline'),tree=site('Vegetation'),street=site('Streets');
-// Indexed meshes from the supplied Blender pack. Use the same silhouette and
-// root point for every camera distance. Keep the original bark and leaf UV split.
-// A small repeating canopy texture adds leaf-scale contrast without
-// extra branches. The same mip chain covers the roadside hedges.
-const canopy=tex(256,256,(g,n)=>{
- const saved=seed;seed=1783;
- g.fillStyle='#c3c9bd';g.fillRect(0,0,n,n);
- for(let i=0;i<4800;i++){
-  const x=rand()*n,y=rand()*n,a=rand()*Math.PI,r=rr(1,5.2);
-  g.fillStyle=['#fcfff99d','#fffbd977','#525a5c85','#676e6057'][i%4];
-  g.beginPath();g.ellipse(x,y,r,r*.49,a,0,Math.PI*2);g.fill()
- }
- seed=saved
-});
-canopy.anisotropy=2;
-const foliage=SM({roughness:1,vertexColors:true,map:canopy});
-const hedgeFinish=SM({roughness:1,map:canopy});
+// One vertex-colour pass for the entire tree, with no per-pixel bark or leaf noise.
+const foliage=SM({roughness:1,vertexColors:true});
+const hedgeFinish=SM({roughness:1});
 foliage.name='Tree collection';
 const models={},greens=[0x4b753d,0x54773b,0x4c7238,0x456f3d,0x406c3f,0x668142,0x537739,0x587b40];
 for(const [id,[v,indices]] of Object.entries(treeset)){
- const pos=[],colors=[],uv=[],g=new THREE.BufferGeometry();
+ const pos=[],colors=[],g=new THREE.BufferGeometry();
  const top=new THREE.Color(greens[+id%greens.length]),bark=new THREE.Color(0x634832);
  for(let i=0;i<v.length;i+=4){
   const x=v[i]/1e4,y=v[i+1]/1e4,z=v[i+2]/1e4;
-  pos.push(x,y,z);uv.push(3.2*(x+.62*z),3.2*(y-.48*z));
+  pos.push(x,y,z);
   const leaf=v[i+3],tone=leaf?top:bark;
-  const light=leaf?.61+.62*y+.115*Math.sin(x*37+z*19+y*27):.74+.15*y;
+  const light=leaf?.48+.53*y+.054*Math.sin(x*12+z*9+y*11):.52+.28*y;
   colors.push(tone.r*light,tone.g*light,tone.b*(light+.06))
  }
  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
- g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
  g.setIndex(indices);g.computeVertexNormals();
  g.userData.lods=treeset[id].slice(2).map(faces=>{
@@ -611,7 +596,12 @@ for(const [x,y,type] of [[37.02,-171.64,1],[51.64,-168.28,2]]){
 {
  const b=site('UIU drop off',19.45,-104.16,12.95);
  b(dust,5,-46.7,.039,61,10,.12);
- for(let x of [-21,17,23]){b(umber,x,-47,.48,1.48,1.48,.9);gardenTree(b,x,-47,4.01,x)}
+ for(const x of [-16.42,16.21,23.05]){
+  b(umber,x,-44.46,.53,1.48,1.48,.82,0,tall);
+  b(leaves[2],x,-44.46,1.08,1.38,1.38,.64,0,crown);
+  b(wood,x,-44.46,1.93,.17,.17,2.16,0,cyl);
+  for(let i=0;i<5;i++)b(leaves[i],x+.57*Math.cos(i*2.4),-44.46+.51*Math.sin(i*2.4),2.81+i*.28,1.66,1.82,1.53,i*37,crown)
+ }
  b(teal,3,-76,3.25,64,3,.21);b(limestone,2,-77,1.35,84,.35,2.7);
  b(edge,3,-74.54,3.19,64,.112,.23);
  for(let j=0;j<16;j++)b(edge,-28.84+j*4,-76,3.11,.084,3.14,.14);
@@ -624,6 +614,8 @@ for(const [x,y,type] of [[37.02,-171.64,1],[51.64,-168.28,2]]){
  for(let x of [-39,39])b(salmon,x,-75,3.26,9,3.5,.28);
 
 }
+// The arched hall runs between the road wall and the cricket pitch.
+const hallSite=[7.62,-211.87,12.95];
 // Second field, covered sports hall, two-tone cafe roof and the lane beyond
 surface('Small field',mapData.small,lawn,.054);
 {
@@ -635,7 +627,7 @@ surface('Small field',mapData.small,lawn,.054);
   for(let j=-30;j<33;j+=6)b(edge,j,19*s,2.38,.12,.12,4.75);
   b(edge,0,19*s,4.68,66,.064,.084)
  }
- const h=site('Covered hall',7.467,-211.352,12.95);
+ const h=site('Covered hall',...hallSite);
  h(joint,0,0,4.55,26,24,9.1);archRoof(h,0,0,9.18,27.5,25.4,2.93,teal,teal,tin);
  for(let j=-12;j<=12;j+=2.4){h(wood,j,-12,5,.16,.23,10);h(tin,j,-12.11,6.5,1.96,.14,3.4)}
  for(let s of [-1,1])for(let k=-10;k<=10;k+=3.3)h(edge,13*s,k,4.3,.27,.3,8.5);
@@ -1060,6 +1052,22 @@ function veneer(name,hex,w=512,h=512,glasswork=false){
  return m
 }
 const patina=veneer('Exposed concrete',0xd4cabb,256,128),precast=veneer('Reveals',0xb5ad9c,512,128),beige=veneer('Pale faience',0xc19067,256,256);
+// Thin black pickets project beyond both rails. Pair the heavier uprights
+// at the joints of the concrete panels, as on the road beside the bike park.
+function campusFence(b,x1,y1,x2,y2){
+ const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy),yaw=Math.atan2(dy,dx)/rad;
+ const count=Math.max(1,Math.round(len/3.04)),pitch=len/count;
+ function place(m,t,z,w,d,h){
+  b(m,x1+dx*t,y1+dy*t,z,w,d,h,yaw);
+ }
+ for(let i=0;i<count;i++){
+  place(C.slab,(i+.5)/count,.214,pitch-.018,.235,.61);
+  for(const offset of [-.064,.064])place(edge,(i+offset/pitch)/count,1.245,.054,.081,1.85);
+ }
+ for(const z of [.73,1.92])place(edge,.5,z,len,.052,.05);
+ const bars=Math.round(pitch/.154);
+ for(let i=1;i<count*bars;i++)if(i%bars)place(edge,i/(count*bars),1.352,.025,.031,1.525);
+}
 const pane=veneer('Ward glazing',0x92b4bd,256,256,true),pane2=veneer('Reflected trees',0x567883,256,256,true);
 const ivory=paint('Quartz',0xeee5d4,.55),grille=paint('Gunmetal',0x323636,.41,.35),flower=paint('Bougainvillea',0xbe405a),amber=paint('Cove',0xede1b4);
 {
@@ -1076,13 +1084,12 @@ const ivory=paint('Quartz',0xeee5d4,.55),grille=paint('Gunmetal',0x323636,.41,.3
   for(let i=0;i<12;i++)b(i%4?leaves[i%5]:flower,x+Math.cos(i)*1.14,46.37+Math.sin(i)*1.14,.72,.77,.65,.58,0,crown);
   b(leaves[2],x,46.37,.88,2.45,2.17,1.36,32,bush)
  }
- for(let k of [-1,1]){
-
-  if(k===1)for(let n=-40;n<37;n+=3.6)b(grille,52*k,n,1.27,.08,.08,2.6);
-  if(k===1)for(let j=0;j<4;j++)b(grille,52*k,-1.5,1.1+j*.36,.053,77,.055)
+ for(let x of [-26,-21,-16,14,19,24]){for(const side of [-1,1])b(edge,x+side*1.31,-73.6,.31,.12,.42,.62);b(wood,x,-73.6,.65,3.3,.48,.17);b(edge,x,-73.9,1.15,3.23,.09,.95)}
+// The road and garden return around the service side of the hall.
+ for(const [x,y,h] of [[-12,-121,8],[-19,-111,6.4],[-15,-116,7],[-11,-126,6.9],[39,-119,8.2]]){
+  gardenTree(b,x,y,h,x*11);
  }
- for(let x of [-26,-21,-16,14,19,24]){b(wood,x,-73.6,.65,3.3,.48,.17);b(edge,x,-73.9,1.15,3.23,.09,.95)}
-// Bus aprons and white docking stripes
+
 
 
 }
