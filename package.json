@@ -1,0 +1,18 @@
+{
+  "name": "united-city-live",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "pretest": "npm run build",
+    "test": "node tests/flowcheck.cjs && node tests/return-test.cjs && node tests/contact.cjs && node tests/lively.cjs && node tests/roadcheck.cjs && node tests/browsercheck.cjs && node tests/movement.cjs && node tests/navigation.cjs && node tests/routes.cjs && node tests/keys.cjs && node tests/handling-test.cjs && node tests/pads.cjs && node tests/roadtest.cjs && npm run test:night",
+    "measure": "node tests/measure.cjs",
+    "preview": "python -m http.server 8631 --bind 127.0.0.1 --directory dist",
+    "test:drive": "node tests/handling-test.cjs && node tests/pads.cjs && node tests/roadtest.cjs",
+    "test:night": "node tests/night-test.cjs && node tests/contact.cjs 30 --twilight"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "meshoptimizer": "^1.3.0",
+    "playwright-core": "^1.66.0"
+  }
+}
