@@ -67,11 +67,14 @@ function batchDistrict(){
     // Cull narrow campus rails and trims below their readable size. Preserve
     // the load-bearing frame and the silhouette from distant map views.
     if(parent===S&&second<.22)size=Math.min(size,second*1.75);
-    if(name==='Field boundary'&&second<.065)size*=.54;
+    // Keep the concrete, rails and uprights when the individual pickets
+    // are subpixel. Also fade the tiny parts of plants at street scale.
+    if((name==='Field boundary'||name==='Bike park'||name==='West gate')&&second<.053)size=second*1.45;
     if(name==='District walls'&&second<.063)size*=.53;
     if(name==='Courtside pavilions'&&r<1.4)size*=.55;
     if(name==='Sport'||name==='Courtside fields'||name==='Markings'||name==='Track edging')size=r
    }
+   if((name==='Bike park'||name==='West gate'||parent===S)&&g===blob&&r<.47)size*=.51;
    const radius=pivot?Math.hypot(x-mid.x,y-mid.y,z-mid.z)+r:r;
    cell.far=Math.max(cell.far,far);cell.radius=Math.max(cell.radius||0,radius);
    cell.rows.push({matrix:transform.clone(),color:o.userData.tints?.[i]||m.color,x,y,z,r:radius,far,near,size:pivot?Math.max(size,.6):size,parked:daytimeParking.has(name)});
@@ -175,7 +178,7 @@ function selectGeometry(shadow){
     if(item.variants){
      const size2=c[j+6]*nearScale*nearScale;
      const grass=o.name==='Wild grass';
-     const tier=item.variants[size2>d2*(grass?72:113)**2?0:size2>d2*(grass?28:44)**2?1:2];
+     const tier=item.variants[size2>d2*(grass?84:145)**2?0:size2>d2*(grass?36:65)**2?1:2];
      const out=tier.obj,slot=out.count++;
      if(tier.ids[slot]!==i){
       tier.ids[slot]=i;tier.dirty=true;

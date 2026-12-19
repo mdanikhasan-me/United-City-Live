@@ -24,7 +24,7 @@ const gardenWall=(b,x0,y0,x1,y1,h=1.72)=>{
   const b=site('Private cars',x,y,a);
   fleet.passenger([5,3,1,2,0,4,6][i])(b,carPaint[[6,7,3,14,1,5,0][i]])
  }
- for(const x of [-47,-38,-31,-23])gardenTree(lot,x,-79.81,4.14+.71*Math.cos(x),x*13)
+ for(const x of [-17,-12,-7])gardenTree(lot,x,-119.76,4.14+.71*Math.cos(x),x*13)
 }
 for(const [x,y,X,Y] of mapData.fieldRing){
  campusFence(site('Field boundary',x,y),0,0,X-x,Y-y);

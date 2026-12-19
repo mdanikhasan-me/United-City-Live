@@ -72,6 +72,10 @@ function campusPlate(level) {
   if(level)for(const [x1,x2] of [[-24,-17],[18.5,24]]){
     plan.holes.push(new THREE.Path([[x1,-5],[x2,-5],[x2,5],[x1,5]].map(([x,z])=>new THREE.Vector2(x,-z))));
   }
+  if(level===1){
+    // A double-height entrance hall opens up beyond the covered walk.
+    plan.holes.push(new THREE.Path([[-15,8.5],[-2,8.5],[-2,18.9],[-15,18.9]].map(([x,z])=>new THREE.Vector2(x,-z))));
+  }
   const slab = new THREE.ExtrudeGeometry(plan, {depth: .29, bevelEnabled: false}).rotateX(-Math.PI / 2);
   const {position,uv}=slab.attributes;
   for(let i=0;i<position.count;i++)uv.setXY(i,.5+position.getX(i)/112,.5-position.getZ(i)/112);
@@ -107,11 +111,59 @@ function campusPlate(level) {
     }
   }
 
-  // The teaching corridors wrap around two service cores. Paired doors
-  // face the long public hall, with a recessed transom over each pair.
-  const floor = SM({map: rep(tileTex, 20, 10), roughness: .74});
-  flat(46, 23, floor, 0, -7, POD + .012);
-  const B = campusPart;
+  // One flush tiled surface spans the hall between the two outside walks.
+  const floor=SM({map:campusMasonry(5,5,['#92918b','#96948d','#928f89'],'#696965',false),roughness:.53});
+  floor.name='Lobby stone';
+  C.lobbyFloor=floor;
+  const B=campusPart;
+  mesh(wbox(47,.044,46.37,4.45),floor,0,POD-.007,-3.83);
+  // Pool soft contact shade around the columns, lift doors and benches in
+  // one batch. The fade leaves the tiled walking surface visible.
+  const shade=SM({map:tex(128,128,g=>{
+    const fade=g.createRadialGradient(64,64,4,64,64,64);
+    fade.addColorStop(0,'#17191cc2');fade.addColorStop(.33,'#17191c68');fade.addColorStop(1,'#17191c00');
+    g.fillStyle=fade;g.fillRect(0,0,128,128);
+  },false),transparent:true,depthWrite:false,roughness:1});
+  const pad=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);
+  function contact(x,z,w,d){
+    B(shade,x,POD+.027,z,w,1,d,0,0,0,pad);
+  }
+  for(const x of [-18,-9,0,9,18])for(const z of [-26,-17,-1,7])contact(x,z,3.36,3.36);
+  for(const x of [-13.5,14.5])contact(x,-8,12,11);
+  for(const x of [-15,-2])for(const z of [8.5,18.9])contact(x,z,3.17,3.17);
+  for(const x of [-18,-7,7,18])contact(x,-1.8,5.87,2.2);
+  for(const x of [-13.68,-6.51])for(const z of [32.48,27.61,35.44])B(shade,x,.157,z,2.73,1,2.73,0,0,0,pad);
+  // A timber strip, perimeter seats and lights delineate the two courts.
+  for(const x of [-19.84,20.84]){
+    B(C.wood,x,POD+.026,0,4.85,.021,10.2);
+    for(const z of [-4.74,4.74]){
+      B(C.core,x,POD+.205,z,4.1,.39,.63);
+      B(C.wood,x,POD+.433,z,4.23,.075,.74);
+    }
+  }
+  // Recessed lift call panels and brushed door surrounds.
+  for(const x of [-13.5,14.5]){
+    B(C.louver,x,POD+1.2,-5.445,4.29,2.41,.083);
+    B(C.core,x,POD+.055,-5.27,4.45,.1,.31);
+    B(C.steel,x,POD+1.16,-5.29,.16,.32,.064);
+    for(const y of [1.11,1.22])B(C.lamp,x,POD+y,-5.25,.054,.053,.027);
+  }
+  for(const x of [-15,-2]){
+    for(const z of [8.5,18.9])B(C.frame,x,POD+FH,z,.5,FH*2,.51);
+    B(C.steel,x,campusLevel(1)+1.05,13.7,.075,.08,10.4);
+    B(C.glass,x,campusLevel(1)+.53,13.7,.042,1.06,10.4);
+  }
+  for(const z of [8.5,18.9]){
+    B(C.steel,-8.5,campusLevel(1)+1.05,z,13,.083,.073);
+    B(C.glass,-8.5,campusLevel(1)+.53,z,13,1.06,.042);
+    for(let i=1;i<8;i++)B(C.steel,-15+i*1.625,campusLevel(1)+.53,z,.053,1.06,.058);
+  }
+  for(const x of [-12,-5]){
+    for(const z of [-23,-17,-11,-5,1,6,11,16]){
+      const y=campusLevel(z>8?2:1)-.33;
+      B(C.lamp,x,y,z,.112,.067,2.62);
+    }
+  }
   for (const x of [-13.5, 14.5]) {
     mesh(wbox(5.6, H, 5.1, 4), C.brick, x, POD + H/2, -8);
     for (let k = 0; k < NF; k++) {
@@ -163,6 +215,9 @@ function campusPlate(level) {
     B(C.wood, x, POD + .45, -1.8, 3, .11, .68);
     for (const dx of [-1.2,1.2]) B(C.steel, x+dx, POD+.2, -1.8, .14, .4, .55);
     B(C.pot, x, POD+.32, 1, 1.2, .64, 1.2, 0, 0, 0, cyl);
-    B(C.plant, x, POD+1.26, 1, 1.5, 1.6, 1.5, 0, x, 0, blob);
+    for(let i=0;i<7;i++){
+      const a=i*2.4;
+      B(i%2?C.hedge:C.plant,x+.34*Math.cos(a),POD+1.11+.27*Math.sin(i),1+.34*Math.sin(a),.67,1.16,.72,0,a,.38,blob);
+    }
   }
 }

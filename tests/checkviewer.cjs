@@ -76,6 +76,34 @@ for(const x of [-21,21]){
  assert(ys.length&&ys.every(y=>Math.abs(y-POD)<.002),'Interior air well at '+x);
 }
 
+// Four corners, one plane. Viewed from the street, +X is the left end.
+const glassRoof=root.getObjectByName('Entrance glazing').geometry.attributes.position;
+assert.equal(glassRoof.count,4);
+const corners=Array.from({length:4},(_,i)=>new THREE.Vector3().fromBufferAttribute(glassRoof,i));
+const plane=new THREE.Plane().setFromCoplanarPoints(...corners.slice(0,3));
+assert(Math.abs(plane.distanceToPoint(corners[3]))<.00001);
+assert(corners[3].y>corners[2].y+.45&&corners[1].y>corners[0].y+.45);
+const signMesh=allDraws.find(({o,raw})=>!raw&&o.material===C.entranceMetal).o;
+const letterBox=new THREE.Box3().setFromPoints(Array.from({length:signMesh.geometry.attributes.position.count},(_,i)=>
+ S.worldToLocal(new THREE.Vector3().fromBufferAttribute(signMesh.geometry.attributes.position,i))));
+assert(letterBox.min.x> -15.28&&letterBox.max.x< -13.81&&letterBox.max.z-letterBox.min.z>5,'Sign should face stairs');
+assert(letterBox.min.y>.48&&letterBox.min.y<.54,'Letters must meet their base');
+// Sample the actual finished meshes. A clear collision route is insufficient
+// if the ramp or its floor tiles have a hole, step, or hidden obstruction.
+const lobbyAt=campusSurface(C.lobbyFloor);
+for(const x of [-11.7,-10.1,-8.2]){
+ for(let i=0;i<=138;i++){
+  const z=44-i*.25;
+  const hits=lobbyAt(x,z,2);
+  const height=approachHeight(S.localToWorld(new THREE.Vector3(x,1.6,z)));
+  assert(hits.length&&Math.abs(hits[0]+S.position.y-height)<.014,'Entry floor at '+[x,z]);
+ }
+}
+for(let i=0;i<=80;i++){
+ const z=-19-i*.3;
+ const levels=lobbyAt(6.37,z,2);
+ if(z>=-39.69)assert(levels.length&&Math.abs(levels[0]+S.position.y-approachHeight(S.localToWorld(new THREE.Vector3(6.37,1.6,z))))<.012,'Street ramp at '+z);
+}
 const roofAt=campusSurface(allDraws.find(({o})=>o.material.name==='UIU continuous roof').o.material);
 for(const [x,z] of [[-32,23],[0,21],[32,23],[1,-34],[-44,0],[49,0]]){
  assert(Math.abs(roofAt(x,z)[0]-(campusLevel(NF)+.4))<.002,'Roof seam at '+[x,z]);

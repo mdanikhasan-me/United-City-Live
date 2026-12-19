@@ -56,25 +56,52 @@
   for(const dx of [-1.04,1.04])B(C.steel,x+dx,.3,-44.8,.07,.54,.07);
  }
  for(let j=-6;j<=6;j++)B(C.pave,X+j*4.1,.189,-53.26,.153,.02,5.98);
- // Brushed metal UIU on the right of the entrance, set just off the brick.
+ // The entrance monogram runs along the brick wall and faces the stairs.
+ // Its width follows the clear length between the last bench and the pier.
  const monogram=new THREE.ShapePath();
- campusMark(monogram);
- const silver=SM({color:0xb9bab4,metalness:.44,roughness:.32});
- const type=mesh(new THREE.ExtrudeGeometry(monogram.toShapes(true),{depth:.29,bevelEnabled:false}),silver,-12.26,1.655,-48.55);
- type.scale.set(6.05,5.415,1);
- type.rotation.y=Math.PI;
- B(C.grass,-12.26,.218,-48.7,6.6,.08,1.32);
- B(C.pave,-12.26,.28,-48.7,6.28,.11,1.03);
- B(silver,-12.26,.45,-48.7,5.95,.23,.63);
- for(let j=0;j<4;j++){
-  const x=-14.64+j*1.59;
-  B(C.steel,x,4.55,-48.12,.087,.093,1.33);
-  B(bronzeRail,x,4.51,-48.79,.44,.14,.27);
-  B(C.lamp,x,4.427,-48.79,.34,.036,.17);
+ campusMark(monogram,.044);
+ const brushed=tex(128,256,(g,w,h)=>{
+  const light=g.createLinearGradient(0,0,0,h);
+  for(const [at,color] of [[0,'#c8c8bc'],[.26,'#f4f7f6'],[.54,'#a0acaf'],[.71,'#838889'],[1,'#d8d4c8']])light.addColorStop(at,color);
+  g.fillStyle=light;g.fillRect(0,0,w,h);
+  for(let y=0;y<h;y++){
+   g.fillStyle=y%2?'#ffffff16':'#36312e14';
+   g.fillRect(0,y,w*campusVariation(y,27),1);
+  }
+ });
+ const silver=SM({map:brushed,metalness:.43,roughness:.32});
+ C.entranceMetal=silver;
+ const signZ=-45.29,signX=-14.49,letterHeight=2.27;
+ const glyph=new THREE.ExtrudeGeometry(monogram.toShapes(true),{
+  depth:.22,curveSegments:12,bevelEnabled:true,bevelSize:.003,bevelThickness:.016,bevelSegments:2
+ });
+ const glyphPos=glyph.attributes.position;
+ for(let i=0;i<glyphPos.count;i++){
+  glyph.attributes.uv.setXY(i,glyphPos.getX(i)+.5,glyphPos.getY(i)*2.38+.5);
  }
- B(C.core,-12.25,4.57,-47.54,6.34,.22,.26);
- B(C.core,-15.18,2.4,-47.54,.26,4.44,.26);
- B(C.core,-9.31,2.4,-47.54,.26,4.44,.26);
+ const type=mesh(glyph,silver,signX,.533+letterHeight/2,signZ);
+ type.scale.set(letterHeight/(.4*S.scale.z),letterHeight/.4,1);
+ type.rotation.y=Math.PI/2;
+ type.name='Stair-facing UIU';
+ B(C.grass,signX+.09,.213,signZ,1.41,.089,6.23);
+ B(C.core,signX+.09,.279,signZ,1.23,.069,6.04);
+ for(let j=0;j<66;j++){
+  const z=signZ-2.94+.09*j;
+  B(j%3?C.pave:C.band,signX+.527+.044*Math.cos(j),.344,z,.17,.11,.124,0,j,0,blob);
+ }
+ B(C.reveal,signX+.09,.334,signZ,.51,.07,5.61);
+ B(silver,signX+.09,.437,signZ,.62,.189,5.81);
+ for(let j=0;j<4;j++){
+  const z=signZ+(j-1.5)*1.52;
+  B(C.steel,-14.65,4.21,z,1.62,.066,.071);
+  B(bronzeRail,-13.85,4.21,z,.32,.114,.44);
+  B(C.lamp,-13.85,4.142,z,.22,.042,.36);
+ }
+ for(let j=0;j<11;j++){
+  const z=signZ+(j-5)*.51;
+  B(C.pot,-14.94,.421,z,.37,.32,.37,0,0,0,cyl);
+  B(C.hedge,-14.94,.608,z,.49,.47,.53,0,j,0,blob);
+ }
  // Twin runs with a generous cross landing. Side stairs have separate dark stringers.
  const tread=.44,runLength=12*tread,footZ=-53.9,landingZ=footZ+runLength+.7,topZ=landingZ+.7+runLength;
  for(let side of [-1,1]){
@@ -128,11 +155,22 @@
  const canopyY=campusLevel(3)-.34;
  const shadow=SM({color:0x848079,roughness:.91});
 
+ // Match the walk surface and the camera grade at both ends of the lobby.
+ function pavedSlope(x,w,z0,z1,y0,y1){
+  const length=Math.hypot(z1-z0,y1-y0);
+  const strip=mesh(wbox(w,.36,length,4.45),C.lobbyFloor,x,(y0+y1)/2-.18,(z0+z1)/2);
+  strip.rotation.x=-Math.atan2(y1-y0,z1-z0);
+ }
  const insetTile=SM({map:rep(tileTex,3,8),color:0x644d45,roughness:.91});
  for(const [x,w] of [[-11.91,6.83],[5.24,6.48]]){
-  B(insetTile,x,.204,-35.27,w,.052,17.1);
-  B(C.galWin,x,1.9,-27.25,w,3.59,.14);
-  for(const j of [-2,-1,0,1,2])B(C.steel,x+1.22*j,1.93,-27.41,.091,3.46,.17);
+  B(insetTile,x,.204,-41.79,w,.052,4.09);
+  pavedSlope(x,w,-39.75,-26.98,.23,POD+.016);
+  for(const side of [-1,1]){
+   const jamb=x+side*(w/2-.56);
+   B(C.frame,jamb,2.16,-27.45,1.11,3.79,.37);
+   B(C.steel,jamb,2.13,-27.66,.91,2.69,.097);
+  }
+  B(C.lamp,x,3.69,-27.73,w-2.21,.08,.23);
   for(let j=0;j<3;j++){
    const end=x+(x<0?-1:1)*2.26;
    B(C.wood,end,.72,-40.7+j*3.02,.46,.14,2.13);
@@ -190,39 +228,39 @@
   B(C.cast,x,9.51,-37.85,.48,3.62,.55);
   B(C.frame,x,5.53,-30.68,.6,11.06,.64)
  }
- // A shallow barrel vault sits on the brick walls. Both the glass and
- // the supporting ribs use the same skewed leading edge and spring line.
+ // A single glass plane falls from the viewer's left (+X) to the right.
+ // Its outer edge is skewed in plan as well. Derive every rib endpoint,
+ // post and brace from that same surface rather than bending the glass.
  const span=24.28,cx=-3.34,backZ=-38.83;
  const lip=x=>-47.25+(x-cx)*.119;
- const point=(i,t)=>{
-  const u=i/8-1,x=cx+span*.5*u;
-  return [x,canopyY+.16*(1-t)+.91*(1-u*u),backZ+(lip(x)-backZ)*t];
- };
- const glassPane=new THREE.PlaneGeometry(span,1,16,1),verts=glassPane.attributes.position;
- for(let i=0;i<=16;i++){
-  for(let t=0;t<=1;t++)verts.setXYZ(i+17*t,...point(i,t));
-  const [x,y,z]=point(i,1),length=backZ-z;
-  B(C.steel,x,y-.02,backZ-length/2,.074,.21,length,-Math.atan(.16/length));
-  if(!i)continue;
-  for(let j=0;j<=6;j++){
-   const a=point(i-1,j/6),b=point(i,j/6);
-   beam(j===6?C.cast:C.steel,a[0],a[1]-.106,a[2],b[0],b[1]-.106,b[2],.11,j===6?.23:.125);
-  }
+ const roofY=(x,z)=>canopyY+.07+.039*(x-cx)+.013*(z-backZ);
+ function point(u,t){
+  const x=cx+span*(u-.5),z=backZ+(lip(x)-backZ)*t;
+  return [x,roofY(x,z),z];
  }
+ const glassPane=new THREE.PlaneGeometry(span,1),verts=glassPane.attributes.position;
+ for(let j=0;j<4;j++)verts.setXYZ(j,...point(j%2,j>>1));
  glassPane.computeVertexNormals();
- mesh(glassPane,canopy,0,0,0);
+ mesh(glassPane,canopy,0,0,0).name='Entrance glazing';
+ for(let i=0;i<=16;i++){
+  const [x,y,z]=point(i/16,1);
+  beam(C.steel,x,y-.085,z,x,roofY(x,backZ)-.085,backZ,.073,.165);
+ }
+ for(let j=0;j<=6;j++){
+  const [x,y,z]=point(0,j/6),[X,Y,Z]=point(1,j/6);
+  const thick=j===6?.24:.121;
+  beam(j===6?C.cast:C.steel,x,y-.118,z,X,Y-.118,Z,.128,thick);
+ }
  for(const s of [-1,1]){
   const x=cx+s*(span/2+.11),edge=lip(x),d=-34-edge;
   mesh(wbox(.43,11.35,d,4),C.brick,x,5.79,edge+d/2);
   B(C.frame,x,5.78,edge,.47,11.42,.42);
   for(let j=1;j<=3;j++)B(C.core,x,3.62*j,edge+d/2,.49,.081,d);
-  const sx=X+4.46*s;
-  const arch=canopyY+.91*(1-((sx-cx)*2/span)**2);
-  B(C.frame,sx,(arch+7.64)/2,-44.82,.46,arch-7.64,.54);
-  B(C.steel,sx,arch-.18,-42.05,.18,.23,6.57);
-  beam(C.steel,sx,arch-1.38,-44.82,sx,arch-.16,lip(sx)+.07,.18);
-  beam(C.steel,sx,arch-1.38,-44.82,sx,arch-.16,-42.65,.18);
-  B(C.lamp,sx,arch-.32,-42.64,.094,.061,3.32);
+  const sx=X+4.46*s,head=roofY(sx,-44.82);
+  B(C.frame,sx,(head+7.64)/2,-44.82,.46,head-7.64,.54);
+  beam(C.steel,sx,roofY(sx,backZ)-.18,backZ,sx,roofY(sx,lip(sx))-.18,lip(sx),.184,.23);
+  for(const z of [lip(sx)+.07,-42.65])beam(C.steel,sx,head-1.38,-44.82,sx,roofY(sx,z)-.16,z,.18);
+  B(C.lamp,sx,head-.32,-42.64,.094,.061,3.32,-.013);
   B(C.grass,X+7.2*s,.206,-50.57,.42,.09,11.41);
  }
  // Circular planters along the tiled arrival apron.
@@ -269,21 +307,33 @@
   // Two recessed stair courts. Preserve the view into the hall around
   // each core instead of closing the entire opening with a flat wall.
   for(const side of [-1,1]){
-   B(shadow,x+side*w*.46,20,19.45,.58,39.4,8.18);
-   B(C.reveal,x+side*w*.24,19.92,17.32,.52,39.3,.73)
+   B(C.inside,x+side*w*.46,20,19.45,.58,39.4,8.18);
+   B(C.reveal,x+side*w*.24,20.12,17.32,.52,39,.73)
   }
   for(let k of [-1,1])B(C.frame,x+k*(w/2-.34),18.56,outerZ-.37,.54,37.12,.56);
   for(let f=1;f<=10;f++){
    const y=POD+f*FH;
-   B(soffit,x,y-.18,(inner+19.32)/2,w,.35,inner-19.32);
+   if(f===1&&a<0){
+    // The return landing bridges the walk, leaving the hall open above.
+    B(soffit,a+3,y-.18,(inner+19.32)/2,6,.35,inner-19.32);
+    B(soffit,x+3,y-.18,inner-1.01,w-6,.35,2.02);
+    rail(a+6,y,19.32,a+6,y,inner-2.02);
+    rail(a+6,y,inner-2.02,b,y,inner-2.02);
+   }else B(soffit,x,y-.18,(inner+19.32)/2,w,.35,inner-19.32);
    B(C.reveal,x,y-.2,inner,w,.29,.23);
-   // Open sightline from the stair across the inner hall.
-   for(const side of [-1,1])B(stairLight,x+side*w*.38,y+1.64,16.22,w*.2,3.28,.15);
+   // Keep the first mezzanine clear of infill over the double-height hall.
+   if(f>1||a>0){
+    for(const side of [-1,1]){
+     const leaf=x+side*w*.38;
+     B(stairLight,leaf,y+1.64,16.22,w*.2,3.28,.15);
+     for(const end of [-1,1])B(C.frame,leaf+end*w*.1,y+1.65,16.24,.13,3.3,.29);
+     B(C.steel,x+side*w*.18,y+1.18,16.39,1.22,2.36,.16);
+    }
+    rail(a+.16,y,18.4,b-.16,y,18.4);
+   }
    B(shadow,x,y+FH-.39,(16.57+inner)/2,w,.1,inner-16.57);
-   B(C.core,x,y+.62,18.4,w-.29,.08,.074);
-   for(const side of [-1,1])B(C.steel,x+side*w*.18,y+1.18,16.39,1.22,2.36,.16);
-   B(C.lamp,x+(f%2?1:-1)*w*.25,y+3.13,inner-.47,1.72,.17,.073);
-   for(let k of [-1,1])B(C.frame,x+k*w*.246,y+1.68,21,.16,3.45,.24);
+   if(f!==1||a>0)B(C.lamp,x+(f%2?1:-1)*w*.25,y+3.13,inner-.47,1.72,.17,.073);
+   for(let k of [-1,1])if(f>1||a>0||k<0)B(C.frame,x+k*w*.246,y+1.68,21,.16,3.45,.24);
    if(f===10){
     B(soffit,x,y-.18,inner+1.57,w,.35,3.14);
     continue;
@@ -356,8 +406,13 @@
  for(const x of [3.88,9.72])B(C.frame,x,5.99,35.89,.46,3.58,.48);
  B(stairLight,6.8,5.88,31.56,6.48,3.36,.17);
  for(let i=0;i<6;i++)B(rails,4.04+i*1.09,5.91,31.69,.065,3.26,.09);
+ // Each lobby pane uses one bay of the glazing atlas. Applying the
+ // complete atlas to a single pane would show a miniature facade.
+ const lobbyPanel=unit.clone();
+ const uv=lobbyPanel.attributes.uv;
+ for(let i=0;i<uv.count;i++)uv.setXY(i,(4+uv.getX(i))/campusAtlas.columns,(7+uv.getY(i))/campusAtlas.rows);
  for(let x of [-1,7,15]){
-  B(stairLight,x,2,36.17,8,3.75,.17);
+  B(C.galWin,x,2,36.17,8,3.75,.17,0,0,0,lobbyPanel);
   for(let j=-2;j<=2;j++)B(rails,x+j*1.6,2.03,36.32,.082,3.8,.13);
   B(C.lamp,x,3.82,39.8,1.65,.05,.21)
  }
@@ -382,28 +437,48 @@
    B(C.band,x+dx*.07,top+.005,z-.022,w,.013,.044)
   }
  }
- // A flush, paved walk continues through the canopy to the ground-floor doors.
+ // A full-width entrance stays open under the field canopy. Carry the
+ // paving past the stairs to the hall and recess glazing to either side.
  const walkY=.14;
  const walkway=SM({map:rep(paveTex,4.5,3),roughness:.85});
  flat(10.36,7.1,walkway,-10.09,49.57,walkY,Math.PI/2);
- const landing=SM({color:0x686968,roughness:.77});
- B(landing,-10.09,walkY-.08,39.94,7.12,.16,8.9);
- for(let z of [36.84,40.47,43.59])B(redStone,-10.09,walkY+.003,z,7.09,.006,.19);
- for(let j=0;j<8;j++)B(C.louver,-13.675+j*1.022,3.41,41.91,.073,.105,12.92);
+ mesh(wbox(7.12,.34,8.94,4.45),C.lobbyFloor,-10.09,walkY-.17,39.94);
+ mesh(wbox(15,.34,9.61,4.45),C.lobbyFloor,-13.5,walkY-.17,30.715);
+ pavedSlope(-13.5,15,19.32,25.93,POD+.016,walkY);
+ for(let z of [36.84,40.47,43.59])B(redStone,-10.09,walkY+.004,z,7.09,.008,.14);
+ const awningY=4.12;
+ for(let j=0;j<8;j++)B(C.louver,-13.675+j*1.022,awningY-.086,41.91,.073,.105,12.92);
  for(let i=0;i<11;i++){
-  B(canopy,-10.1,3.51,36.04+i*1.17,7.14,.061,1.144);
-  B(C.louver,-10.1,3.37,36.63+i*1.17,7.34,.108,.08)
+  B(canopy,-10.1,awningY,36.04+i*1.17,7.14,.053,1.144);
+  B(C.louver,-10.1,awningY-.135,36.63+i*1.17,7.34,.108,.08);
  }
  for(let x of [-13.68,-6.51]){
-  for(let z of [35.64,41.8,48.28])B(C.frame,x,1.78,z,.16,3.36,.155);
-  B(C.louver,x,3.33,41.91,.144,.23,12.96)
+  for(let z of [35.64,41.8,48.28])B(C.frame,x,awningY/2,z,.16,awningY,.155);
+  B(C.louver,x,awningY-.18,41.91,.144,.23,12.96);
+  B(C.frame,x,1.98,35.43,.36,3.92,.46);
+  for(const z of [32.48,27.61,23.47])B(C.frame,x,2.13,z,.43,4.16,.46);
  }
- B(stairLight,-13.78,1.96,35.43,14.31,3.62,.12);
- for(let j=0;j<=10;j++)B(C.frame,-20.89+j*1.43,1.94,35.53,.083,3.64,.105);
- B(C.steel,-10.09,3.04,35.54,7.14,.097,.18);
- for(const x of [-10.89,-9.46,7.31,8.4]){
-  const ground=x<0;
-  B(C.louver,x,ground?1.27:5.39,ground?35.63:31.81,.059,.72,.075)
+ B(C.galWin,-17.48,1.96,35.43,6.95,3.62,.12,0,0,0,lobbyPanel);
+ B(C.louver,-17.48,2.93,35.54,6.98,.097,.14);
+ for(let j=0;j<=5;j++)B(C.frame,-20.89+j*1.38,1.94,35.53,.083,3.64,.105);
+ for(const x of [7.31,8.4])B(C.louver,x,5.39,31.81,.059,.72,.075);
+ for(const z of [34.97,32.14,30.58,26.1])B(C.lamp,-10.09,3.746,z,2.22,.059,.146);
+ // A glass return and a low sill run under the landing beside the passage.
+ for(const x of [-13.68,-6.51]){
+  B(C.slab,x,.274,31.36,.29,.27,8.13);
+  B(stairGlass,x,1.96,31.36,.054,3.18,8.13);
+  B(C.core,x,2.99,31.36,.095,.081,8.13);
+  for(let j=0;j<6;j++)B(C.steel,x,2.04,27.35+1.56*j,.09,3.49,.09);
+  for(const z of [35.05,29.31,26.82]){
+   const px=x+(x<-10?.71:-.71);
+   B(C.core,px,.467,z,.58,.654,.58);
+   for(let j=0;j<6;j++)B(j%2?C.plant:C.hedge,px+.19*Math.cos(j),.924+.18*Math.sin(j),z+.19*Math.sin(j),.41,.56,.39,0,j,.39,blob);
+  }
+ }
+
+ for(const z of [33.5,29.93,26.61]){
+  B(C.core,-16.56,.34,z,.73,.39,2.02);
+  B(C.wood,-16.56,.58,z,.82,.13,2.09);
  }
  // The narrower approach has a wide foot, a shallow diagonal and a short top flight.
  const foot=5.98,head=9.3,width=4.18;

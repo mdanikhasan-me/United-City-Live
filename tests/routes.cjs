@@ -37,9 +37,20 @@ const url=process.env.UIU_URL||require('url').pathToFileURL(require('path').reso
    const middle=impact(court(1,-65),court(1,-58));
    if(west===1||middle===1)throw Error('Walked through closed gate '+[west,middle]);
    if(impact(court(-44,-66),court(-44,-56))===1)throw Error('Former car gate should be closed');
+   // The route and the vehicle are both expressed in the local gate frame.
+   const loop=lanes.find(l=>l.kind==='court').points;
+   for(const v of loop){
+    const x=(v.x-19.45)*cos+(v.y+104.16)*sin;
+    if(x< -37)throw Error('Traffic entered the former gate at '+x);
+    const q=vec([v.x,v.y,1.63]);
+    if(impact(q,q)<1)throw Error('Gate on centreline at '+[v.x,v.y]);
+   }
    traverse('motorcycle',court,[[-33,-66],[-33,-56],[-41,-52]]);
    traverse('farGate',court,[[33,-57],[33,-66]]);
    traverse('left',u,[[-10,57],[-10,37]]);
+   const hall=[[-10,57],[-10,35],[-10,11],[-4,9],[-4,-7],[6.37,-12],[6.37,-29],[6.37,-49]];
+   traverse('hall',u,hall);
+   traverse('returnHall',u,[...hall].reverse());
    traverse('right',u,[[6,57],[6,51.31],[9.3,45.61],[9.3,37.2],[7.9,34.3]]);
    traverse('rear',u,[[-4.28,-58],[-4.28,-34.5]]);
    traverse('canopy',h,[[-32.3,-76],[-32.3,-38.9],[38,-38.9],[38,-66],[33.53,-78.8],[33.53,-80]]);
@@ -48,7 +59,9 @@ const url=process.env.UIU_URL||require('url').pathToFileURL(require('path').reso
    dirty=true;return result
  });
  console.log(routes);
- assert(routes.left[1]-routes.left[0]<.01);
+ assert(Math.abs(routes.left[2]-1.93)<.02);
+ assert(Math.abs(routes.hall[1]-2.406)<.02&&Math.abs(routes.hall[2]-1.63)<.02);
+ assert(Math.abs(routes.returnHall[2]-1.63)<.02);
  for(const k of ['right','rear'])assert(Math.abs(routes[k][2]-5.99)<.12,k);
  assert(routes.canopy[1]>3.1&&routes.canopy[1]<3.5&&routes.canopy[2]<1.9);
  assert(routes.underground[0]<0&&routes.underground[2]>1.45);

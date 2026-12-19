@@ -86,7 +86,7 @@
  // The garden is inside the fence. Keep a clipped hedge on the parking
  // edge, two thin wires, roses and the distinctive row of raised topiary.
  const start=-54.9,end=40.3,mid=(start+end)/2,length=end-start;
- p(green,-49.95,mid,.135,3.79,length,.21);
+ p(leaves[3],-49.95,mid,.135,3.79,length,.21);
  p(wood,-49.66,mid,.236,.81,length,.032);
  p(C.core,-48.07,mid,.226,.17,length,.29);
  border(p,-48.43,mid,.59,length,.66,.76,90);
@@ -95,16 +95,16 @@
  for(let j=0;j<30;j++){
   const n=start+1.55+3.15*j;
   p(wood,-51.03,n,.78,.081,.081,1.21,0,cyl6);
-  p(leaves[0],-51.03,n,1.43,1.34,1.49,.65,0,round);
+  p(leaves[j%3],-51.03,n,1.43,1.34,1.49,.65,0,bush);
   if(j%5===2)gardenTree(p,-50.46,n-1.21,4.86+.5*Math.cos(j),j*113);
   for(let i=0;i<3;i++){
-   const t=n+i-.87,x=-49.66+.21*Math.sin(j+i),height=.38+.49*campusVariation(i,j);
+   const t=n+i-.87+.39*Math.cos(i*7+j*3),x=-49.66+.21*Math.sin(j+i),height=.32+.57*campusVariation(i,j);
    p(leaves[1],x,t,.23+height*.5,.056,.065,height,0,cyl6);
    for(const side of [-1,1]){
     p(leaves[i+1],x+.12*side,t-.1*side,.17+height*.69,.25,.45,.16,j*22,blob,side*32);
     p(leaves[0],x-.08*side,t+.12*side,.18+height*.44,.23,.35,.13,j*37,blob,-side*19);
    }
-   p((i+j)%4?flower:salmon,x,t,.26+height,.205,.214,.172,j*45,blob);
+   if((i+j)%5!==1)p((i+j)%4?flower:salmon,x,t,.26+height,.153,.165,.136,j*45,blob);
   }
  }
  // Screen between the field and parking with a brick guard post.

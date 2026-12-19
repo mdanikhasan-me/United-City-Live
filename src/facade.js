@@ -1,22 +1,29 @@
 // The two building signs and the smaller district marker share a drawing
 // in normalized sign coordinates. Extrusion gives the large letters depth.
-function campusMark(pen) {
-  for (const x of [-.32, .32]) {
-    pen.moveTo(x-.14, .2);
-    pen.lineTo(x-.14, -.063);
-    pen.bezierCurveTo(x-.14,-.25,x+.14,-.25,x+.14,-.063);
-    pen.lineTo(x+.14, .2);
-    pen.lineTo(x+.082, .2);
-    pen.lineTo(x+.082, -.063);
-    pen.bezierCurveTo(x+.082,-.176,x-.082,-.176,x-.082,-.063);
-    pen.lineTo(x-.082, .2);
-    pen.lineTo(x-.14, .2);
+function campusMark(pen,stroke=.055) {
+  // Two concentric semicircles keep the U stroke uniform through the bend.
+  for(const x of [-.32,.32]){
+    const r=.14,inner=r-stroke,k=.55228475;
+    const bottom=(radius,dir)=>{
+      const a=dir*radius,y=-.06;
+      pen.bezierCurveTo(x-a,y-k*radius,x-k*a,y-radius,x,y-radius);
+      pen.bezierCurveTo(x+k*a,y-radius,x+a,y-k*radius,x+a,y);
+    };
+    pen.moveTo(x-r,.2);
+    pen.lineTo(x-r,-.06);
+    bottom(r,1);
+    pen.lineTo(x+r,.2);
+    pen.lineTo(x+inner,.2);
+    pen.lineTo(x+inner,-.06);
+    bottom(inner,-1);
+    pen.lineTo(x-inner,.2);
+    pen.lineTo(x-r,.2);
   }
-  pen.moveTo(-.029,-.2);
-  pen.lineTo(.029,-.2);
-  pen.lineTo(.029,.2);
-  pen.lineTo(-.029,.2);
-  pen.lineTo(-.029,-.2);
+  pen.moveTo(-stroke/2,-.2);
+  pen.lineTo(stroke/2,-.2);
+  pen.lineTo(stroke/2,.2);
+  pen.lineTo(-stroke/2,.2);
+  pen.lineTo(-stroke/2,-.2);
 }
 function roofSignTex() {
   return tex(512, 232, (ctx,w,h) => {
@@ -155,7 +162,7 @@ function roofSignTex() {
         part(rail,mid,y+.11,edge,length,.042,.05);
         part(balustrade,mid,y+.56,edge,length-.16,.91,.021);
         for(let j=1;j<count;j++)part(rail,j*length/count,y+.53,edge,.048,1.06,.063);
-        if((kind==='gallery'&&Math.abs(x)===24)||kind==='atrium'){
+        if(kind==='gallery'&&Math.abs(x)===24||kind==='atrium'&&k>3){
           const width=kind==='atrium'?length*.36:length-.35;
           part(C.hedge,mid,y+.072,.193,width,.22,.24);
           part(vine,mid,y-.37,.037,width,1.04,1,tendrils);

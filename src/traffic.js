@@ -17,7 +17,7 @@ for(const [edges,a] of [[campusGates.east,-90],[campusGates.west,90]]){
   court.push([19.45+u*Math.cos(r)-n*Math.sin(r),-104.16+n*Math.cos(r)+u*Math.sin(r)])
  }
 }
-court.push(court[0]);court.reverse();
+court.push(court[0]);
 mapData.lanes.push([8,'court',court]);
 const drivers=[],driverAt=new Map(),movingBatches=new Map(),junctions={};
 const lanes=mapData.lanes.map(([id,kind,path])=>{

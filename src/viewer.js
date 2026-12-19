@@ -138,7 +138,7 @@ const pm=new THREE.PMREMGenerator(R),envScene=new THREE.Scene();envScene.backgro
 const envFloor=new THREE.Mesh(new THREE.PlaneGeometry(90,90),new THREE.MeshBasicMaterial({color:0x575540}));envFloor.rotation.x=-Math.PI/2;envFloor.position.y=-2;envScene.add(envFloor);
 const reflector=new THREE.Mesh(new THREE.SphereGeometry(1,16,8),new THREE.MeshBasicMaterial({color:0xffffff}));reflector.position.set(-4,3,-3);reflector.material.color.multiplyScalar(7);envScene.add(reflector);
 const env=pm.fromScene(envScene).texture;pm.dispose();
-for(const m of [pane,pane2,lobby,mosqueGlass,gold,brass,bronze,glass,lit,waterM,C.win,C.darkGlass,C.glass,C.galWin]){m.envMap=env;m.envMapIntensity=m===gold?.78:.26}
+for(const m of [pane,pane2,lobby,mosqueGlass,gold,brass,bronze,glass,lit,waterM,C.win,C.darkGlass,C.glass,C.galWin,C.entranceMetal]){m.envMap=env;m.envMapIntensity=m===gold?.78:m===C.entranceMetal?.93:.26}
 // Ray march a finite cloud layer with a 3D noise field and self-shadowing.
 const volumeNoise=new Uint8Array(256*256*4);
 for(let i=0;i<65536;i++)volumeNoise[i*4]=Math.floor(rand()*256);
@@ -325,7 +325,11 @@ const campusPoint=(x,n,h)=>{
 const views={
  'Campus':[[102,263,145],[-65,-24,8],51],
  'Entrance':[campusPoint(2.44,-59.12,2.38),campusPoint(2.7,-37.58,5.94),53],
+ 'Canopy':[campusPoint(2,-86,26.8),campusPoint(2.39,-42.91,8.87),26],
+ 'Entrance sign':[campusPoint(7.58,-44.65,2.19),campusPoint(13,-42.85,1.89),49],
  'Lower entrance':[[44.2,-159.4,2.31],[37.5,-135.4,2.45],49],
+ 'Field entrance':[campusPoint(9.03,44.6,1.88),campusPoint(9.21,16.12,2.51),58],
+ 'Ground hall':[campusPoint(4.28,12.41,2.28),campusPoint(10.93,2.3,3.59),67],
  'Field approach':[[-4.66,-19.2,22.5],[10.16,-65.5,6.8],34],
  'Roof gardens':[[-.8,-29,99],[17.1,-94,46],47],
  'Rooftop':[[27.2,-195.2,94],[19.5,-105,46],46],
@@ -353,15 +357,16 @@ const views={
  'Rickshaws':[[-48.52,-183.41,17],[-25.11,-151.35,1.1],46],
  'Sports hall':[[-47,-162,23],[2,-206,2.1],44],
  'AC shuttle':[[-33.7,-194,2.35],[-26.63,-204,1.65],43],
- 'West gate':[campusPoint(-48,-72,6.4),campusPoint(-33,-56,1.6),51],
+ 'West gate':[campusPoint(-42.41,-72.6,4.5),campusPoint(-33,-57.5,1.55),51],
  'Drop-off loop':[[38,-207,43],[32,-164,1],45],
+ 'Main entry lane':[campusPoint(37.89,-69.47,2.73),campusPoint(28.37,-61.89,1.85),51],
  'Bike parking':[campusPoint(-41.29,12.14,1.98),campusPoint(-42.43,-9.3,4.14),61],
  'Bike entry':[campusPoint(-39.74,-52.79,1.76),campusPoint(-42.33,-46.1,1.33),48],
  'Flower garden':[campusPoint(-46.14,28.43,2.18),campusPoint(-50.7,24.09,1.19),54],
  'Basement':[[3.58,-173.48,3.33],[-2.245,-148.14,.24],43],
  'Bus stand':[[9,-294,35],[-16,-234,1],51],
  'Shuttles':[[27,-164.7,3.84],[37,-171.64,1.55],51],
- 'Shuttle bays':[[10.4,-171,2.48],[22.4,-175,1.7],46],
+ 'Shuttle bays':[campusPoint(-21,-65.1,2.43),[22.4,-175,1.7],46],
  'UIU Road':[[-78.4,79,1.86],[-91,143,3.46],55],
  'Campus parking':[[-19.82,-192.18,1.67],[-16.33,-196.78,.93],48],
  'Village':[[-260,-369,85],[-286,-534,5],46],
@@ -401,15 +406,21 @@ function localSolid(e,n,a,x,y,w,d,h){
 }
 for(let [x,y,w,d,a,n,k] of mapData.blocks.concat(mapData.towers))solid(x,y,w+2,d+4.65,k===3?11:n*3.1+4.7,a);
 for(let [x,y,w,d,a,n] of mapData.village)solid(x,y,w+1.1,d+2.44,n*3.06+1.9,a);
-// Leave the three entrance courts navigable up to their recessed doors.
-for(let [x,y,w,d,h,base] of [[6.3,0,85,53,55.7],[6.3,34.7,85,16.4,55.7,7.25],
- [-23.92,34.7,24.56,16.4,7.3],[30.57,34.7,36.46,16.4,7.3],[0,28,23.32,3,7.3],
- [9.02,31,6.48,3.6,3.65],[0,33.4,9,2,3.22],[-4.8,29.04,7.7,1.45,5.9],
+// Reserve the upper floors separately so the ground-level route can pass below.
+for(let [x,y,w,d,h,base] of [[6.3,0,85,53,55.7,3.96],[-24.9,0,22.6,53,3.96],[30.95,0,35.7,53,3.96],[6.3,34.7,85,16.4,55.7,7.25],
+ [-23.92,34.7,24.56,16.4,7.3],[30.57,34.7,36.46,16.4,7.3],[0,28,23.32,3,7.3,3.96],
+ [0,33.4,9,2,3.22],[-4.8,29.04,7.7,1.45,5.9],
  [6.3,-34.7,85,16.4,55.7,7.25],[-22,-34.7,28.4,16.4,7.3],
  [31.25,-34.7,35.1,16.4,7.3],[1.8,-28.8,11.4,4.6,7.3],[3,-76,90,4.9,3.56]]){
  localSolid(19.45,-104.16,12.95,x,y,w,d,h);
  if(base)solids[solids.length-1].base=base
 }
+// Provide clearance around the real columns and lift cores, not an
+// invisible wall across the entire academic block.
+for(const x of [-9,0,9])for(const z of [-26,-17,-1,7]){
+ localSolid(19.45,-104.16,12.95,-x*S.scale.x,z*S.scale.z,.54,.54,3.94);
+}
+for(const x of [-13.5,14.5])localSolid(19.45,-104.16,12.95,-x*S.scale.x,-8*S.scale.z,5.6*S.scale.x,5.1*S.scale.z,3.94);
 for(let [x,y,w,d,h] of [[0,0,57.9,53,28],[-3,0,28,28,54],[-30,0,11.8,26,20],[22,31,7.8,7.7,61.8]])localSolid(-156,95,-6.67,x,y,w,d,h);
 for(let [x,y,w,d,h,base] of [[0,0,87,64,46.3,1.23],[-19,-37,22,14,8.4,6.58],[22,-34.4,38,4.4,4.35,3.43]]){
  localSolid(-283,-75,10,x,y,w,d,h+hospitalDeck);
@@ -488,6 +499,14 @@ function approachHeight(p){
    const d=z+53.9;
    return .34*clamp((d+2)/2,0,1)+2.01*(clamp(d/5.28,0,1)+clamp((d-6.68)/5.28,0,1))
   }
+  if(x>=-21&&x<-6&&z>19.32&&z<54.75){
+   const height=.14+.16;
+   return (height+(POD+.016-.14)*clamp((25.93-z)/6.61,0,1))*clamp((54.75-z)/3,0,1);
+  }
+  if(Math.abs(x)<18&&z<=19.32&&z>=-27)return POD+.016+S.position.y;
+  if(z<-27&&z>=-47&&((x>4.46&&x<8.5)||(x<-8.5&&x>-15.4))){
+   return (.39+(POD+.016-.23)*clamp((z+39.75)/12.75,0,1))*clamp((z+47)/3,0,1);
+  }
   if(z>=31&&z<=54.75&&x>3.66&&x<11.6){
    return .395*clamp((54.75-z)/1.74,0,1)+.88*clamp((53.01-z)/1.7,0,1)+2.3*clamp((51.31-z)/5.7,0,1)+.785*clamp((45.61-z)/2.05,0,1)
   }
@@ -556,7 +575,7 @@ function jump(key,instant=false){
  dirty=true
 }
 const keys=new Set();
-const placeGroups={'University':['Campus','Main gate','Campus parking','Entrance','Lower entrance','UIU','Field approach','Roof gardens','Rooftop','Roof plan','Signage','Canal wing','Brick wing','West gate','Drop-off loop','Bike entry','Bike parking','Flower garden','Basement','South field','Sports hall','UIU Road','Shuttles','AC shuttle','Shuttle bays','Bus stand'],'Neighbourhood':['Mosque','Prayer hall entrance','Hospital','Drop-off','Hospital parking','Garage ramp','Hospital exit','Residence','Unimart HQ','Café Neptune','Java area','Java shop','Grove walk','Canal bank','Rickshaws','Village'],'Sports & roads':['Karting','Practice loop','Pit lane','Start line','From the track','Courtside','Dining terrace','Sports plaza','West bridge','Canal bridge','North canal','North road','UIU junction','Madani U-turn','Road view','Traffic','Madani Avenue','Madani','Divider','Earth lane','Canal','Waterfront','Horizon','Map']};
+const placeGroups={'University':['Campus','Main gate','Campus parking','Entrance','Canopy','Entrance sign','Lower entrance','UIU','Field entrance','Ground hall','Field approach','Roof gardens','Rooftop','Roof plan','Signage','Canal wing','Brick wing','West gate','Main entry lane','Drop-off loop','Bike entry','Bike parking','Flower garden','Basement','South field','Sports hall','UIU Road','Shuttles','AC shuttle','Shuttle bays','Bus stand'],'Neighbourhood':['Mosque','Prayer hall entrance','Hospital','Drop-off','Hospital parking','Garage ramp','Hospital exit','Residence','Unimart HQ','Café Neptune','Java area','Java shop','Grove walk','Canal bank','Rickshaws','Village'],'Sports & roads':['Karting','Practice loop','Pit lane','Start line','From the track','Courtside','Dining terrace','Sports plaza','West bridge','Canal bridge','North canal','North road','UIU junction','Madani U-turn','Road view','Traffic','Madani Avenue','Madani','Divider','Earth lane','Canal','Waterfront','Horizon','Map']};
 const compact=matchMedia('(max-width: 880px)'),motionOff=matchMedia('(prefers-reduced-motion: reduce)');
 const listRows=[],places=$('nav'),drawer=$('drawer'),search=$('search');
 const names={'Practice loop':'Dirt loop',Karting:'Go Kart',UIU:'Academic building','Brick wing':'West wing','Residence':'Residential area','Java area':'Jhao Bon','Divider':'Mosque junction','Earth lane':'Lane behind Neptune','Campus':'Campus overview'};
@@ -665,7 +684,8 @@ for(let [x,y]of [[516,170],[516,122],[-19,-250],[12,-162],[34,-165],[54,-157],[-
 poolsAt.push([32,-278,.164,18]);
 // One shared pool batch lights the canopy and the recessed landings.
 for(const [x,y,z,size] of [[-11,.26,-40,9],[6,.26,-40,9],[-2,4.25,-38,10],
-  [-2,.22,-54.7,8],[-10,.17,42,6],[8,4.28,38,8]]){
+  [-2,.22,-54.7,8],[-10,.17,42,6],[8,4.28,38,8],[-10,.164,32,8],
+  [-10,.64,12,11],[-4,.64,0,13],[5,.64,-14,12],[6,.64,-23,8],[-13,.213,-45.31,6]]){
  const at=S.localToWorld(new THREE.Vector3(x,y,z));
  poolsAt.push([-at.x,at.z,at.y,size])
 }
