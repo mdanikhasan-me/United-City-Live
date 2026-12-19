@@ -10,7 +10,6 @@ function inspect(){
  row(mapData.privateCars,9,2.49,'cars');
  row([...mapData.parkedRickshaws.slice(0,8),...mapData.parkedRickshaws.slice(15,19)],10,1.26,'rickshaws');
  function contact(v,u){
-  if(v.lane===u.lane)return;
   const dx=v.x-u.x,dy=v.y-u.y;if(Math.abs(dx)>11||Math.abs(dy)>11)return;
   const ax=-Math.sin(v.angle),ay=Math.cos(v.angle),bx=-Math.sin(u.angle),by=Math.cos(u.angle);
   const c=Math.abs(ax*bx+ay*by),s=Math.abs(ax*by-ay*bx);
@@ -19,7 +18,7 @@ function inspect(){
   const wa=tw[v.type]+tw[u.type]*c+u.half*s-Math.abs(dx*ay-dy*ax);
   const wb=tw[u.type]+tw[v.type]*c+v.half*s-Math.abs(dx*by-dy*bx);
   const overlap=Math.min(da,db,wa,wb);
-  if(overlap<.04)return;
+  if(overlap<.001)return;
   const key=[v.lane.id+v.lane.kind,u.lane.id+u.lane.kind].sort().join(' ');
   const id=[key,v.id,u.id].join('-');
   if(!seen.has(id)){seen.add(id);counts[key]=(counts[key]||0)+1}

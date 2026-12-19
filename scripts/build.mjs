@@ -6,7 +6,6 @@ mkdirSync('.build',{recursive:true});
 mkdirSync('dist',{recursive:true});
 const ui='dist/UIU.html',stage='.build/updated.html';
 execFileSync(process.execPath,['scripts/trees.mjs'],{stdio:'inherit'});
-execFileSync(process.execPath,['scripts/lighten.mjs'],{stdio:'inherit'});
 execFileSync('python',['scripts/assemble.py'],{env:{...process.env,PYTHONUTF8:'1'},stdio:'inherit'});
 const raw=readFileSync(stage,'utf8');for(const entry of raw.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(entry[1]);
 execFileSync(process.execPath,['tests/checkviewer.cjs'],{env:{...process.env,UIU_STAGE:stage},stdio:'inherit'});

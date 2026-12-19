@@ -26,20 +26,19 @@ function reduce(parts,ratio){
  }
  console.log(before/3,'->',after/3)
 }
-for(const name of ['vehicles','shuttle','rickshaw']){
- const obj=JSON.parse(fs.readFileSync('assets/'+name+'.json'));
- if(name==='vehicles')for(const parts of Object.values(obj))reduce(parts,.24);
- else reduce(obj,name==='rickshaw'?.086:.135);
- fs.writeFileSync('.build/'+name+'-web.json',JSON.stringify(obj))
-}
+const rickshaw=JSON.parse(fs.readFileSync('assets/rickshaw.json'));
+// The fleet renderer supplies the canopy, tires and spokes.
+for(const k of ['Material.006','tire','wheel spork'])delete rickshaw[k];
+reduce(rickshaw,.086);
+fs.writeFileSync('.build/rickshaw-web.json',JSON.stringify(rickshaw));
 const src=Buffer.from(fs.readFileSync('assets/AC.b64','utf8'),'base64'),len=src.readUInt32LE(12);
 const gltf=JSON.parse(src.subarray(20,20+len)),bin=src.subarray(28+len);
 function bytes(i){const b=gltf.bufferViews[i];return bin.subarray(b.byteOffset,b.byteOffset+b.byteLength)}
 const array=(i,Type=Float32Array)=>new Type(bytes(i).buffer,bytes(i).byteOffset,bytes(i).length/4);
 const v=array(1),uv=array(2),normal=array(3),idx=array(0,Uint32Array);
-const [indices]=mesh.simplifyWithAttributes(idx,v,3,uv,2,[.45,.45],null,30000,.008,['Permissive','Prune']);
+const [indices]=mesh.simplifyWithAttributes(idx,v,3,uv,2,[.45,.45],null,27300,.008,['Permissive','Prune']);
 const [map,count]=mesh.compactMesh(indices);
-assert(indices.length&&indices.every(i=>i<count));
+assert(indices.length&&indices.length/3<=9100&&indices.every(i=>i<count));
 const pieces=[indices,compact(v,map,count,3),compact(uv,map,count,2),compact(normal,map,count,3),bytes(4)];
 let total=0;
 for(const [i,p]of pieces.entries()){

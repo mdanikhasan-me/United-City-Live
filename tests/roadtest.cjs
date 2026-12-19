@@ -26,6 +26,10 @@ const url=process.env.UIU_URL||require('url').pathToFileURL(require('path').reso
   const details=await p.evaluate(()=>{
    const c=player.c,audio=sound.ctx.createAnalyser();sound.master.connect(audio);window.listen=audio;
    const car=model.car;
+   for(const o of model.body.children){
+    o.geometry.computeBoundingBox();
+    if(o.geometry.boundingBox.max.y>1.3)throw Error('Unexpected projection above the 930 roof on '+o.name)
+   }
    return [c.x,c.y,player.blocked(),car.visible,Object.keys(model.wheels).length,!!model.m.paint.map,constrained,document.getElementById('driveToggle').innerText]
   });
   console.log('Start',details);
@@ -79,7 +83,8 @@ const url=process.env.UIU_URL||require('url').pathToFileURL(require('path').reso
     player.refresh();
     for(let i=0;i<360;i++){
      c.x=mapData.loopCenter[0]+27*Math.cos(i*rad);c.y=mapData.loopCenter[1]+27*Math.sin(i*rad);c.angle=i*rad;
-     if(!player.paved(c.x,c.y)||player.blocked())blocked.push('circle '+i)
+     if(player.paved(c.x,c.y))blocked.push('unexpected asphalt '+i);
+     if(player.blocked())blocked.push('circle '+i)
     }
     for(let s=27;s<55;s+=.25){
      c.x=mapData.loopCenter[0]+s*Math.cos(8.03*rad);c.y=mapData.loopCenter[1]+s*Math.sin(8.03*rad);c.angle=-Math.PI/2+8.03*rad;

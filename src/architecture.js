@@ -1,4 +1,13 @@
 // Entrance elevation, local X positive west, local Z positive toward the field.
+// A repeated falloff on the landings replaces a bank of individual fixtures.
+const stairLight=SM({color:0x343b41,roughness:.43,emissiveMap:tex(256,64,(g,w,h)=>{
+ g.fillStyle='#192127';g.fillRect(0,0,w,h);
+ for(const x of [39,125,217]){
+  const spot=g.createRadialGradient(x,8,2,x,12,55);
+  spot.addColorStop(0,'#ffe4a9');spot.addColorStop(1,'rgba(222,171,113,0)');
+  g.fillStyle=spot;g.fillRect(0,0,w,h)
+ }
+})});
 {
  const stone=SM({color:0xc3c1b5,roughness:.82}),redStone=SM({color:0x954a3e}),bronzeRail=SM({color:0x272e2e,metalness:.23,roughness:.39});
  const canopy=SM({color:0x487574,roughness:.17,metalness:.26,transparent:true,opacity:.48,side:THREE.DoubleSide,depthWrite:false});
@@ -149,7 +158,8 @@
    const y=POD+f*FH;
    B(soffit,x,y-.18,23.41,w,.35,8.18);
    B(C.frame,x,y-.2,27.51,w,.34,.2);
-   B(C.darkGlass,x,y+1.64,20.86,w,3.28,.15);
+   B(stairLight,x,y+1.64,20.86,w,3.28,.15);
+   B(C.lamp,x+(f%2?1:-1)*w*.25,y+3.22,26.91,1.72,.17,.073);
    for(let k of [-1,1])B(C.frame,x+k*w*.246,y+1.68,21,.16,3.45,.24);
    if(f===10)continue;
    rail(a+.3,y,27.51,b-.3,y,27.51);

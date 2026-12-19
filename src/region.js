@@ -1,13 +1,12 @@
 // District pass. Supplemental meshes are kept in named collections for editing.
 {
 seed=3403;
-const lot=site('District plots'),wall=site('District walls'),vine=site('District planting');
+const lot=site('District plots'),wall=site('District walls');
 const tile=paint('District laterite',0x96573f),bamboo=paint('District bamboo',0xb79763),jadeTin=paint('District green',0x336b56,.64,.27),tarp=paint('District construction net',0x22816e),oxide=paint('District weathered steel',0x905245,.75,.27);
 const cement2=veneer('District plaster',0xd1c4af,512,128),sandstone=veneer('District sandstone',0xb9785c,512,128),clad=veneer('District slab',0xbababa,256,128);
 const gate=paint('District rails',0x313937,.39,.44),parapet=paint('District stone',0xd6d4c5),facing=paint('District tile',0xcab098);
 const tint=veneer('District glass',0x527783,256,256,true),shade=veneer('District smoked',0x263842,256,256,true);
 const garden=paint('District hedge',0x345423),grassVar=[0x748c45,0x557c2d,0x8d8f49,0x6b8833,0xa59a66,0x407632].map((k,i)=>paint('District field '+i,k));
-const cane=new THREE.ConeGeometry(.5,1,4);
 const span=(b,m,x0,y0,x1,y1,z,w,h)=>b(m,(x0+x1)/2,(y0+y1)/2,z,Math.hypot(x1-x0,y1-y0),w,h,Math.atan2(y1-y0,x1-x0)/rad);
 const gardenWall=(b,x0,y0,x1,y1,h=1.72)=>{
  span(b,cement2,x0,y0,x1,y1,h/2,.22,h);span(b,clad,x0,y0,x1,y1,h+.061,.35,.14);
@@ -23,7 +22,7 @@ const gardenWall=(b,x0,y0,x1,y1,h=1.72)=>{
  gardenWall(lot,-51.74,-124.63,-49.96,-124.63);
  for(const [i,[x,y,a]] of mapData.privateCars.entries()){
   const b=site('Private cars',x,y,a);
-  realCar(b,i===1||i===5?1:0,[silk,chalk,edge,bronze,silk,roofRed,chalk][i])
+  fleet.passenger([5,3,1,2,0,4,6][i])(b,carPaint[[6,7,3,14,1,5,0][i]])
  }
  for(const x of [-47,-38,-31,-23])gardenTree(lot,x,-79.81,4.14+.71*Math.cos(x),x*13)
 }
@@ -56,10 +55,6 @@ for(const [x,y,w,d,a,i] of mapData.plots){
  let n=Math.ceil(w/2.5);
  for(let j=0;j<n;j++)b(grassVar[(i+2)%6],j*w/n-w*.5+.18,0,.057,.351,d-.56,.078);
  for(let k of [-1,1])b(grassVar[0],0,k*d*.5,.086,w,.71,.22)
-}
-for(const [x,y,z] of mapData.reed){
- const c=grassVar[rand()*4|0];
- for(let i=0;i<3;i++)vine(c,x+rr(-.19,.19),y+rr(-.18,.18),z*.39,.174,.19,z*rr(.85,1.22),rand()*360,cane,rr(-31,31))
 }
 // Unfinished reinforced concrete frames, completed residential pairs and site compounds.
 for(const [x,y,w,d,a,n,k] of mapData.towers){
@@ -190,16 +185,10 @@ for(const [x,y,w,d,a,n,k] of mapData.towers){
  }
  g(parapet,0,0,4.34,10.87,1.03,.62)
 }
-// UIU field gate, roof services, cantilevered wall strips, perimeter, seating and drop-off.
+// UIU field gate, cantilevered wall strips, perimeter, seating and drop-off.
 {
  const b=site('District UIU',19.45,-104.16,12.95);
  for(let si of [-1,1]){
-  for(let u of (si===1?[-32,28]:[-36,13,30])){
-   b(clad,u,si*25,48,3.75,2.4,.48);
-   b(oxide,u,si*25,48.43,3.7,2.28,.39);
-   for(let i=0;i<4;i++)b(gate,u-1.37+.89*i,si*25,48.7,.66,1.82,.26);
-   b(clad,u,si*25+1.17,48.94,3.62,.098,1.04)
-  }
   for(let j=0;j<=13;j++){
    const z=.69+j*3.59;
    if(j!==13)for(let x of [-34,-28,28,34]){
@@ -209,16 +198,6 @@ for(const [x,y,w,d,a,n,k] of mapData.towers){
      b(clad,x,n,z+.43,1.45,.26,.123)
     }
    }
-  }
-  if(si===1)for(let n of [-32,-12,4,23]){
-   const e=(n===-32?42.1:n===4?48.6:45.13)*si;
-   b(cement2,e,n,24.3,.49,.62,48.65)
-  }
-  for(let j=0;j<11;j++){
-   let x=-36+7.23*j;
-   if(si===1&&x> -24&&x<24)continue;
-   b(gate,x,si*39.76,48.45,.091,.13,1.81);
-   b(tin,x,si*39.76,49.29,7.23,.141,.19)
   }
  }
  for(let j of [2,3,10,11,12,13]){

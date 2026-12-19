@@ -1,24 +1,29 @@
-// Match each vehicle's origin and heading at both distances. Small distant
-// silhouettes also keep the streets populated in the full district view.
-function distantVehicle(name,x,y,a,w,l,h,body){
- const b=site(name,x,y,a),coach=l>7;
- b(body,0,0,.11+h*.31,w,l,h*.62);
- b(autoGlass,0,coach?0:-.16,.11+h*.765,w*.945,l*(coach?.98:.67),h*.31);
- b(body,0,coach?0:-.16,.11+h*.95,w*.95,l*(coach?.98:.62),h*.1);
- if(coach)b(silk,0,-.5,h+.21,w*.72,l*.38,.21)
-}
-for(const [x,y,a]of [[22.4,-175,102.95],...mapData.opposite])distantVehicle('Coach distance',x,y,a,2.52,10.56,3.4,paint('Pearl coach',0xe2ddd2));
-for(const [x,y,a,h,col]of [[37.02,-171.64,102.95,3.32,0xf9560d],[51.64,-168.28,102.95,4.51,0xb72631]])distantVehicle('Shuttle distance',x,y,a,2.6,11.9,h,paint('Coach',col));
-for(let [i,[x,y,a]] of mapData.rickshaws.entries()){
- const b=site('Cycle distance',x,y,a);
- b(wood,0,-.53,.79,.79,.83,.39);
- b(edge,0,.39,.52,.07,1.11,.115);
- for(const k of [-1,1])b(roadRubber,k*.411,-.55,.447,.71,.71,.11,0,cyl6,90);
- b(roadRubber,0,.89,.447,.71,.71,.087,0,cyl6,90);
- if(i>=mapData.parkedRickshaws.length){
-  b([teal,chalk,truckBlue,saffron,cityRed][i%5],0,.29,1.28,.39,.34,.83,0,blob);
-  b(wood,0,.38,1.78,.22,.25,.28,0,blob)
+const pearlCoach=paint('Pearl coach',0xe2ddd2);
+for(const [x,y,a] of [[22.4,-175,102.95],...mapData.opposite])
+ fleet.distant(7)(site('Coach distance',x,y,a),pearlCoach);
+for(const [x,y,k,c] of [[37.02,-171.64,8,0xe85b11],[51.64,-168.28,9,0xb51e2b]])
+ fleet.distant(k)(site('Shuttle distance',x,y,102.95),paint('Shuttle',c));
+const farCycle=fleet.build('Cycle distance',116,({shell,box,face,end})=>{
+ for(const [x,z] of [[-.427,-.744],[.427,-.744],[0,.872]]){
+  for(const s of [-1,1]){
+   const circle=[];
+   for(let j=0;j<8;j++)circle.push([x+s*.023,.318+.318*Math.cos(j*Math.PI/4),z+s*.318*Math.sin(j*Math.PI/4)]);
+   face(circle,0x303336)
+  }
  }
- b([roofRed,teal,indigo,cityRed,taxiGreen,ochre][i%6],0,-.48,1.26,.88,.93,.92,0,blob)
+ box(0x09644d,0,.57,-.521,.776,.539,.962);
+ box(0x25282b,0,.3,.342,.54,.096,.878);
+ shell(null,[[.855,.395,-.91,-.424],[1.423,.404,-.954,-.314],[1.763,.249,-.984,-.242],[1.846,.131,-.984,-.228]],'paint');
+ end(-.966,0,.789,.753,.324,0xffffff,'river')
+});
+const farRider=fleet.build('Cycle driver distance',40,({shell,box})=>{
+ shell(null,[[.836,.139,.02,.247],[1.512,.191,.218,.431]],'paint');
+ box(0x563a2e,0,1.633,.375,.199,.266,.215);
+ for(const s of [-1,1])box(0x293347,s*.124,.703,.343,.137,.515,.231)
+});
+for(const [i,[x,y,a]] of mapData.rickshaws.entries()){
+ const b=site('Cycle distance',x,y,a);
+ farCycle(b,canopies[i%6]);
+ if(i>=mapData.parkedRickshaws.length)farRider(b,[teal,chalk,truckBlue,saffron,cityRed][i%5])
 }
 finish();

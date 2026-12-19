@@ -56,7 +56,7 @@ const server=http.createServer((req,res)=>{
    if(item.parked)for(let i=0;i<item.o.count;i++)n+=item.parked[item.ids[i]];return n
   },0));
   assert.equal(n,0,view);
-  if(view==='Shuttles')assert(await p.evaluate(()=>allDraws.some(({o})=>o.material.name==='AC Shuttle'&&o.count>0)));
+  if(view==='Shuttles')assert(await p.evaluate(()=>allDraws.some(({o})=>o.geometry.name==='UIU AC'&&o.count>0)));
   await shot('night-'+view)
  }
  const parking=()=>p.evaluate(()=>{

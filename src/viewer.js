@@ -25,7 +25,7 @@ function grain(scale){
  }
  });t.repeat.set(scale,scale);return t
 }
-green.map=grain(.23);lawn.map=grain(.52);lawn.color.set(0x678533);green.color.set(0x667b3f);
+green.map=grain(.23);lawn.map=grain(.52);lawn.color.set(0x608249);green.color.set(0x5f794b);
 const gritTex=grain(3.8);
 const waterTex=tex(512,512,(g,w,h)=>{
  g.fillStyle='#adbab3';g.fillRect(0,0,w,h);
@@ -43,7 +43,94 @@ for(const o of world.children){
 }
 const mosqueGlass=glass.clone();
 for(const o of world.children)if(o.name==='Masjid Al Mustafa'&&o.material===glass)o.material=mosqueGlass;
-asphalt.map=grain(.95);practiceRoad.map=dust.map=asphalt.map;waterM.bumpMap=gritTex;waterM.bumpScale=.034;
+// Bake aggregate and seal repairs once. Road meshes share a repeating, mipmapped tile.
+dust.map=grain(.95);
+// Staggered 220 x 110 mm concrete blocks with a bevel and sand joints.
+// One mipmapped tile instead of separate bricks or a normal-map lookup.
+pavers.map=tex(512,512,(g,n)=>{
+ const saved=seed;seed=641;
+ g.fillStyle='#797875';g.fillRect(0,0,n,n);
+ for(let j=0;j<32;j++)for(let i=-1;i<16;i++){
+  const x=i*32+16*(j%2),y=j*16,c=173+(rand()*23|0);
+  g.fillStyle='#ebebe7';g.fillRect(x+.5,y+.5,31,15);
+  g.fillStyle='#a3a29f';g.fillRect(x+1.6,y+1.65,30,14);
+  g.fillStyle='rgb('+c+','+(c-1)+','+(c-5)+')';g.fillRect(x+1.32,y+1.45,29.28,13.14)
+ }
+ const pixels=g.getImageData(0,0,n,n),data=pixels.data;
+ for(let i=0;i<data.length;i+=4){
+  const x=i/4%n,y=Math.floor(i/4/n);
+  const q=(rand()-.5)*18+3*Math.sin(x*Math.PI/64)*Math.cos(y*Math.PI/128);
+  data[i]+=q;data[i+1]+=q;data[i+2]+=q
+ }
+ g.putImageData(pixels,0,0);seed=saved
+});
+pavers.map.rotation=Math.atan(.2);pavers.map.repeat.setScalar(12/3.52);
+pavers.map.anisotropy=constrained?2:8;
+asphalt.color.set(0x707377);
+asphalt.roughness=.92;
+asphalt.map=tex(512,512,(g,n)=>{
+ const saved=seed;seed=733;
+ g.fillStyle='#c8c8c8';g.fillRect(0,0,n,n);
+ for(const size of [8,32,128,512]){
+  const layer=document.createElement('canvas');layer.width=layer.height=size;
+  const ctx=layer.getContext('2d'),tile=ctx.createImageData(size,size),p=tile.data;
+  for(let i=0;i<p.length;i+=4){
+   const l=rand()*155+100;
+   p[i]=p[i+1]=p[i+2]=l;p[i+3]=255
+  }
+  ctx.putImageData(tile,0,0);g.globalAlpha=size===512?.36:size===128?.20:.115;
+  // Wrap the bilinear edge samples.
+  const span=n*size/(size-1);
+  for(let y of [-n,0])for(let x of [-n,0])g.drawImage(layer,x,y,span,span)
+ }
+ g.globalAlpha=1;
+ for(let i=0;i<6300;i++){
+  g.fillStyle=i%2?'#fffbe841':'#2524233c';
+  g.fillRect(rand()*n,rand()*n,rr(.42,1.82),rr(.42,1.49))
+ }
+ for(let i=0;i<7;i++){
+  let x=rr(16,357),y=rr(40,466);
+  g.beginPath();g.moveTo(x,y);
+  for(let j=0;j<24;j++){x+=rr(-1,5);y+=rr(-3,3);g.lineTo(x,y)}
+  g.lineWidth=2.6;g.strokeStyle='#544d4419';g.stroke();
+  g.lineWidth=.75;g.strokeStyle='#231f1d54';g.stroke()
+ }
+ seed=saved
+});
+asphalt.map.repeat.set(1.27,1.27);
+asphalt.map.anisotropy=constrained?2:8;
+// The loop is 27 m from its centreline to the centre. Map one continuous
+// footprint onto the existing triangulation so ruts follow the curve and exit.
+practiceRoad.map=tex(512,512,(g,n)=>{
+ const saved=seed;seed=2917;
+ g.fillStyle='#bb8961';g.fillRect(0,0,n,n);
+ g.translate(n/2,n/2);g.scale(n/88,n/88);
+ for(let i=0;i<6800;i++){
+  const a=rand()*Math.PI*2,r=rr(22,32);
+  g.fillStyle=i%3?'#e3bb8926':'#5636172b';
+  g.beginPath();g.ellipse(r*Math.cos(a),r*Math.sin(a),rr(.06,.58),rr(.12,1.26),a,0,Math.PI*2);g.fill()
+ }
+ for(let k=0;k<105;k++){
+  const angle=rand()*Math.PI*2,length=rr(.13,3.14),r=rr(24.6,29.2);
+  g.strokeStyle=k%3?'#5a351d2b':'#f4cca22e';g.lineWidth=rr(.08,.37);
+  g.beginPath();
+  for(let i=0;i<=64;i++){
+   const a=angle+length*i/64,d=r+.42*Math.sin(a*3+k)+rr(-.045,.045);
+   g.lineTo(d*Math.cos(a),d*Math.sin(a))
+  }
+  g.stroke()
+ }
+ for(let i=0;i<16;i++){
+  const y=rr(-2.6,2.6);
+  g.strokeStyle=i%2?'#6b402332':'#edbc853d';g.lineWidth=rr(.08,.41);
+  g.beginPath();g.moveTo(42,y);g.bezierCurveTo(29,y,29,y,24,12*Math.sign(y));g.stroke()
+ }
+ seed=saved
+});
+practiceRoad.map.repeat.setScalar(12/88);
+practiceRoad.map.offset.set(.5-358.817/88,.5-178.287/88);
+practiceRoad.bumpMap=gritTex;practiceRoad.bumpScale=.065;
+waterM.bumpMap=gritTex;waterM.bumpScale=.034;
 const foliageTex=grain(1);
 for(const m of leaves){m.flatShading=false;m.side=THREE.DoubleSide}
 C.lawn.map=foliageTex;C.grass.map=foliageTex;
@@ -62,7 +149,39 @@ const skySize=constrained?512:1024;
 const cloudFrames=Array.from({length:3},()=>new THREE.WebGLRenderTarget(skySize,skySize,{depthBuffer:false}));
 const skyScene=new THREE.Scene(),quadCam=new THREE.OrthographicCamera(-1,1,1,-1,0,2);
 const cloudTime={value:0},clouds={value:cloudFrames[0].texture},nextClouds={value:cloudFrames[1].texture},cloudMix={value:0};
-const skyU={clouds,nextClouds,cloudMix,offset:{value:0},basis:{value:new THREE.Matrix3()},lens:{value:new THREE.Vector2()},night:{value:0},clock:{value:0},steps:{value:24},atlas:{value:noiseTex},eye:{value:cam.position}};
+const skyU={clouds,nextClouds,cloudMix,offset:{value:0},basis:{value:new THREE.Matrix3()},lens:{value:new THREE.Vector2()},night:{value:0},clock:{value:0},steps:{value:constrained?16:24},atlas:{value:noiseTex},eye:{value:cam.position},
+ solarAxis:{value:new THREE.Vector3()},lunarAxis:{value:new THREE.Vector3()},dusk:{value:0}};
+// The cloud buffer stores premultiplied sun visibility, height, moon visibility
+// and opacity. Relighting those channels is independent of the volume update.
+const atmosphere=`
+ uniform vec3 solarAxis,lunarAxis;
+ uniform float dusk;
+ vec3 aerialLight(vec3 d,vec3 origin){
+  float u=max(0.,d.y),s=max(0.,dot(d,solarAxis)),m=max(0.,dot(d,lunarAxis));
+  float air=exp2(-u*5.45);
+  vec3 horizon=mix(vec3(.855,.90,.958),vec3(.129,.165,.249),night);
+  horizon=mix(horizon,mix(vec3(.88,.55,.44),vec3(1.,.718,.451),s*s),dusk*.91);
+  vec3 zenith=mix(vec3(.21,.47,.721),vec3(.014,.027,.078),night);
+  vec3 radiance=mix(zenith,horizon,air);
+  float sunlight=1.-smoothstep(.46,.69,night);
+  vec3 direct=mix(vec3(1.,.978,.934),vec3(1.,.5,.215),dusk);
+  radiance+=sunlight*direct*(.16*pow(s,7.)+.42*pow(s,255.)+1.1*smoothstep(.99982,.99991,s));
+  float moonlight=smoothstep(.57,.92,night);
+  radiance+=moonlight*vec3(.65,.815,1.)*(.23*pow(m,62.)+.91*smoothstep(.99976,.99988,m));
+  if(u>.055){
+   vec3 ray=normalize(d*(1870.-origin.y)+u*vec3(origin.x,0.,origin.z));
+   vec2 uv=.5+ray.xz/max(.0001,length(ray.xz))*acos(clamp(ray.y,0.,1.))*.3183099;
+   vec4 c=mix(texture2D(clouds,uv),texture2D(nextClouds,uv),cloudMix);
+   vec3 ambient=mix(vec3(.56,.644,.744),vec3(.065,.088,.147),night);
+   vec3 rim=mix(vec3(.377,.338,.287),vec3(.104,.141,.20),night);
+   float scatter=mix(c.r,c.b,moonlight);
+   vec3 bank=ambient*c.a+rim*scatter+.23*c.g*(1.-night*.76);
+   bank=mix(bank,vec3(.39,.32,.406)*c.a+vec3(.79,.38,.16)*c.r+vec3(.41,.28,.16)*c.g,dusk);
+   bank+=direct*sunlight*pow(s,11.)*c.a*(1.-c.a)*.65;
+   radiance+=mix(.48,.91,night)*smoothstep(.09,.327,u)*(bank-radiance*c.a);
+  }
+  return radiance;
+ }`;
 /*water*/
 const screenVertex='varying vec2 xy;void main(){xy=position.xy;gl_Position=vec4(position.xy,1.,1.);}';
 const bakeClouds=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{cloudTime,steps:skyU.steps,atlas:skyU.atlas},vertexShader:screenVertex,fragmentShader:`
@@ -77,44 +196,44 @@ float n3(vec3 p){
  return mix(v.x,v.y,f.z);
 }
 float field(vec3 p){
- float h=clamp((p.y-1650.)/580.,0.,1.);
- vec3 q=p*.00172;
- q.y+=sin(q.x*.57+q.z*.61+cloudTime*.058)*.12;
- vec3 shear=cloudTime*vec3(.009,.003,.006);
- float f=.58*n3(q)+.26*n3(q*2.11+shear)+.115*n3(q*4.38-shear*1.7)+.045*n3(q*9.41+shear*3.1);
- return max(0.,(f-.463-abs(h-.44)*.28)*4.)*smoothstep(.0,.17,h)*(1.-smoothstep(.61,1.,h));
+ float h=(p.y-1540.)/680.;
+ if(h<=0.||h>=1.)return 0.;
+ // Wind advects the volume itself. Sampling the sky texture with an accumulating
+ // offset instead would gradually pull every cloud down to the horizon.
+ vec3 q=(p+vec3(23.,0.,10.)*cloudTime)*.00149;
+ q.y+=.13*sin(q.x*.77+q.z*.67+cloudTime*.084);
+ vec3 shear=vec3(.026*cloudTime+.25*h,.009*cloudTime,-.018*cloudTime);
+ float f=.57*n3(q)+.265*n3(q*2.27+shear)+.117*n3(q*5.37-shear*1.81)+.048*n3(q*12.9+shear*3.2);
+ float profile=smoothstep(.01,.15,h)*(1.-smoothstep(.55,1.,h));
+ return max(0.,f-.475-abs(h-.38)*.23)*4.7*profile;
 }
 void main(){
  float r=length(xy);
- if(r>=1.){gl_FragColor=vec4(0.);return;}
+ if(r>.953){gl_FragColor=vec4(0.);return;}
  vec2 azimuth=xy/max(.00001,r)*sin(r*1.5707963);
  vec3 d=vec3(azimuth.x,cos(r*1.5707963),azimuth.y);
- float u=d.y;
- vec3 lightDir=normalize(vec3(-.71,.49,-.5));
- if(steps>0&&u>.018){
-  float lo=1650./u,hi=min(22000.,2230./u);
-  float dt=(hi-lo)/float(steps);
-  float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005838))));
-  vec3 cloud=vec3(0.);float tr=1.;
-  for(int i=0;i<40;i++){
-   if(i>=steps||tr<.015||dt<=0.)break;
-   vec3 p=d*(lo+dt*(float(i)+jitter));
-   float den=field(p);
-   if(den>.002){
-    float shade=exp(-1.6*field(p+lightDir*85.)-1.8*field(p+lightDir*185.));
-    vec3 col=mix(vec3(.57,.64,.745),vec3(1.05,1.03,.99),shade+.17*smoothstep(1690.,2160.,p.y));
-
-    float a=1.-exp(-den*dt*.019);
-    cloud+=a*tr*col;tr*=1.-a;
-   }
+ float lo=1540./d.y,hi=min(22000.,2220./d.y),dt=(hi-lo)/float(steps);
+ float jitter=.34+.32*fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005838))));
+ vec3 energy=vec3(0.);float tr=1.;
+ for(int i=0;i<24;i++){
+  if(i>=steps||tr<.018)break;
+  vec3 p=d*(lo+dt*(float(i)+jitter));
+  float den=field(p);
+  if(den>.002){
+   float direct=exp2(-3.55*field(p+vec3(-82.,113.,-66.)));
+   float moon=exp2(-4.4*field(p+vec3(63.,105.,94.)));
+   float opacity=1.-exp2(-den*dt*.021);
+   energy+=tr*opacity*vec3(direct,smoothstep(1540.,2140.,p.y),moon);
+   tr*=1.-opacity;
   }
-  gl_FragColor=vec4(cloud,1.-tr);
- }else gl_FragColor=vec4(0.);
-}`});
+ }
+ gl_FragColor=vec4(energy,1.-tr);
+}
+`});
 const skyPlane=new THREE.PlaneGeometry(2,2);
 skyScene.add(new THREE.Mesh(skyPlane,bakeClouds));
-const sliceCount=24,cloudInterval=constrained?2.4:1.35;
-let cloudEpoch=-1,cloudTile=0,cloudTarget=2*cloudInterval;
+const sliceCount=24,cloudInterval=constrained?2.1:1.28;
+let cloudEpoch=-1,cloudTile=0,cloudTarget=2*cloudInterval,secondReady=false;
 function integrateClouds(target,time,row=0,rows=1){
  const top=Math.floor(row*skySize/rows),bottom=Math.floor((row+1)*skySize/rows);
  cloudTime.value=time;
@@ -128,9 +247,12 @@ function stepClouds(t){
  if(cloudEpoch<0){
   cloudEpoch=t;
   integrateClouds(cloudFrames[0],0);
-  integrateClouds(cloudFrames[1],cloudInterval);
  }
- if(motionOff.matches)return;
+ if(!live||drivePaused)return;
+ if(!secondReady){
+  integrateClouds(cloudFrames[1],cloudInterval);
+  secondReady=true
+ }
  let age=(t-cloudEpoch)/cloudInterval;
  if(age>=1&&cloudTile===sliceCount){
   cloudFrames.push(cloudFrames.shift());
@@ -146,26 +268,18 @@ const sky=new THREE.ShaderMaterial({depthWrite:false,uniforms:skyU,vertexShader:
 varying vec2 xy;
 uniform mat3 basis;
 uniform vec2 lens;
-uniform float clock,night,offset;
+uniform float night,offset;
 uniform vec3 eye;
-uniform sampler2D clouds,nextClouds;uniform float cloudMix;
+uniform sampler2D clouds,nextClouds;
+uniform float cloudMix;
+${atmosphere}
 void main(){
  vec3 d=normalize(basis*vec3((xy-vec2(offset,0.))*lens,-1.));
- float u=max(0.,d.y);
- vec3 lightDir=normalize(vec3(-.71,.49,-.5));float l=max(dot(d,lightDir),0.);
- vec3 haze=mix(vec3(.847,.894,.918),vec3(.102,.145,.227),night);
- vec3 zen=mix(vec3(.135,.406,.722),vec3(.018,.033,.094),night);
- vec3 sky=mix(haze,zen,1.-exp(-u*3.9));sky=mix(sky,vec3(1.,.604,.39),.52*sin(night*3.14159)*exp(-u*4.6));
- sky+=(1.-night)*vec3(1.,.84,.61)*(.16*pow(l,8.)+.49*pow(l,460.)+.8*smoothstep(.99972,.99984,l));
- float moon=max(dot(d,normalize(vec3(.35,.54,.78))),0.);
- sky+=night*vec3(.73,.83,1.)*(.18*pow(moon,75.)+.82*smoothstep(.99964,.99971,moon));
- if(night>.01){vec2 grid=floor(d.xz/(u+.21)*560.);float star=fract(sin(dot(grid,vec2(127.,313.)))*43758.54);sky+=smoothstep(.997,1.,star)*.7*smoothstep(.34,.93,night)*smoothstep(.03,.5,u);}
-
- if(u>.035){
-  vec3 ray=normalize(d*(1910.-eye.y)+u*(vec3(eye.x,0.,eye.z)+vec3(13.,0.,6.)*clock));
-  vec2 uv=.5+ray.xz/max(length(ray.xz),.0001)*acos(clamp(ray.y,0.,1.))*.3183099;
-  vec4 col=mix(texture2D(clouds,uv),texture2D(nextClouds,uv),cloudMix);
-  sky+=smoothstep(.044,.275,u)*(col.rgb*mix(vec3(1.),vec3(.147,.184,.272),night)*mix(vec3(1.),vec3(1.12,.73,.57),sin(night*3.14159))-sky*col.a);
+ vec3 sky=aerialLight(d,eye);
+ if(night>.55&&d.y>.04){
+  vec2 grid=floor(d.xz/(d.y+.21)*485.);
+  float star=fract(sin(dot(grid,vec2(127.,313.)))*43758.54);
+  sky+=smoothstep(.997,1.,star)*.32*smoothstep(.55,.94,night)*smoothstep(.04,.55,d.y);
  }
  gl_FragColor=vec4(sky,1.);
 }`});
@@ -209,7 +323,9 @@ const views={
  'Entrance':[[36.1,-168,3.23],[30.7,-145.2,4.38],53],
  'Lower entrance':[[44.2,-159.4,2.31],[37.5,-135.4,2.45],49],
  'Field approach':[[-4.66,-19.2,22.5],[10.16,-65.5,6.8],34],
- 'Roof gardens':[[3,-3,86],[13,-85,23],52],
+ 'Roof gardens':[[-.8,-29,99],[17.1,-94,46],47],
+ 'Rooftop':[[27.2,-195.2,94],[19.5,-105,46],46],
+ 'Roof plan':[[18.98,-102.09,165],[19.45,-104.16,47],44],
  'Main gate':[[46,-236,31],[28,-137,21],39],
  'Residence':[[-330,-241,79],[-238,-211,17],53],
  'Brick wing':[[-128,3,54],[18,-104,20],32],
@@ -231,13 +347,16 @@ const views={
  'Grove walk':[[53,-265.35,2.45],[81,-258,2.52],59],
  'Rickshaws':[[-48.52,-183.41,17],[-25.11,-151.35,1.1],46],
  'Sports hall':[[-47,-162,23],[2,-206,2.1],44],
- 'AC shuttle':[[19,-161,3.15],[22.4,-175,1.63],35],
+ 'AC shuttle':[[-33.7,-194,2.35],[-26.63,-204,1.65],43],
  'West gate':[[-39.02,-206.88,12],[-8.48,-170.1,2],43],
  'Drop-off loop':[[38,-207,43],[32,-164,1],45],
  'Bike parking':[[-8.786,-173.24,2.14],[-17.75,-134.26,2.43],41],
  'Basement':[[3.58,-173.48,3.33],[-2.245,-148.14,.24],43],
  'Bus stand':[[9,-294,35],[-16,-234,1],51],
- 'Shuttles':[[50,-219,32],[37,-171.64,1.4],41],
+ 'Shuttles':[[27,-164.7,3.84],[37,-171.64,1.55],51],
+ 'Shuttle bays':[[10.4,-171,2.48],[22.4,-175,1.7],46],
+ 'UIU Road':[[-78.4,79,1.86],[-91,143,3.46],55],
+ 'Campus parking':[[-19.82,-192.18,1.67],[-16.33,-196.78,.93],48],
  'Village':[[-260,-369,85],[-286,-534,5],46],
  'Courtside':[[397,281,116],[474,148,4],52],
  'Dining terrace':[[511.8,206.5,2.25],[516.5,172,4.85],50],
@@ -255,6 +374,7 @@ const views={
  'UIU junction':[[-103,214,31],[-96,147,1],48],
  'Road view':[[-84,110,5.1],[-96,153,1.8],55],
  'Traffic':[[-90,137,10],[-69,24,2],34],
+ 'Madani Avenue':[[-58,170.34,4.12],[12,190.45,12.72],48],
  'Madani': [[-192,254,62],[-99,170,3],50],
  'Start line':[[240,193,1.56],[226,190,1.24],56],
  'From the track':[[196,183,19],[19,-104,21],34],
@@ -422,35 +542,36 @@ function jump(key,instant=false){
  const detour=impact(cam.position,dest)<1;
  const high=Math.max(86,cam.position.y,dest.y);
  tween={a:cam.position.clone(),b:dest,detour,high,c:ctl.target.clone(),d:vec(at),f:cam.fov,g:fov,start:performance.now(),ms:instant||matchMedia('(prefers-reduced-motion: reduce)').matches?0:1050};
- $('current').textContent=key==='Campus'?'3D Digital Twin':names[key]||key;
+ $('current').textContent=key==='Campus'?'Campus overview':names[key]||key;
  for(const b of $('shortcuts').children)b.setAttribute('aria-pressed',String(b.textContent===(names[key]||key)));
  for(const [,entries]of listRows)for(const [b,k]of entries)b.setAttribute('aria-pressed',String(k===key));
  dirty=true
 }
 const keys=new Set();
-const placeGroups={'University':['Campus','Main gate','Entrance','Lower entrance','UIU','Field approach','Roof gardens','Signage','Brick wing','West gate','Drop-off loop','Bike parking','Basement','South field','Sports hall','Shuttles','AC shuttle','Bus stand'],'Neighbourhood':['Mosque','Prayer hall entrance','Hospital','Drop-off','Hospital parking','Garage ramp','Hospital exit','Residence','Unimart HQ','Café Neptune','Java area','Java shop','Grove walk','Canal bank','Rickshaws','Village'],'Sports & roads':['Karting','Practice loop','Pit lane','Start line','From the track','Courtside','Dining terrace','Sports plaza','West bridge','Canal bridge','North canal','North road','UIU junction','Madani U-turn','Road view','Traffic','Madani','Divider','Earth lane','Canal','Waterfront','Horizon','Map']};
+const placeGroups={'University':['Campus','Main gate','Campus parking','Entrance','Lower entrance','UIU','Field approach','Roof gardens','Rooftop','Roof plan','Signage','Brick wing','West gate','Drop-off loop','Bike parking','Basement','South field','Sports hall','UIU Road','Shuttles','AC shuttle','Shuttle bays','Bus stand'],'Neighbourhood':['Mosque','Prayer hall entrance','Hospital','Drop-off','Hospital parking','Garage ramp','Hospital exit','Residence','Unimart HQ','Café Neptune','Java area','Java shop','Grove walk','Canal bank','Rickshaws','Village'],'Sports & roads':['Karting','Practice loop','Pit lane','Start line','From the track','Courtside','Dining terrace','Sports plaza','West bridge','Canal bridge','North canal','North road','UIU junction','Madani U-turn','Road view','Traffic','Madani Avenue','Madani','Divider','Earth lane','Canal','Waterfront','Horizon','Map']};
 const compact=matchMedia('(max-width: 880px)'),motionOff=matchMedia('(prefers-reduced-motion: reduce)');
 const listRows=[],places=$('nav'),drawer=$('drawer'),search=$('search');
-const names={Karting:'Go Kart',UIU:'Academic building','Brick wing':'West wing','Residence':'Residential area','Java area':'Jhao Bon','Divider':'Mosque junction','Earth lane':'Lane behind Neptune','Campus':'Campus overview'};
+const names={'Practice loop':'Dirt loop',Karting:'Go Kart',UIU:'Academic building','Brick wing':'West wing','Residence':'Residential area','Java area':'Jhao Bon','Divider':'Mosque junction','Earth lane':'Lane behind Neptune','Campus':'Campus overview'};
 function setOpen(open){
  drawer.hidden=!open;dirty=true;
  $('choose').setAttribute('aria-expanded',String(open));
  if(open){stopInput();search.value='';filterPlaces();places.scrollTop=0}
 }
+let placeNumber=0;
 for(const [group,keys] of Object.entries(placeGroups)){
  const title=document.createElement('h2');title.textContent=group;places.appendChild(title);
  const entries=[];
  for(const key of keys){
   const label=names[key]||key;
-  const b=document.createElement('button');b.textContent=label;b.setAttribute('data-view',key);b.setAttribute('aria-pressed','false');
-  b.onclick=()=>{jump(key);if(compact.matches)setOpen(false);canvas.focus?.({preventScroll:true})};
+  const b=document.createElement('button');b.textContent=label;b.setAttribute('data-view',key);b.setAttribute('data-number',String(++placeNumber).padStart(2,'0'));b.setAttribute('aria-pressed','false');
+  b.onclick=()=>{jump(key);setOpen(false);canvas.focus?.({preventScroll:true})};
   places.appendChild(b);entries.push([b,key,(label+' '+key+' '+group).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()]);
  }
  listRows.push([title,entries])
 }
-for(const key of ['Map','Karting','Courtside']){
+for(const key of ['Map','Karting','Courtside','UIU Road','AC shuttle','Shuttles']){
  const b=document.createElement('button');b.textContent=names[key]||key;
- b.onclick=()=>{jump(key);if(compact.matches)setOpen(false)};
+ b.onclick=()=>{jump(key);setOpen(false)};
  $('shortcuts').appendChild(b)
 }
 function filterPlaces(){
@@ -467,10 +588,10 @@ search.oninput=filterPlaces;
 search.onkeydown=e=>{if(e.key==='Enter'){for(const [,entries]of listRows)for(const [el]of entries)if(!el.hidden){el.onclick();return}}};
 $('choose').onclick=()=>setOpen(drawer.hidden);
 
-compact.addEventListener?.('change',()=>setOpen(!driving&&!compact.matches));
+compact.addEventListener?.('change',()=>setOpen(false));
 $('help').onclick=()=>{stopInput();$('guide').showModal()};
 $('done').onclick=()=>$('guide').close();
-canvas.addEventListener('pointerdown',()=>{if(compact.matches)setOpen(false);canvas.focus?.({preventScroll:true})});
+canvas.addEventListener('pointerdown',()=>{if(!drawer.hidden)setOpen(false);canvas.focus?.({preventScroll:true})});
 
 const movement=new Set(['KeyW','KeyA','KeyS','KeyD','KeyE','KeyQ','Space','KeyC','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','ShiftLeft','ShiftRight']);
 window.addEventListener('keydown',e=>{
@@ -513,10 +634,9 @@ $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():docum
 const uiuNight=[C.win,C.galWin];
 for(const m of uiuNight){m.emissiveMap=winNight;m.emissiveIntensity=0;m.needsUpdate=true}
 
-const litSurfaces=new Map([[C.lamp,.84],[mosqueGlass,.41],[lit,.40],[glass,.045],[light,2],[brass,.22],[gold,.52],[limestone,.13],[signM,1.25],[C.darkGlass,.18],[lobby,.58],[lantern,1.83],[amber,.93],[pane,.26],[pane2,.084]]);
+const litSurfaces=new Map([[stairLight,.89],[C.lamp,1.21],[mosqueGlass,.41],[lit,.40],[glass,.045],[light,2],[brass,.22],[gold,.52],[limestone,.13],[signM,1.25],[C.darkGlass,.18],[lobby,.58],[lantern,1.83],[amber,.93],[pane,.26],[pane2,.084]]);
 for(let m of litSurfaces.keys())if(m!==signM)m.emissive.set(0xffcb91);
 for(const obj of world.children)if(obj.material.name.startsWith('Sign '))litSurfaces.set(obj.material,.81);
-const tones=[0xffedd1,0x98aeed,0xfffaff,0x8fa9ed,0xd8e4ea,0x192436,0xffb87a,0xffc6a1].map(v=>new THREE.Color(v));
 // Ground pools share one radial texture and one instanced draw at night.
 const lampTexture=tex(128,128,g=>{
  const gradient=g.createRadialGradient(64,64,0,64,64,64);
@@ -524,7 +644,11 @@ const lampTexture=tex(128,128,g=>{
  g.fillStyle=gradient;g.fillRect(0,0,128,128)
 },false);
 const poolLight=new THREE.MeshBasicMaterial({map:lampTexture,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false});
-const poolsAt=mapData.lamp.map(([x,y])=>[x,y,.112,32]);
+const poolsAt=[];
+for(const [x,y,a] of mapData.lamp){
+ if(!onMadani(a))poolsAt.push([x,y,.112,32])
+}
+for(const [x,,z] of avenueHeads)poolsAt.push([-x,z,.113,27]);
 for(let i=0;i<mapData.track.length;i+=8){
  const [x,y]=mapData.track[i];poolsAt.push([x,y,.152,25])
 }
@@ -535,23 +659,53 @@ const groundLights=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(
 groundLights.frustumCulled=false;groundLights.renderOrder=2;
 poolsAt.forEach(([x,y,z,d],i)=>groundLights.setMatrixAt(i,new THREE.Matrix4().makeScale(d,1,d).setPosition(-x,z,y)));
 root.add(groundLights);
+// Small additive lamps use depth testing and one shared mesh. No point lights
+// or per-lamp shadow maps on the avenue.
+const lampBloom=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({
+ transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{power:{value:0}},
+ vertexShader:`varying vec2 v;varying float fade;
+ void main(){
+  vec4 center=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);
+  fade=1.-smoothstep(110.,340.,-center.z);
+  v=position.xy*2.;
+  center.xy+=position.xy*vec2(3.7,3.15);center.z+=.13;
+  gl_Position=projectionMatrix*center;
+ }`,
+ fragmentShader:`varying vec2 v;varying float fade;uniform float power;
+ void main(){
+  float q=dot(v,v);
+  gl_FragColor=vec4(vec3(1.,.824,.565)*(.35*exp2(-5.7*q)+.81*exp2(-58.*q)),power*fade);
+ }`
+}),avenueHeads.length);
+avenueHeads.forEach((pos,i)=>lampBloom.setMatrixAt(i,new THREE.Matrix4().makeTranslation(...pos)));
+lampBloom.frustumCulled=false;lampBloom.renderOrder=3;root.add(lampBloom);
+const tones=[0xfffcf5,0xb0ccff,0xe3efff,0x91b2ed,0xd4e3ef,0x202a40,0xff9a52,0xffb590,0xd3d8dc,0x7584a6,0xe49473,0xb0766b].map(v=>new THREE.Color(v));
 let twilight=null;
 function lightAt(f){
  skyU.night.value=f;
+ const smooth=THREE.MathUtils.smoothstep;
+ const dusk=skyU.dusk.value=smooth(f,.15,.54)*(1-smooth(f,.54,.86));
+ const solar=skyU.solarAxis.value,lunar=skyU.lunarAxis.value;
+ solar.set(-.78,1.078-1.34*smooth(f,0,.68),-.627).normalize();
+ lunar.set(.56,-.21+1.14*smooth(f,.51,1),.83).normalize();
  if(quietHours!==(f>=.58)){
   setNightTraffic(f>=.58);
   R.shadowMap.needsUpdate=true;
   selectedLens=0
  }
- const dusk=Math.sin(f*Math.PI),glow=THREE.MathUtils.smoothstep(f,.19,.93);
- sun.color.copy(tones[0]).lerp(tones[1],f).lerp(tones[6],dusk*.82);
- groundLights.visible=glow>0;poolLight.opacity=glow*.275;
- sun.intensity=1.01-.735*f;
- hemi.color.copy(tones[2]).lerp(tones[3],f);hemi.intensity=.67-.335*f;
- root.fog.color.copy(tones[4]).lerp(tones[5],f).lerp(tones[7],dusk*.38);
- for(let m of uiuNight){m.color.setScalar(1-f*.82);m.emissiveIntensity=.54*glow}
- for(let [m,v]of litSurfaces)m.emissiveIntensity=v*glow;
- signM.emissiveIntensity+=.42*(1-glow);
+ const glow=smooth(f,.4,.8),moon=smooth(f,.61,1),day=1-smooth(f,.11,.6);
+ sun.color.copy(tones[0]).lerp(tones[6],dusk).lerp(tones[1],moon);
+ sun.intensity=.79*day+.245*moon;
+ hemi.color.copy(tones[2]).lerp(tones[7],dusk*.52).lerp(tones[3],glow);
+ hemi.groundColor.copy(tones[8]).lerp(tones[11],dusk*.49).lerp(tones[9],glow);
+ hemi.intensity=.916-.467*smooth(f,.22,.89);
+ root.fog.color.copy(tones[4]).lerp(tones[5],f).lerp(tones[10],dusk*.75);
+ groundLights.visible=lampBloom.visible=glow>0;
+ lampBloom.material.uniforms.power.value=glow*.91;
+ poolLight.opacity=glow*.38;
+ for(const m of uiuNight){m.color.setScalar(1-f*.82);m.emissiveIntensity=.68*glow}
+ for(const [m,v] of litSurfaces)m.emissiveIntensity=v*glow;
+ signM.emissiveIntensity+=.35*(1-glow);
  for(const p of illumination)p.intensity=p.userData.power*glow;
  dirty=true
 }
@@ -572,9 +726,9 @@ const pins=['Courtside','Karting','UIU','Hospital','Mosque','Unimart HQ','Café 
 function placePins(){
  const rects=[];
  for(const [b,anchor] of pins){
-  if(currentView!=='Map'||tween){if(!b.hidden)b.hidden=true;continue}
+  if(currentView!=='Map'||tween||compact.matches&&!drawer.hidden){if(!b.hidden)b.hidden=true;continue}
   const pos=anchor.clone().project(cam),x=(1+pos.x)*innerWidth/2,y=(1-pos.y)*innerHeight/2;
-  const hide=pos.z>1||pos.z< -1||x<panelWidth+42||x>innerWidth-42||y<46||y>innerHeight-46||y<111&&(x<270||x>innerWidth-144)||rects.some(([u,v])=>Math.abs(u-x)<(innerWidth<360?65:78)&&Math.abs(v-y)<32);
+  const hide=pos.z>1||pos.z< -1||x<panelWidth+42||x>innerWidth-42||y<101||y>innerHeight-40||compact.matches&&(y<(innerHeight<450?228:262)&&x>innerWidth-96||y>innerHeight-166&&(x<142||x>innerWidth-142))||rects.some(([u,v])=>Math.abs(u-x)<(innerWidth<360?69:82)&&Math.abs(v-y)<32);
   if(b.hidden!==hide)b.hidden=hide;
   if(!hide){
    const left=Math.round(x),top=Math.round(y);
@@ -589,14 +743,14 @@ function placePins(){
 /*handling*/
 /*porsche*/
 /*drive*/
-const idleStep=1000/(constrained?24:36);
+
 let weatherTime=0;
 function frame(t){
  requestAnimationFrame(frame);if(document.hidden)return;
  if(driving&&drivePaused&&!dirty&&!twilight){tickTime=t;lastSky=t;return}
  const dt=tickTime?Math.min(.067,Math.max(0,(t-tickTime)*.001)):0;
  tickTime=t;changeLight(t);if(!driving)walkCamera(dt);
- if(!motionOff.matches)weatherTime+=dt;
+ if(live&&!drivePaused)weatherTime+=dt;
  const touring=!!tween;
  if(tween){
   const v=tween,k=v.ms?Math.min(1,Math.max(0,(t-v.start)/v.ms)):1,a=k*k*(3-2*k);
@@ -610,25 +764,29 @@ function frame(t){
   ctl.target.lerpVectors(v.c,v.d,a);cam.fov=v.f+(v.g-v.f)*a;cam.updateProjectionMatrix();dirty=true;if(k>=1)tween=null
  }
 
- const cadence=live?1000/(constrained?30:60):idleStep;
- if(!driving&&!dirty&&!twilight&&((motionOff.matches&&!live)||t-lastSky<cadence-1))return;
+ const cadence=1000/(constrained?30:60);
+ if(!driving&&!dirty&&!twilight&&(!live||t-lastSky<cadence-1))return;
  playerObstacle=driving&&!waitingForGap?player.c:null;
  if(live&&!drivePaused){
-  const elapsed=Math.min(.1,(t-lastSky)*.001),steps=Math.ceil(elapsed*30);
-  for(let j=0;j<steps;j++)drive(elapsed/steps)
+  // Keep merge order and gap checks independent of monitor refresh rate.
+  trafficDebt+=THREE.MathUtils.clamp((t-lastSky)*.001,0,.1);
+  while(trafficDebt>=trafficStep){drive(trafficStep);trafficDebt-=trafficStep}
  }
  if(driving)drivingFrame(dt);else if(dirty)protectCamera(touring);
  const distance=cam.position.distanceTo(ctl.target);
 
  const broad=distance>250;
- root.fog.density=driving?1.76/driveRange:.00109/(1+.88*THREE.MathUtils.smoothstep(cam.position.y,60,830));
+ root.fog.density=driving?1.50/driveRange:.00098/(1+.88*THREE.MathUtils.smoothstep(cam.position.y,60,830));
  cam.near=Math.min(6,Math.max(.12,cam.position.y*.019),distance*.14);
  const inset=driving||drawer.hidden||compact.matches?0:Math.min(308,Math.max(241,innerWidth*.205));
  if(inset!==panelWidth)selectedLens=0;
  panelWidth=inset;
  if(inset){
-  cam.setViewOffset(innerWidth,innerHeight,-inset/2,0,innerWidth,innerHeight);
+  cam.setViewOffset(innerWidth,innerHeight,-inset/2,currentView==='Map'?-30:0,innerWidth,innerHeight);
   cam.zoom=Math.min(1,(innerWidth-inset-56)/innerHeight/(currentView==='Map'?1.22:1.46));
+ }else if(!driving&&currentView==='Map'){
+  // Reserve the top bar when projecting labels on short landscape screens.
+  cam.setViewOffset(innerWidth,innerHeight,0,-30,innerWidth,innerHeight);cam.zoom=1
  }else{cam.clearViewOffset();cam.aspect=innerWidth/innerHeight;cam.zoom=1}
  cam.updateProjectionMatrix();
  const size=cam.position.y>460?730:broad?460:distance<60?85:205;
@@ -636,8 +794,8 @@ function frame(t){
  if(focus.y>80||focus.y<0)focus.lerpVectors(cam.position,ctl.target,Math.min(1,70/distance));
  focus.y=THREE.MathUtils.clamp(focus.y,0,55);
  // During a flight keep the existing shadow projection until arrival.
- if(!tween&&(sun.shadow.camera.right!==size||shadowFocus.distanceTo(focus)>size*.36)){
-  shadowFocus.copy(focus);sun.target.position.copy(shadowFocus);sun.position.copy(shadowFocus).add(new THREE.Vector3(-420,580,-338));
+ if(!tween&&(sun.shadow.camera.right!==size||shadowFocus.distanceTo(focus)>size*.36||R.shadowMap.needsUpdate)){
+  shadowFocus.copy(focus);sun.target.position.copy(shadowFocus);sun.position.copy(shadowFocus).add(quietHours?new THREE.Vector3(402,668,593):new THREE.Vector3(-420,580,-338));
   Object.assign(sun.shadow.camera,{left:-size,right:size,top:size,bottom:-size,near:10,far:1640});sun.shadow.camera.updateProjectionMatrix();R.shadowMap.needsUpdate=true
  }
  cam.updateMatrixWorld();
@@ -656,9 +814,9 @@ function frame(t){
 
  statusEl.hidden=true;dirty=false;lastSky=t
 }
-setOpen(!compact.matches);lightAt(0);resize();
+setOpen(false);lightAt(0);resize();
 const requested=typeof location==='undefined'?'':new URLSearchParams(location.search).get('view');
-const initialView=(requested==='jiaowan'||requested?.startsWith('java-area'))?'Java area':Object.keys(views).find(k=>(names[k]||k).toLowerCase().replaceAll(' ','-')===requested);
+const initialView=requested==='practice-loop'?'Practice loop':(requested==='jiaowan'||requested?.startsWith('java-area'))?'Java area':Object.keys(views).find(k=>(names[k]||k).toLowerCase().replaceAll(' ','-')===requested);
 jump(initialView||'Campus',true);
 if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('live')==='1')$('live').onclick();
 if(typeof location!=='undefined'&&['127.0.0.1','localhost'].includes(location.hostname)){

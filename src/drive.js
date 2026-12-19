@@ -7,7 +7,7 @@ const dialPoint=(angle,r)=>[120+Math.sin(angle*rad)*r,120-Math.cos(angle*rad)*r]
 let arc='',redline='',ticks='';
 for(let i=0;i<=7;i++){
  const a=-150+i*34.4,[x,y]=dialPoint(a,94);
- ticks+='<text x="'+x+'" y="'+(y+4.5)+'" text-anchor="middle" fill="'+(i>=6?'#ff4986':'#fff')+'">'+i+'</text>';
+ ticks+='<text x="'+x+'" y="'+(y+4.5)+'" text-anchor="middle" fill="'+(i>=6?'#d87068':'#fff')+'">'+i+'</text>';
  if(i<7){
   const part='M'+dialPoint(a+1.1,109).join(' ')+' A109 109 0 0 1 '+dialPoint(a+33.3,109).join(' ');
   if(i===6)redline+=part;else arc+=part
@@ -27,8 +27,8 @@ function bakeMap(x,y){
   }
   ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=edge;ctx.lineWidth=width;ctx.stroke()
  }
- area('earth','#959da0');
- for(const name of ['road','loop','circuit'])area(name,'#f6f7fa','#f6f7fa',.85);
+ area('water','#286585');area('field','#234e4a');area('earth','#7e94a4');area('loop','#69959e');
+ for(const name of ['road','circuit'])area(name,'#b3c6db','#b3c6db',.85);
  ctx.beginPath();
  for(const [e,n,a,l,w] of mapData.median){
   if(Math.abs(x-e)>350||Math.abs(y-n)>350)continue;
@@ -44,10 +44,10 @@ function panelMap(){
  const {tile,x,y,s}=roadMap;
  const scale=.85/(1+Math.min(45,Math.abs(c.v))*.006);
  g.clearRect(0,0,384,384);
- g.save();g.translate(192,222);g.scale(scale,scale*.88);g.globalAlpha=.76;g.rotate(followYaw);
+ g.save();g.translate(192,222);g.scale(scale,scale*.88);g.globalAlpha=.93;g.rotate(followYaw);
  g.drawImage(tile,(x-c.x)*s-640,(c.y-y)*s-640);g.restore();
  g.save();g.translate(192,222);g.rotate(followYaw-c.angle);
- g.fillStyle='#66eeff';g.strokeStyle='#0d1823';g.lineWidth=3.2;g.lineJoin='round';
+ g.fillStyle='#e3e7eb';g.strokeStyle='#0d1823';g.lineWidth=3.2;g.lineJoin='round';
  g.beginPath();g.moveTo(0,-25);g.lineTo(21,16);g.lineTo(0,6);g.lineTo(-21,16);g.closePath();
  g.shadowBlur=8;g.shadowColor='#06172c';g.fill();g.shadowBlur=0;g.stroke();g.restore();
  $('north').style.left=(50+47*Math.sin(followYaw))+'%';$('north').style.top=(50-47*Math.cos(followYaw))+'%';

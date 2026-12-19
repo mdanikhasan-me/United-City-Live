@@ -1,7 +1,9 @@
 // Distance along each directed lane increases with travel. Queues stay sorted
 // from back to front. The two sides of Madani never connect across its median.
 let playerObstacle=null;
-const passingBikes=[];
+let trafficDebt=0;
+const trafficStep=1/30;
+const passingBikes=[],darting=[];
 const vehicleWidths=[.97,.91,.99,1.11,1.23,.72,.49,.4];
 let live=false,trafficClock=0,quietHours=false;
 // The rear loop turns through the two end gates.
@@ -55,7 +57,10 @@ function placeDriver(v){
 mapData.traffic=[];mapData.rickshaws=mapData.parkedRickshaws.slice();
 function enqueue(lane,v){
  v.lane=lane;v.segment=1;
- if(lane.kind==='approach')v.turn=lane.group.count++%2===0;
+ if(lane.kind==='approach'){
+  v.returnLane=null;
+  v.turn=lane.group.count++%2===0;
+ }
  lane.queue.unshift(v)
 }
 {
@@ -68,7 +73,7 @@ function enqueue(lane,v){
   const list=lanes.filter(l=>l.cycle===cycle&&l.kind!=='through'&&l.kind!=='court');
   const count=cycle?mapData.ridingCount:mapData.fleet.length;
   let budget=0,used=0;
-  const weight=l=>l.length*(l.kind==='approach'?1.35:l.kind==='turn'||l.kind==='feed'?.92:1);
+  const weight=l=>l.length*(l.kind==='main'?1.17:l.kind==='approach'?.78:l.kind==='turn'||l.kind==='feed'?.79:1);
   const total=list.reduce((n,l)=>n+weight(l),0);
   if(!cycle)list.push(lanes.at(-1));
   for(const lane of list){
@@ -81,7 +86,8 @@ function enqueue(lane,v){
     const s=16+(j+.2+.6*((id*.4271)%1))*(lane.length-32)/n;
     const factor=(.85+.31*seed)*(type===3||type===4?.94:1);
     const v={id,type,s,factor,speed:loop?2.8:cycle?3.6:6.9,half:lengths[type]/2,headway:cycle?.66:1.04+seed*.35,
-     pose:new THREE.Matrix4(),side:0,lean:0,phase:seed*19,move:0,cooldown:0};
+     pose:new THREE.Matrix4(),side:0,lean:0,phase:seed*19,move:0,cooldown:0,filtering:false,rejoin:false,change:null,
+     slot:undefined,scan:0,passStart:0,waiting:0,braking:false,origin:null,routeChoice:undefined,arrival:0};
     enqueue(lane,v);drivers.push(v);placeDriver(v);
     // Seed the shared bus-side stretch with the same headway as moving traffic.
     if(lane.id===7&&lane.kind==='feed'&&v.y> -331&&v.y< -167){
@@ -133,10 +139,16 @@ function manageOpening(){
  // Ease approaching traffic off the throttle early when a queue is forming.
  if(trafficClock>=(o.checkAt||0)){
   o.checkAt=trafficClock+.5;
+  for(const g of merges){
+   const l=g.approach;
+   let slow=0;
+   for(const v of l.queue)if(l.length-v.s<190&&v.speed<4)slow++;
+   l.junctionPace=Math.max(4.1,11.5-slow*1.25)
+  }
   for(const l of approaches){
    let waiting=0;
-   for(const v of l.queue)if(v.speed<4&&v.s<=l.stop&&v.s>l.stop-180)waiting++;
-   l.pace=Math.max(5.5,14-waiting*1.2)
+   for(const v of l.queue)if(v.speed<6&&v.s<=l.stop&&v.s>l.stop-180)waiting++;
+   l.pace=Math.max(4.6,13.4-waiting*1.68)
   }
  }
  let best=-Infinity,next=null;
@@ -152,17 +164,17 @@ function manageOpening(){
     if(v.routeChoice)o.chosen++
    }
    const score=trafficClock-v.arrival-left*.18+Math.max(0,14-lane.pace)*1.35;
-   if(v.routeChoice&&left<19&&!v.change&&score>best){best=score;next=v}
+   if(v.routeChoice&&left<14&&!v.change&&score>best){best=score;next=v}
    break
   }
  }
  const active=east.some(l=>l.branch.queue.some(u=>l.branch.length-u.s>22||u.speed<4));
- if(o.batch&&!active&&(!next||o.batch>=6)&&!o.owner){
-  o.resume=trafficClock+6.4;o.batch=0
+ if(o.batch&&!active&&(!next||o.batch>=4)&&!o.owner){
+  o.resume=trafficClock+6.1;o.batch=0
  }
  const playerHere=playerObstacle&&Math.abs(playerObstacle.x-471)<12&&Math.abs(playerObstacle.y-249)<13;
  if(playerHere&&!o.clear)o.owner=null;
- if(!o.owner&&next&&o.batch<6&&trafficClock>=o.resume&&!playerHere){
+ if(!o.owner&&next&&o.batch<4&&trafficClock>=o.resume&&!playerHere){
   o.owner=next;o.clear=false
  }
  if(!o.owner||o.clear||playerHere)return;
@@ -228,29 +240,28 @@ function restoreTraffic(){
    const d=b-a;
    if(d<2*v.half+9||d<=best)continue;
    const mid=(a+b)*.5;
-   if(Math.abs(mid-l.stop)<35)continue;
+   if(Math.abs(mid-l.stop)<35||l.kind==='approach'&&l.length-mid<110)continue;
    v.s=mid;v.side=v.lean=0;placeDriver(v);
    if(l.kind==='feed'&&l.id>=6&&v.y> -350&&v.y< -150)continue;
    if(!clear(v))continue;
    best=d;s=mid;index=j
   }
   if(index<0)continue;
-  v.s=s;v.speed=Math.min(7,q[index]?.speed??7);v.waiting=0;placeDriver(v);
+  v.lastX=undefined;v.s=s;v.speed=Math.min(7,q[index]?.speed??7);v.waiting=0;placeDriver(v);
   q.splice(index,0,v);drivers.push(v);offDuty.splice(i,1)
  }
 }
 
-
-
 function nextLane(v){
  const l=v.lane,g=l.group;
  switch(l.kind){
+  case 'main':return v.returnLane||l;
   case 'approach':return v.turn?g.turn:g.through;
   case 'through':case 'feed':return g.exit;
   case 'exit':{
    if(v.origin&&l.id===6){
-    const home=v.origin;v.origin=null;
-    return home.id===2?junctions[2].approach:home
+    const home=v.origin;
+    return v.returnLane||(home.id===2?junctions[2].approach:home)
    }
    return g.approach
   }
@@ -258,105 +269,135 @@ function nextLane(v){
   default:return l
  }
 }
-// Reserve the merge for one lead driver at a time, including the length
-// of the vehicle leaving the bend. Other traffic keeps moving independently.
+// Interleave both approaches in one moving queue before their paths meet.
+// Hold the order through the bend so a faster arrival cannot cut across a nose.
 function arbitrate(g){
- if(g.owner)return;
- let best=Infinity;
  for(const l of [g.through,g.feed]){
   const v=l.queue.at(-1);
-  if(!v)continue;
-  const distance=l.length-v.s-v.half;
-  const eta=distance/Math.max(v.speed,2);
-  if(distance<20&&eta<best){g.owner=v;best=eta}
+  if(!v||l.length-v.s-v.half>27||v.slot!==undefined)continue;
+  v.slot=trafficClock+(l.length-v.s-v.half)/Math.max(4,v.speed)
+ }
+ const a=g.through.queue.at(-1),b=g.feed.queue.at(-1);
+ if(!g.owner){
+  const rank=v=>v&&v.lane.length-v.s-v.half<10? v.lane.length-v.s-v.half-10 : v?.slot??Infinity;
+  if(a?.slot!==undefined||b?.slot!==undefined)g.owner=rank(a)<rank(b)?a:b
  }
 }
 // A straight-going rickshaw crosses the path of left-turning traffic.
 function giveWay(motor,cycle){
  const riding=cycle.approach.queue.at(-1);
- const entering=motor.approach.queue.at(-1),leaving=motor.feed.queue.at(-1);
+ const leaving=motor.feed.queue.at(-1);
  const near=(v,d)=>v&&v.lane.length-v.s-v.half<d;
- const busy=near(leaving,12.5)||entering?.turn&&near(entering,6.5)||motor.turn.queue[0]?.s<11;
+ const committed=motor.approach.queue.some(v=>v.turn&&near(v,6.58))||motor.turn.queue[0]?.s<10;
+ const busy=near(leaving,12.58)||committed;
  const crossing=cycle.crossing;
  if(crossing&&crossing.lane===cycle.exit&&crossing.s>=5)cycle.crossing=null;
  if(!cycle.crossing&&!busy&&near(riding,9)&&!riding.turn)cycle.crossing=riding;
- motor.hold=!!cycle.crossing||near(riding,10)&&!riding.turn&&riding.waiting>3
+ const request=near(riding,10)&&!riding.turn&&riding.waiting>1.4;
+ // The rickshaw clears the near corner several metres before the far corner.
+ motor.hold=request||!!cycle.crossing&&cycle.crossing.lane!==cycle.exit&&
+  (cycle.crossing.lane===cycle.approach||cycle.crossing.s<11.5);
+ // Let the car already turning clear the fork before stopping the opposite feed.
+ motor.holdFeed=!!cycle.crossing||request&&!committed
 }
-// A motorcycle can pass a slow queue only while a continuous bike-width strip exists.
-// Distances are measured along and across its lane, including the player's heading.
-function filterTraffic(v,dt){
+// A bike can share a lane only if there is room for its entire turning
+// envelope. Stay alongside until both axles can safely return to the queue.
+function filterTraffic(v,leader,dt){
  const l=v.lane;
- if(v.x>365&&v.x<555&&!v.filtering)return false;
- if(v.type!==7||v.change||!playerObstacle||l.cycle||!['main','approach','exit'].includes(l.kind))return false;
- const a=v.angle-v.lean,fx=-Math.sin(a),fy=Math.cos(a);
- const dir=l.id%4===0?1:-1;
- let inner=.92,outer=1.8,nearest=50,need=false,blocked=false,lead=30;
+ if(v.type!==7||v.change||l.cycle||l.kind!=='main'&&l.kind!=='approach'&&l.kind!=='exit')return false;
+ const dir=l.id%4===1?-1:1;
+ const end=Math.min(l.length-v.s,l.stop>v.s?l.stop-v.s:Infinity);
+ if(!v.filtering){
+  if(v.s<32||end<(l.kind==='approach'?220:78)||Math.abs(v.x-472)<60||trafficClock<v.cooldown||trafficClock<v.scan)return false;
+  if((!playerObstacle||Math.abs(playerObstacle.x-v.x)>30||Math.abs(playerObstacle.y-v.y)>30)&&
+     (!leader||leader.speed>10||leader.s-v.s>26))return false;
+  v.scan=trafficClock+.21;
+ }
+ const a=v.angle-v.lean,fx=-Math.sin(a),fy=Math.cos(a),offset=v.side*dir;
+ let lower=.94,upper=1.78,nearest=60,lead=Infinity,home=true,block=false;
  function check(u){
   if(u===v)return;
   const x=u.x-v.x,y=u.y-v.y;
-  if(Math.abs(x)>31||Math.abs(y)>31)return;
-  const forward=x*fx+y*fy,side=(-x*fy+y*fx+v.side)*dir;
-  if(side< -1.9||side>4.4||forward< -10||forward>28)return;
+  if(Math.abs(x)>34||Math.abs(y)>34)return;
+  const forward=x*fx+y*fy,side=(-x*fy+y*fx)*dir+offset;
+  if(side< -2.5||side>5||forward< -21||forward>30)return;
   const co=Math.abs(Math.cos(u.angle-a)),si=Math.abs(Math.sin(u.angle-a));
-  const w=(u.width??vehicleWidths[u.type])*co+u.half*si;
-  const gap=forward-u.half*co-(u.width??vehicleWidths[u.type])*si-v.half;
-  if(gap<19&&forward>0&&Math.abs(side)<1.04&&(u.speed??u.v)<10.5){
-   need=true;lead=Math.min(lead,Math.max(0,(u.speed??u.v)))
-  }
-  if(gap>11||forward< -u.half-3-Math.min(13,Math.max(0,(u.speed??u.v)-v.speed)*1.3))return;
-  if(forward< -u.half-2&&v.filtering)return;
-  if(side<=1.25)inner=Math.max(inner,side+w+.455);
-  else outer=Math.min(outer,side-w-.455);
-  if(gap<4&&forward>0&&Math.abs(v.side*dir-side)<w+.43)nearest=Math.min(nearest,gap);
-  if(forward>0&&gap<6&&Math.abs(side-1.4)<w+.45)blocked=true
+  const w=u.width??vehicleWidths[u.type],span=w*co+u.half*si;
+  const gap=Math.abs(forward)-u.half*co-w*si-v.half,speed=u.speed??u.v;
+  if(forward>0&&gap<18&&Math.abs(side)<span+.44)lead=Math.min(lead,speed);
+  if(gap>(forward>0?13:2+Math.max(0,speed-v.speed)*1.5))return;
+  if(u.change||u.filtering)block=true;
+  if(Math.abs(side)<span+.66&&gap<(forward>0?1.3:.8+Math.max(0,speed-v.speed)*.7))home=false;
+  if(side<1)lower=Math.max(lower,side+span+.53);
+  else upper=Math.min(upper,side-span-.53);
+  if(forward>0&&Math.abs(offset-side)<span+.49)nearest=Math.min(nearest,gap)
  }
- if(!v.filtering&&(v.s<26||v.s>l.length-44||Math.abs(v.x-playerObstacle.x)>155||Math.abs(v.y-playerObstacle.y)>155))return false;
- for(const u of drivers)check(u);check(playerObstacle);
+ // Only the three traffic lanes and curb stream on this carriageway can be in range.
+ const parallel=l.id<4?east:west;
+ for(const lane of parallel)for(const u of lane.queue)check(u);
+ for(const u of junctions[l.id<4?3:7][l.id<4?'exit':'approach'].queue)check(u);
+ if(Math.abs(v.x+98)<45)for(const g of merges)for(const u of g.through.queue)check(u);
+ if(l.id<2&&v.x< -70)for(const j of [2,3])for(const u of junctions[j].approach.queue)check(u);
+ if(l.id>=4&&v.x< -75)for(const j of [6,7])for(const u of junctions[j].exit.queue)check(u);
+ if(playerObstacle)check(playerObstacle);
  if(!v.filtering){
-  if(!need||inner>outer||blocked&&nearest<2.2)return false;
-  v.filtering=true
+  if(lead>10||block||lower>upper||lead>v.speed+1.5)return false;
+  v.filtering=true;v.passStart=v.s;passingBikes.push(v)
  }
- const clear=inner<1&&nearest>6;
- const returnToLane=clear&&(!need||v.s>l.length-29);
- const goal=returnToLane?0:Math.min(outer,Math.max(inner,1.38))*dir;
- const rate=Math.max(-1.8,Math.min(1.8,(goal-v.side)*4));
- const space=inner<=outer&&nearest>1.5;
- const cruise=returnToLane?10:space?Math.max(5.4,Math.min(13.6,lead+5.2)):0;
- const travel=space?nearest:Math.min(nearest,.58);
- const speed=Math.max(0,v.speed+Math.max(-6,Math.min(3.6,(cruise-v.speed)*3))*dt);
- v.move=Math.min(speed*dt,Math.max(0,travel-.21));
- v.braking=speed<v.speed-.4*dt;
- if(inner<=outer||returnToLane)v.side+=rate*dt;
- v.lean+=(Math.atan2((inner<=outer||returnToLane)?rate:0,Math.max(v.speed,4))*.77-v.lean)*Math.min(1,12*dt);
- if(returnToLane&&Math.abs(v.side)<.06){v.filtering=false;v.cooldown=trafficClock+3}
+ const rejoin=end<51||v.s-v.passStart>25||lead>10||lower>upper||block;
+ const back=home&&rejoin;
+ v.rejoin=rejoin;
+ // If the next slot is closing, fall behind that vehicle while there is still space.
+ if(rejoin&&!home&&end<25&&leader&&leader.s-v.s<10)nearest=Math.min(nearest,leader.s-v.s-leader.half-v.half-1);
+ const target=back?0:lower<=upper?Math.max(lower,Math.min(upper,1.59)):offset;
+ const rate=THREE.MathUtils.clamp((target-offset)*5,-2.05,2.05);
+ const free=back||lower<=upper;
+ const cruise=free?Math.min(14,lead+5.6):Math.max(3,Math.min(v.speed,6));
+ const speed=Math.max(0,v.speed+THREE.MathUtils.clamp((cruise-v.speed)*3,-6,4.2)*dt);
+ v.move=Math.min(speed*dt,Math.max(0,Math.min(nearest-.46,end-v.half-.6)));
+ v.braking=v.move<(v.speed-.5*dt)*dt;
+ v.side+=rate*dt*dir;
+ const yaw=THREE.MathUtils.clamp(Math.atan2(rate*dir,Math.max(v.speed,4)),-.11,.11);
+ v.lean+=(yaw-v.lean)*Math.min(1,16*dt);
+ if(back&&Math.abs(v.side)<.04){v.filtering=false;v.cooldown=trafficClock+1.4}
  return true
 }
 
 function plan(v,leader,dt){
  v.waiting=v.speed<2.8?(v.waiting||0)+dt:0;
- if(filterTraffic(v,dt))return;
+ if(v.type===7&&filterTraffic(v,leader,dt))return;
  const l=v.lane,g=l.group,cycle=l.cycle,remaining=l.length-v.s;
  const merging=l.kind==='feed'||l.kind==='through';
- const bending=l.kind==='feed'&&remaining<30||l.kind==='turn'&&v.s<13||l.kind==='approach'&&v.turn&&remaining<24;
+ const bending=l.kind==='feed'&&remaining<18||l.kind==='turn'&&v.s<13||l.kind==='approach'&&v.turn&&remaining<16;
  const local=l.kind==='feed'||l.kind==='turn';
  let gap=(leader?leader.s-v.s:1e4),ahead=leader;
  if(!leader){
-  const next=l.kind==='uturn'?receive:l.kind==='exit'&&v.origin?null:nextLane(v);
+  const next=l.kind==='uturn'?receive:nextLane(v);
   ahead=next?.queue[0];gap=remaining+(ahead?ahead.s:1e4);
+  // Several routes wrap onto the same distant entry. Leave room for concurrent arrivals.
+  if((l.kind==='exit'||l.kind==='main')&&remaining<15){
+   for(const other of [junctions[6].exit,junctions[2].exit,next]){
+    const u=other.queue.at(-1);
+    if(u&&u!==v&&other.kind!=='approach'&&nextLane(u)===next){
+     const dist=other.length-u.s;
+     if(dist<remaining||dist===remaining&&u.id<v.id){gap=remaining-dist;ahead=u}
+    }
+   }
+  }
   if(l.kind==='uturn'){
    ahead=receive.queue.find(u=>u.s>=l.leave);gap=remaining+(ahead?ahead.s-l.leave:1e4)
   }
   if(l.kind==='approach'){
    const other=(v.turn?g.through:g.turn).queue[0];
-   if(other&&other.s<13&&remaining+other.s-3<gap){ahead=other;gap=remaining+other.s-3}
+   if(other&&other.s<11&&remaining+other.s-2<gap){ahead=other;gap=remaining+other.s-2}
   }
  }
  // A long car can still straddle the fork after its centre changes lanes.
  if((l.kind==='through'||l.kind==='turn')&&v.s<10){
   const other=(l.kind==='through'?g.turn:g.through).queue;
   for(const u of other){
-   if(u.s>12)break;
-   if(u.s>v.s&&u.s-v.s-1<gap){gap=u.s-v.s-1;ahead=u}
+   if(u.s>11)break;
+   if(u.s>v.s&&u.s-v.s-1.65<gap){gap=u.s-v.s-1.65;ahead=u}
   }
  }
  // Where the AC buses occupy the outer lane, two queues share one opening.
@@ -405,15 +446,45 @@ function plan(v,leader,dt){
    gap=room;closing=v.speed-Math.max(0,p.v*co)
   }
  }
+ // Hold before the turn bay if there is no safe gap. Keep the original
+ // follower clear until the merging vehicle has crossed the lane line.
+ if(l.kind==='approach'&&!cycle&&!v.turn&&remaining-32-v.half<gap){
+  gap=Math.max(.45,remaining-32-v.half);closing=v.speed
+ }
+ // Until the rear clears the source lane, brake for its leader too.
+ if(v.change?.from){
+  const u=v.change.leader;
+  if(u&&u.lane===v.change.from){
+   const along=(u.y-v.y)*Math.cos(u.angle)-(u.x-v.x)*Math.sin(u.angle);
+   const room=along-u.half-v.half-.43;
+   if(room<gap){gap=room;closing=v.speed-u.speed}
+  }
+ }
+ if(l.kind==='approach'&&!cycle&&remaining<205){
+  for(const u of junctions[l.id-1].main.queue){
+   if(u.change?.from!==l)continue;
+   const along=(u.y-v.y)*Math.cos(v.angle)-(u.x-v.x)*Math.sin(v.angle);
+   const room=along-v.half-u.half;
+   if(along>0&&room<gap){gap=room;closing=v.speed-u.speed}
+  }
+ }
  // A filtering rider also occupies the edge of the adjoining lane.
  for(const u of passingBikes){
   if(u===v||Math.abs(u.x-v.x)>28||Math.abs(u.y-v.y)>28)continue;
   const x=u.x-v.x,y=u.y-v.y,a=Math.sin(v.angle),b=Math.cos(v.angle);
   const along=y*b-x*a,side=Math.abs(x*b+y*a);
   const room=along-v.half-u.half;
-  if(along>0&&side<vehicleWidths[v.type]+.61&&room<gap){
+  if(along>0&&(side<vehicleWidths[v.type]+.57||u.rejoin&&u.lane===l)&&room<gap){
    gap=room;closing=v.speed-u.speed
   }
+ }
+ // Match a rickshaw cutting out in front, even before it crosses the lane line.
+ if(l.id===2||l.id===6)for(const u of darting){
+  if(u.lane.id!==l.id+1||u.lane.kind!==l.kind||Math.abs(u.x-v.x)>32||Math.abs(u.y-v.y)>32)continue;
+  const x=u.x-v.x,y=u.y-v.y,a=v.angle-v.lean;
+  const along=y*Math.cos(a)-x*Math.sin(a),side=Math.abs(x*Math.cos(a)+y*Math.sin(a));
+  const room=along-v.half-u.half-.35;
+  if(along>0&&side<vehicleWidths[v.type]+1.13&&room<gap){gap=room;closing=v.speed-u.speed}
  }
  if(l.stop!==undefined){
   const left=l.stop-v.s-v.half;
@@ -423,11 +494,14 @@ function plan(v,leader,dt){
    owner||opening.batch||l===receive&&east.some(src=>src.branch.queue.some(u=>u.lane.length-u.s>11));
   if(yieldHere&&(owner!==v||!opening.clear)&&left>=-.42&&left<gap){gap=left;closing=v.speed}
  }
- if(merging&&g.owner!==v&&remaining-10-v.half<gap){
-  gap=remaining-10-v.half;closing=v.speed
+ if(merging&&g.owner&&g.owner.lane!==l){
+  const first=g.owner;
+  const shared=remaining-(first.lane.length-first.s)-first.half-v.half-2.2;
+  const room=Math.max(remaining-v.half-11,shared);
+  if(room<gap){gap=room;closing=v.speed-(room===shared?first.speed:0)}
  }
  const wait=cycle?l.kind==='approach'&&!v.turn&&g.crossing!==v:
-  g.hold&&(l.kind==='feed'||l.kind==='approach'&&v.turn);
+  g.holdFeed&&l.kind==='feed'||g.hold&&l.kind==='approach'&&v.turn;
  if(wait){
   const available=remaining-v.half-(cycle?4:l.kind==='feed'?13:7);
   if(available>=-.42&&available<gap){gap=available;closing=v.speed}
@@ -436,14 +510,16 @@ function plan(v,leader,dt){
  const parked=l.id>=6&&local&&v.y> -292&&v.y< -117;
  const bold=cycle&&!parked&&!bending&&v.id%6!==0;
  const burst=cycle&&!parked&&gap>(bold?7:10)&&!bending&&remaining>35&&v.s>18&&u<3.6?Math.sin(u*Math.PI/3.6)**2:0;
- const cruise=l.kind==='uturn'||v.routeChoice&&l.stop-v.s<18?7.4:l.kind==='court'?3.6:cycle?(bending?4.4:7.15):bending?6.55:local?10.5:[13.4,11.6,10.5][l.id%4];
+ const cruise=l.kind==='uturn'||v.routeChoice&&l.stop-v.s<18?7.4:l.kind==='court'?3.6:cycle?(bending?4.4:7.15):bending?7.05:local?10.5:[13.4,11.6,10.5][l.id%4];
  const distance=l.stop-v.s;
- const pace=distance>80&&distance<600?l.pace:Infinity;
+ const pace=l.kind==='approach'&&remaining<425&&remaining>35?
+  Math.min(l.junctionPace,distance>40&&distance<360?l.pace:Infinity):
+  distance>40&&distance<360?l.pace:Infinity;
  const maxSpeed=Math.min(pace,l.branch&&distance>0&&distance<500?Math.min(10,cruise):cruise)*v.factor*(v.type===7&&!bending?1.28:1)*(1+burst*(bold?.68:.32));
  // Intelligent Driver Model using bumper gap, relative speed and headway.
  const across=!cycle&&(l.stop!==undefined&&l.stop-v.s<350&&v.s-l.stop<190||l.id>=2&&l.kind!=='main'&&l.kind!=='court');
  const accel=cycle?2.65:v.type===7?3.65:bendingIn||joining?3.8:across?(v.type>=3&&v.type<=4?2.35:3.3):v.type===4?1.17:1.9;
- const wanted=bendingIn||joining?1.1+Math.max(0,v.speed*(.56+closing/5.8)):across?1.15+Math.max(0,v.speed*(.59+closing/5.4)):(bold?.72:cycle?.96:1.8)+Math.max(0,v.speed*((bold?.53:v.headway)+closing/(2*Math.sqrt(accel*2.5))));
+ const wanted=bendingIn||joining?1.1+Math.max(0,v.speed*(.56+closing/5.8)):across?1.0+Math.max(0,v.speed*(.49+closing/5.4)):(bold?.72:cycle?.96:1.8)+Math.max(0,v.speed*((bold?.53:v.headway)+closing/(2*Math.sqrt(accel*2.5))));
  const brake=accel*(1-(v.speed/maxSpeed)**4-(wanted/Math.max(.1,gap))**2);
  const speed=Math.max(0,v.speed+Math.max(-5,brake)*dt);
  v.move=Math.min(speed*dt,Math.max(0,gap-.45));
@@ -453,7 +529,7 @@ function plan(v,leader,dt){
   v.side=c.offset*(1-t*t*(3-2*t));
   // Limit coach overhang while the wheels settle into a narrow lane.
   const yaw=Math.atan2(-6*c.offset*t*(1-t)/c.seconds,Math.max(3,v.speed));
-  const limit=(.24+Math.abs(v.side))/v.half;
+  const limit=(.17+Math.min(Math.abs(v.side),Math.abs(c.offset-v.side))*.45)/v.half;
   v.lean=THREE.MathUtils.clamp(yaw,-limit,limit);
   if(t>=1)v.change=null;
   return
@@ -465,10 +541,16 @@ function plan(v,leader,dt){
  // Motor rickshaws dart into an open strip, then tuck back before a bend or oncoming queue.
  let goal=.084*Math.sin(v.phase+trafficClock*.47);
  if(cycle){
+  // A short look over the shoulder permits a dart, followed by a sharper tuck back.
   const room=burst>0&&bold&&v.speed>4&&v.x<350&&remaining>70&&v.s>55&&
-   !junctions[l.id-1][l.kind].queue.some(car=>Math.abs(car.x-v.x)<23&&Math.abs(car.y-v.y)<23)&&
+   !junctions[l.id-1][l.kind].queue.some(car=>{
+    const dx=v.x-car.x,dy=v.y-car.y;
+    if(Math.abs(dx)>26||Math.abs(dy)>26)return false;
+    const along=dy*Math.cos(v.angle)-dx*Math.sin(v.angle);
+    return along> -car.half-5&&along<car.half+5+Math.max(0,car.speed-v.speed)*1.45
+   })&&!passingBikes.some(b=>Math.abs(b.x-v.x)<25&&Math.abs(b.y-v.y)<25)&&
    !(playerObstacle&&Math.hypot(playerObstacle.x-v.x,playerObstacle.y-v.y)<16);
-  goal=cut+(room?-1.37*burst:burst*.18*Math.sin(1.745*u))
+  goal=cut+(room?-1.39*Math.min(1,burst*1.5):burst*.18*Math.sin(1.745*u))
  }
  const rate=THREE.MathUtils.clamp((goal-v.side)*(cycle?6:1.3),-1.95,1.95);
  v.side+=rate*dt;v.lean+=(Math.atan2(rate,Math.max(3,v.speed))*(cycle?.88:.65)-v.lean)*Math.min(1,16*dt)
@@ -477,18 +559,27 @@ function plan(v,leader,dt){
 // the manoeuvre. Only accept a gap if both following drivers can hold speed.
 let nextCheck=0,candidate=0;
 const adjacent=[1,0,null,null,5,4];
-function considerPass(v){
+// The kerb motor lane becomes left-only on both approaches. Drivers keep
+// their destination if a motorcycle passes them. Rejoin the original
+// route only at the far end of the map, outside the simulated street.
+function prepareTurn(l){
+ for(let i=l.queue.length-1;i>=0;i--){
+  const v=l.queue[i];
+  if(l.length-v.s>175)break;
+  if(!v.turn&&!v.origin&&!v.filtering)considerPass(v,true)
+ }
+}
+function considerPass(v,required=false){
  const l=v.lane;
- if(v.x>350&&v.x<593)return;
- if(v.filtering||l.kind!=='main'||v.speed<3||trafficClock<v.cooldown)return;
+ if(!required&&(v.x>350&&v.x<593||Math.abs(v.x+100)<55))return;
+ if(v.filtering||v.change||!required&&(l.kind!=='main'||trafficClock<v.cooldown))return;
  if(passingBikes.some(u=>Math.abs(v.x-u.x)<32&&Math.abs(v.y-u.y)<15))return;
  const from=l.queue,i=from.indexOf(v),ahead=from[i+1],back=from[i-1];
- if(!ahead||v.s<55||l.length-v.s<65||back&&v.s-back.s<20)return;
- const gap=ahead.s-v.s-ahead.half-v.half;
- if(gap<9||gap>41||v.speed+.7<ahead.speed||ahead.change||back?.change)return;
+ const gap=ahead?ahead.s-v.s-ahead.half-v.half:Infinity;
+ if(!required&&(!ahead||v.s<55||l.length-v.s<65||gap<Math.max(.5,v.speed*1.08)||gap>48))return;
+ if(ahead?.change||back?.change||back&&v.s-back.s<back.half+v.half+Math.max(required?.42:3,back.speed*1.5))return;
  const inner=l.id%4===0;
- if(!inner&&gap>26&&v.type!==7)return;
- const to=junctions[adjacent[l.id]].main;
+ const to=junctions[required?l.id-1:adjacent[l.id]].main;
  const p=to.points;
  let best=Infinity,s=0,offset=0;
  for(let j=1;j<p.length;j++){
@@ -499,13 +590,39 @@ function considerPass(v){
   const side=(v.y-a.y)*dx-(v.x-a.x)*dy;
   if(Math.abs(side)<best){best=Math.abs(side);offset=side;s=a.s+along}
  }
- if(best<2.3||best>3.18||s<56||to.length-s<60)return;
+ if(best<(required?2.01:2.3)||best>(required?3.79:3.18)||s<56||to.length-s<60)return;
  const q=to.queue;
  let at=0;
  while(at<q.length&&q[at].s<s)at++;
  const rear=q[at-1],front=q[at];
- if(rear&&(rear.change||s-rear.s<rear.half+v.half+12+Math.max(0,rear.speed-v.speed)*2))return;
- if(front&&(front.change||front.s-s<front.half+v.half+Math.max(21,gap+6)))return;
+ if(playerObstacle&&Math.hypot(playerObstacle.x-v.x,playerObstacle.y-v.y)<26)return;
+ if(rear&&(rear.change||s-rear.s<rear.half+v.half+7+Math.max(0,rear.speed-v.speed)*2.4))return;
+ if(front&&(front.change||front.s-s<front.half+v.half+Math.max(7,v.speed)))return;
+ if(required){
+  if(front?.filtering||rear?.filtering||gap<Math.max(.45,v.speed*1.35))return;
+  v.returnLane=l;
+  transfer(v,to,s);v.side=offset;
+  v.change={from:l,leader:ahead,offset,start:trafficClock,seconds:v.type===7?1.48:2.42};
+  v.cooldown=trafficClock+15;
+  return
+ }
+ // MOBIL follower safety and incentive adapted from Ian Hogers, traffic-microsim (MIT).
+ // Both lanes use their own arc lengths, so project the candidate onto each one.
+ function acceleration(car,lead,distance){
+  if(!car)return 0;
+  const power=car.type===7?3.65:car.type===4?1.17:1.9;
+  const free=power*(1-(car.speed/(12*car.factor))**4);
+  if(!lead)return free;
+  const wanted=1.8+Math.max(0,car.speed*(car.headway+(car.speed-lead.speed)/(2*Math.sqrt(power*2.5))));
+  return Math.max(-6,free-power*(wanted/Math.max(.1,distance-car.half-lead.half))**2)
+ }
+ const behind=acceleration(rear,v,s-rear?.s),next=acceleration(v,front,front?.s-s);
+ if(behind< -3.5||next< -2.5)return;
+ const own=next-acceleration(v,ahead,ahead.s-v.s);
+ const followers=behind-acceleration(rear,front,front?.s-rear?.s)+
+  acceleration(back,ahead,ahead.s-back?.s)-acceleration(back,v,v.s-back?.s);
+ const bike=v.type===7;
+ if(own+(bike?.05:.22)*followers<(bike?.08:inner?.19:.31))return;
  from.splice(i,1);q.splice(at,0,v);
  v.lane=to;v.s=s;v.segment=1;v.side=offset;
  v.change={offset,start:trafficClock,seconds:v.type===7?1.16:v.half>3?2.65:1.95};
@@ -515,10 +632,14 @@ function considerPass(v){
 function drive(dt){
  trafficClock+=dt;
  if(!quietHours&&offDuty.length&&trafficClock>=nextRestore)restoreTraffic();
- passingBikes.length=0;
- if(playerObstacle)for(const v of drivers)if(v.filtering)passingBikes.push(v);
+ passingBikes.length=darting.length=0;
+ for(const v of drivers){
+  if(v.filtering)passingBikes.push(v);
+  if(v.type===6&&v.side<-.23)darting.push(v)
+ }
  if(trafficClock>=nextCheck){
-  nextCheck=trafficClock+.13;
+  nextCheck=trafficClock+.08;
+  prepareTurn(junctions[2].approach);prepareTurn(receive);
   for(let j=0;j<15;j++)considerPass(drivers[candidate++%drivers.length])
  }
  manageOpening();
@@ -528,12 +649,13 @@ function drive(dt){
   const q=lane.queue;
   for(let i=0;i<q.length;i++){
    let next=i+1;
-   while(q[next]?.filtering&&Math.abs(q[next].side-q[i].side)>vehicleWidths[q[i].type]+.44)next++;
+   while(q[next]?.filtering)next++;
    plan(q[i],q[next],dt)
   }
  }
  for(const v of drivers){
   const l=v.lane;
+  v.lastX=v.x;v.lastY=v.y;v.lastAngle=v.angle;
   v.s+=v.move;v.speed=v.move/dt;
   if(l.branch&&v===opening.owner&&opening.clear&&v.s>=l.stop){
    v.origin=l;v.routeChoice=undefined;v.turnNumber=++opening.entered;
@@ -548,13 +670,19 @@ function drive(dt){
    if(l.queue.at(-1)===v)l.queue.pop();else l.queue.splice(l.queue.indexOf(v),1);
    v.filtering=false;
    if(l.group.owner===v)l.group.owner=null;
-   enqueue(nextLane(v),v)
+   v.slot=undefined;
+   const target=nextLane(v);
+   if(l.kind==='exit')v.origin=null;
+   enqueue(target,v)
   }
   if(l.branch&&v.routeChoice===false&&v.s>l.stop)v.routeChoice=undefined;
   placeDriver(v)
  }
- if(playerObstacle)for(const l of lanes){
+ if(passingBikes.length)for(const l of lanes){
   const q=l.queue;
-  for(let i=1;i<q.length;i++)if(q[i].s<q[i-1].s){q.sort((a,b)=>a.s-b.s);break}
+  for(let i=1;i<q.length;i++)if(q[i].s<q[i-1].s){
+   q.sort((a,b)=>a.s-b.s);
+   break
+  }
  }
 }

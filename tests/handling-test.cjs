@@ -18,6 +18,11 @@ for(let i=0;i<120*8;i++){
 }
 assert(c.distance>45);
 car.spawn();assert.deepEqual([c.x,c.y,c.angle],initial);
+// The centreline of the practice loop is packed earth, even on the map.
+Object.assign(c,{x:358.817,y:205.287,angle:-Math.PI/2,v:0,dirt:0});
+car.refresh();
+for(let i=0;i<60;i++)car.step(dt,0,0,0,0);
+assert(c.dirt>.97,'Dirt loop should lower grip');
 // Isolate motion and contacts from traffic by running on an empty test straight.
 const testMap=structuredClone(map);
 testMap.trees=[];testMap.raisedWalk=[];testMap.road=[[500,500,940,500,940,540],[940,540,500,540,500,500]];

@@ -20,16 +20,14 @@ three=three.replace(needle,'if(f.deferUniforms)return h;'+needle)
 campus = ('base', 'campus-finishes', 'college', 'facade', 'architecture', 'roof')
 base = '\n'.join(text(src / (part + '.js')) for part in campus) + '\nfinishCampus();\n'
 
-scene = base + 'const vehiclesData=' + text(build/'vehicles-web.json') + ';\n'
+scene = '/* traffic-microsim, lane change adaptation\n'+text(assets/'traffic-MIT.txt')+'*/\n'+base + text(src/'fleet-art.js') + '\n' + text(src/'fleet.js') + '\n'
 scene += 'const treeset=' + text(build/'trees-web.json') + ';\n'
-scene += 'const shuttleData=' + text(build/'shuttle-web.json') + ';\n\n'
 scene += 'const mapData=' + text(assets/'data.json') + ';\n'
 for part in ('traffic', 'city', 'drains', 'region'):
     scene += text(src/(part+'.js')) + '\n'
-scene += 'const coachParts=' + text(build/'rickshaw-web.json') + ';\n'
 for part in ('rickshaw', 'access', 'bikes', 'gate', 'portal', 'courtyard'):
     scene += text(src/(part+'.js')) + '\n'
-scene += text(src/'acembed.js').replace('AC_BYTES',text(build/'AC-web.b64'))
+scene += text(src/'acembed.js')
 
 viewer = text(src/'viewer.js')
 for name in ('lod', 'optimize', 'controls', 'water', 'motor', 'headlights', 'handling', 'porsche', 'drive'):

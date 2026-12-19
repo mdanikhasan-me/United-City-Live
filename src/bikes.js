@@ -55,51 +55,66 @@
  for(let n=westStart+.12;n<westEnd;n+=.242)p(grille,-51.86,n,1.21,.036,.038,1.94);
  p(umber,-51.86,mid,.26,.33,length,.54);
  border(p,-52.28,mid,.76,length,.58,1.07,90);
- const wheel=new THREE.TorusGeometry(.263,.055,4,10);wheel.rotateY(Math.PI*.5);
- const black=paint('Saddle',0x242127,.63),clutch=paint('Machine steel',0x80878c,.31,.53),colors=[oil,edge,roofRed,blueRoof,black,cement,teal,saffron];
+ const black=paint('Saddle',0x242127,.63),colors=[oil,edge,roofRed,blueRoof,black,cement,teal,saffron];
+ const motorcycle=fleet.build('Motorcycle',656,({shell,side,end,box,rod,spoked,face})=>{
+  const rubber=0x191d23,steel=0x99a1a7,coat=null;
+  for(const s of [-1,1]){
+   side(s*.17,-.48,.735,.636,.035,steel);
+   side(s*.17,-.49,.668,.513,.032,0xb72127);
+   end(-.862,s*.183,.723,.072,.047,0xf09124);
+   end(.728,s*.162,.899,.078,.044,0xe89725)
+  }
+  for(const z of [-.644,.644])spoked(0,.315,z,true);
+  shell(coat,[[.645,.115,-.221,.398,.069],[.844,.209,-.151,.464,.108],[.971,.172,-.032,.405,.091],[1.002,.114,.024,.318,.064]],'paint');
+  shell(rubber,[[.71,.145,-.896,-.094,.079],[.862,.166,-.845,-.065,.086]],'paint');
+  box(coat,0,.722,-.478,.329,.164,.753,'paint');
+  box(0x424850,0,.465,.058,.304,.313,.396,'paint');
+  for(const s of [-1,1]){
+   side(s*.154,.071,.519,.29,.171,0xffffff,'vent');
+   rod(rubber,[s*.092,.311,-.644],[s*.092,.445,.01],.04,.052,4);
+   rod(steel,[s*.086,.316,.644],[s*.086,1.071,.39],.035,.026,5);
+   rod(steel,[s*.314,1.064,.421],[s*.384,1.302,.458],.012,.011,3);
+   box(rubber,s*.395,1.315,.459,.152,.087,.056);
+   const x=s*.395;
+   face([[x+.058,1.287,.425],[x-.058,1.287,.425],[x-.058,1.343,.425],[x+.058,1.343,.425]],steel)
+  }
+  box(rubber,0,1.046,.417,.681,.057,.048);
+  shell(coat,[[.783,.134,.425,.699,.066],[.998,.176,.415,.768,.068],[1.108,.156,.419,.623,.065]],'paint');
+  end(.773,0,.938,.224,.132,0xffffff,'head');
+  end(-.894,0,.789,.206,.103,0xffffff,'tail');
+  end(-.896,0,.641,.182,.117,0xffffff,'plate');
+  rod(steel,[-.173,.283,-.073],[-.186,.466,-.828],.064,.082,6);
+  end(-.835,-.186,.46,.118,.105,rubber);
+  shell(coat,[[.581,.085,.414,.879,.04],[.657,.09,.507,.782,.046],[.672,.071,.587,.692,.026]],'paint');
+  for(const s of [-1,1]){
+   rod(rubber,[s*.117,.553,.105],[s*.074,.788,.359],.037,.035,4);
+   box(steel,s*.192,.259,-.016,.122,.04,.058)
+  }
+ });
+ function farBike(moving){
+  return fleet.build('Motorcycle far '+moving,moving?132:44,({face,shell,box})=>{
+   for(const z of [-.644,.644])for(const s of [-1,1]){
+    const rim=[];
+    for(let j=0;j<8;j++)rim.push([s*.066,.315+.315*Math.cos(j*Math.PI/4),z+s*.315*Math.sin(j*Math.PI/4)]);
+    face(rim,0x14171a)
+   }
+   box(0x262d32,0,.54,-.123,.297,.384,1.319);
+   box(null,0,.851,.134,.381,.27,.783,'paint');
+   if(moving){
+    box(0x222328,0,1.688,-.015,.327,.35,.302);
+    shell(null,[[.838,.154,-.426,-.138,.054],[1.54,.213,-.217,.025,.065]],'paint');
+    for(const s of [-1,1])box(0x24374a,s*.179,.589,.041,.115,.55,.246);
+    box(0x212527,0,1.014,.449,.712,.073,.06)
+   }
+  })
+ }
  function bike(e,n,a,moving=false){
   const x=moving?e:19.45+e*c-n*s,y=moving?n:-104.16+n*c+e*s,angle=moving?a:12.95+a;
   const b=site('Motorcycles',x,y,angle,moving?-.112:0);
   const col=colors[rand()*colors.length|0];
-  if(typeof distantVehicle==='function'){
-   const parked=site('Parked bikes',x,y,angle,moving?-.112:0);
-   if(moving){
-    for(let k of [-1,1])parked(oil,0,k*.644,.537,.603,.603,.148,0,cyl6,90);
-    parked(black,0,0,.84,.32,1.61,.36);
-    parked(col,0,0,1.42,.45,.41,.68,0,blob);
-    parked(black,0,.08,1.896,.31,.34,.365,0,blob);
-    const shirt=[teal,chalk,truckBlue,roofRed,edge][Math.abs(Math.floor(x))%5];
-    b(shirt,0,-.09,1.436,.446,.348,.685,0,blob,0,16);
-    b(black,0,.028,1.924,.323,.348,.382,0,round);
-    b(autoGlass,0,.147,1.931,.304,.18,.183,0,round);
-    for(const k of [-1,1]){
-     b(shirt,.235*k,.103,1.481,.144,.52,.161,0,blob,0,32);
-     b(wood,.268*k,.356,1.309,.101,.27,.096,0,blob,0,16);
-     b(edge,.207*k,-.035,1.047,.158,.48,.182,0,blob,0,21);
-     b(edge,.218*k,.067,.778,.124,.153,.52,0,blob,0,19);
-     b(black,.22*k,.057,.531,.145,.271,.1,0,blob)
-    }
-   }else parked(black,0,0,.643,.32,1.68,.83);
-   parked(col,0,.21,1.055,.53,1.1,.36,0,blob);
-   parked(edge,0,.51,1.27,.77,.08,.086)
-  }
-  for(let sign of [-1,1]){
-   b(oil,0,sign*.644,.537,1,1,1,0,wheel);
-   b(clutch,0,sign*.644,.537,.419,.419,.066,0,cyl,90);
-   b(edge,0,sign*.644,.537,.23,.23,.085,0,cyl,90);
-   if(sign===1)for(let k of [-1,1])b(clutch,k*.08,.565,.874,.042,.047,.825,0,unit,0,-17)
-  }
-  b(edge,0,-.082,.72,.31,.77,.31);b(oil,0,-.54,.873,.22,.62,.187);
-  b(col,0,.16,1.031,.477,.713,.414,0,crown);
-  b(black,0,-.43,1.11,.394,.65,.14,0,unit,0,-8);
-  b(black,0,.463,1.24,.773,.093,.082);
-  b(col,0,.61,1.123,.34,.36,.25,0,blob);b(chalk,0,.796,1.15,.202,.053,.13);
-  b(roofRed,0,-.84,1.13,.206,.062,.086);
-  b(clutch,.192,-.56,.643,.139,.8,.142,0,unit,0,10);
-  for(let sign of [-1,1]){
-   b(oil,sign*.328,.45,1.388,.027,.027,.33,0,unit,-23*sign);
-   b(black,.403*sign,.45,1.53,.171,.081,.114,0,blob)
-  }
+  motorcycle(b,col,.222);
+  farBike(moving)(site('Parked bikes',x,y,angle,moving?-.112:0),col,.222);
+  if(moving)rider(true)(b,[teal,chalk,truckBlue,roofRed,edge][Math.abs(Math.floor(x))%5],.222)
  }
  for(let side of [-1,1]){
   const x=side===-1?-49.71:-38.05;

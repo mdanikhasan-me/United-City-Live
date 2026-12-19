@@ -49,9 +49,16 @@ try{
    await touch('touchStart',a);await touch('touchStart',a,b);
    a.y-=28;b.x+=24;await touch('touchMove',a,b);
    const state=await page.evaluate(()=>[moveStick.y,lookStick.x]);assert(state[0]<-.5&&state[1]>.5,state.join(','));
-   await page.waitForTimeout(400);await snap('Sticks');
+   // Simultaneous movement and turning can cross the starting X coordinate.
+   // Measure horizontal travel and the change in heading before taking a screenshot.
+   await page.waitForTimeout(400);
+   const post=await pose();
+   const travel=Math.hypot(post[0]-pre[0],post[2]-pre[2]);
+   const heading=Math.hypot(post[3]-pre[3],post[5]-pre[5]);
+   console.log('Two-stick travel and direction change',travel,heading);
+   assert(travel>.1);assert(heading>.02);
+   await snap('Sticks');
    await touch('touchEnd');await step();
-   const post=await pose();assert(Math.abs(pre[0]-post[0])>.1);assert(Math.abs(pre[3]-post[3])>.02);
    assert.equal(await page.evaluate(()=>walking()),0);
    await touch('touchStart',a);await touch('touchCancel');await step();assert.equal(await page.evaluate(()=>walking()),0);
    await touch('touchStart',{x:200,y:411,id:1},{x:250,y:411,id:2});
@@ -84,6 +91,33 @@ try{
   }
   await page.locator('#time').click();await step();assert(await page.evaluate(()=>night&&skyU.night.value===1));await snap('Night');
   await page.locator('#time').click();await step();assert(await page.evaluate(()=>!night&&skyU.night.value===0));
+  // Exercise the shader, not just the CPU colour arrays. A white fallback
+  // can leave otherwise correct per-instance paint data invisible.
+  if(!mobile){
+   await page.evaluate(()=>{setOpen(false);jump('Campus parking',true)});await step();
+   const visiblePaint=await page.evaluate(()=>{
+    const gl=R.getContext(),w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
+    const read=()=>{
+     R.render(root,cam);
+     const pixels=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+     return pixels
+    };
+    const cars=allDraws.filter(({o})=>o.visible&&o.geometry.name==='CR-V');
+    const original=read(),saved=cars.map(({o})=>o.instanceColor.array.slice());
+    for(const {o} of cars){
+     for(let i=0;i<o.count;i++)o.setColorAt(i,new THREE.Color(0x145ad9));
+     o.instanceColor.needsUpdate=true
+    }
+    const blue=read();
+    cars.forEach(({o},i)=>{o.instanceColor.array.set(saved[i]);o.instanceColor.needsUpdate=true});
+    dirty=true;
+    let count=0;
+    for(let j=0;j<blue.length;j+=4)if(original[j]>original[j+1]+31&&blue[j+2]>original[j+2]+35)count++;
+    return count/(w*h)
+   });
+   assert(visiblePaint>.012,'Maroon body pixels did not respond to paint change: '+visiblePaint);
+   console.log('Rendered maroon to blue pixel fraction',visiblePaint)
+  }
   const keys=await page.evaluate(()=>Object.keys(views));
   for(const k of keys){
    await page.evaluate(k=>jump(k,true),k);await step();

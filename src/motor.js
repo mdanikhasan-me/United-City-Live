@@ -23,14 +23,38 @@ for(const group of movingBatches.values()){
  group.mesh=motorPool(group.g,group.finish,group.rows.length,'Road traffic',group.tint);
 }
 const roadPlane=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);
-const contactInk=new THREE.MeshBasicMaterial({map:lampTexture,transparent:true,blending:THREE.SubtractiveBlending,depthWrite:false,fog:false,opacity:.55});
-const underCars=motorPool(roadPlane,contactInk,drivers.length,'Tire shadows');
+// Rounded rectangular occlusion with a denser core under the chassis.
+const shadowFootprint=tex(128,128,(g,n)=>{
+ const a=g.createImageData(n,n);
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const u=Math.abs((x+.5)/64-1),v=Math.abs((y+.5)/64-1);
+  const d=Math.hypot(Math.max(0,u-.485),Math.max(0,v-.602));
+  const i=4*(y*n+x);a.data[i+3]=Math.round(255*(1-THREE.MathUtils.smoothstep(d,0,.363)))
+ }
+ g.putImageData(a,0,0)
+});
+shadowFootprint.anisotropy=2;
+const contactInk=new THREE.MeshBasicMaterial({map:shadowFootprint,transparent:true,depthWrite:false,color:0x060e19,opacity:.65});
+const underCars=motorPool(roadPlane,contactInk,drivers.length+parkedShadows.length,'Tire shadows');
 const beams=motorPool(roadPlane,poolLight.clone(),drivers.length,'Headlights');
 beams.renderOrder=3;
-const brakeLamps=motorPool(unit,new THREE.MeshBasicMaterial(),drivers.length*2,'Tail lamps',true);
+const brakeLamps=motorPool(unit,new THREE.MeshBasicMaterial(),drivers.length*4,'Tail lamps',true);
+// Side offset, height and distance from the axle midpoint. The open goods
+// carrier and private pickup share a traffic class, but have different lamps.
+const trafficLamps=[
+ [.615,.826,2.17,.615,.826,2.128],[.627,.91,2.44,.627,.91,2.402],
+ [.686,.952,2.71,.686,.952,2.674],[.808,.984,3.83,.74,.806,3.782],
+ [.859,.868,5.11,.968,.924,5.058],[.302,.789,1.162,.46,.717,1.382],
+ [.54,.849,2.168,.53,.67,2.148],[0,1.048,.798,0,.899,.898]
+];
+const bodyLights=fleet.bodies.map(([,x,f,,,,belt],k)=>[x-.253,belt-[.167,.22,.116,.112,.074,.127,.166][k],f+.038,x-.268,belt-.069,f+.037]);
 function drawTraffic(){
  roadFrustum.setFromProjectionMatrix(clipMatrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
  underCars.count=beams.count=brakeLamps.count=halos.count=0;
+ for(const {shadow,x,y,overnight} of parkedShadows){
+  if(quietHours&&!overnight)continue;
+  if((cam.position.x+x)**2+(cam.position.z-y)**2+cam.position.y**2<180**2)submitMotor(underCars,shadow)
+ }
  const glow=skyU.night.value;
  driverLamps(glow);
  beams.material.opacity=glow*.63;
@@ -45,29 +69,46 @@ function drawTraffic(){
    const len=Math.hypot(tx,ty),along=(-dx*tx+dy*ty)/len;
    if(along>2&&along<len+v.half&&Math.abs(dx*ty+dy*tx)<len*(v.type===7?.72:1.57))v.visible=false
   }
-  if(!v.visible||v.d2>118000)continue;
-  const width=v.type===7?.82:cycle?1.15:v.type===5?1.55:v.type>=3?2.5:1.95;
-  motorLocal.makeScale(width*1.8,1,v.half*3.35).setPosition(0,v.lane.kind==='court'?.147:.119,0);
+  if(!v.visible)continue;
+  // Smooth only the on-screen pose. Collision and route data stay at the latest step.
+  if(v.lastX!==undefined&&Math.abs(v.lastX-v.x)<4&&Math.abs(v.lastY-v.y)<4){
+   const u=1-trafficDebt/trafficStep;
+   let yaw=v.lastAngle-v.angle;
+   if(Math.abs(yaw)>Math.PI)yaw-=Math.sign(yaw)*2*Math.PI;
+   v.pose.makeRotationY(v.angle+yaw*u).setPosition(-v.x+(v.x-v.lastX)*u,v.lane.kind==='court'?.04:0,v.y+(v.lastY-v.y)*u)
+  }
+  if(v.d2>118000)continue;
+  const width=v.type===7?.82:cycle?1.15:v.type===5?1.55:v.type>=3?2.5:1.88;
+  motorLocal.makeScale(width*1.48,1,v.half*2.45).setPosition(0,v.lane.kind==='court'?.147:.119,0);
   submitMotor(underCars,motorMatrix.multiplyMatrices(v.pose,motorLocal));
   const single=v.type===7||cycle;
+  const lamps=bodyLights[v.style]||trafficLamps[v.body??v.type];
   if(glow>0){
    const len=cycle?7.5:single?13:v.type>=3&&v.type<=4?23:18;
    motorLocal.makeScale(width*2.6,1,len).setPosition(0,v.lane.kind==='court'?.15:.123,v.half+len*.5-.32);
    submitMotor(beams,motorMatrix.multiplyMatrices(v.pose,motorLocal));
    const front=(cam.position.x+v.x)*v.pose.elements[8]+(cam.position.z-v.y)*v.pose.elements[10]>0;
-   const back=[2.11,2.43,2.72,3.85,5.1,1.45,1.046,.91][v.type];
    const power=glow*(cycle?.52:1);
    if(v.d2<32000)for(const k of [-1,1]){
-    const offset=single?0:k*width*(v.type===5?.21:.344);
-    if(front)lens(v.pose,offset,single?1.045:.85,single?1.04:v.type===5?1.2:v.half+.09,1.48,1.04,power,true);
-    else lens(v.pose,cycle?k*.26:offset,v.type===7?1.02:cycle?.68:v.type===1?.92:.84,-back,.98,.62,power*(v.braking?1.37:.61),false);
+    if(front)lens(v.pose,cycle?0:k*lamps[0],cycle?1.045:lamps[1],cycle?.829:lamps[2],1.48,1.04,power,true);
+    else lens(v.pose,cycle?k*.293:k*lamps[3],cycle?.674:lamps[4],cycle?-1.044:-lamps[5]-.047,.98,.62,power*(v.braking?1.37:.61),false);
     if(single&&!cycle||cycle&&front)break
    }
   }
+  // Use the same lamp batch for signals. +X is the driver's left.
+  const turning=v.lane.kind==='approach'&&v.turn&&v.lane.length-v.s<38||v.lane.kind==='turn'&&v.s<7;
+  const signal=v.change?-Math.sign(v.change.offset):turning?1:0;
+  if(signal&&v.style!==undefined&&v.d2<12000&&(trafficClock+v.phase)%.78<.395){
+   for(const end of [-1,1]){
+    const j=end>0?0:3;
+    motorLocal.makeScale(.083,.054,.031).setPosition(signal*(lamps[j]+.052),lamps[j+1],end*(lamps[j+2]+.009));
+    brakeLamps.setColorAt(brakeLamps.count,lampTint.setHex(0xff921d));
+    submitMotor(brakeLamps,motorMatrix.multiplyMatrices(v.pose,motorLocal))
+   }
+  }
   if(!cycle&&(v.braking||glow>.26)){
-   const back=[2.04,2.31,2.67,3.8,5.07,1.4,0,.86][v.type];
    for(let k=-1;k<=1;k+=2){
-    motorLocal.makeScale(.27,.115,.075).setPosition(v.type===7?0:k*width*.33,v.type===7?1.018:v.type===1?.92:.84,-back);
+    motorLocal.makeScale(v.type===5?.112:v.type===7?.172:v.type===4?.18:.195,.056,.021).setPosition(k*lamps[3],lamps[4],-lamps[5]);
     brakeLamps.setColorAt(brakeLamps.count,lampTint.setHex(v.braking?0xff4324:0xb00d04));
     submitMotor(brakeLamps,motorMatrix.multiplyMatrices(v.pose,motorLocal));if(v.type===7)break
    }

@@ -10,7 +10,7 @@ function batchDistrict(){
   'Motor traffic':115,'Traffic distance':1050,'Air conditioned shuttle':144,
   'Shuttle fleet':144,'Coach distance':1100,'Shuttle distance':1100,'Rickshaw':88,'Cycle distance':520,
   'Motorcycles':36,'Parked bikes':185,'Bike park':280,'Kart barriers':66,'Track edging':1520,
-  'Wild grass':510,'Bank group':245,'Smoke':46,'District planting':253,'Riparian understorey':253,'Access detail':230,
+  'Wild grass':260,'Mosque palms':420,'Bank group':245,'Smoke':46,'District planting':253,'Riparian understorey':253,'Access detail':230,
   'Residential detail':240,'Skyline':1580,'Vehicles':335,'Vegetation':1880
  };
  if(constrained)Object.assign(viewRanges,{'Motor traffic':75,'Air conditioned shuttle':94,'Shuttle fleet':94,'Rickshaw':58,'Kart barriers':47});
@@ -29,11 +29,11 @@ function batchDistrict(){
    }else allDraws.push({o});
    continue
   }
-  const tint=!m.transparent&&!m.vertexColors&&!m.map&&!m.envMap&&!m.emissiveMap&&!litSurfaces.has(m)&&m.side===THREE.FrontSide&&m.metalness<.36;
-  const finish=tint?(m.roughness>.69?matte:satin):m;
+  const tint=g===bush||!!o.userData.tints||!m.transparent&&!m.vertexColors&&!m.map&&!m.envMap&&!m.emissiveMap&&!litSurfaces.has(m)&&m.side===THREE.FrontSide&&m.metalness<.36;
+  const finish=g===bush?hedgeFinish:o.userData.tints?m:(tint?(m.roughness>.69?matte:satin):m);
   const name=o.name;
   let far=viewRanges[name]||1250;
-  if(m===foliage)far=viewRanges.Vegetation;
+  if(m===foliage)far=constrained?1090:1470;
   const near=starts[name]||0;
   const key=g.id+':'+finish.id+':'+o.castShadow;
   if(!batches.has(key))batches.set(key,{g,finish,tint,cast:o.castShadow,cells:new Map(),count:0,name});
@@ -50,7 +50,7 @@ function batchDistrict(){
      if(name==='Motorcycles')far=constrained?54:86;
      const start=name==='Parked bikes'?(constrained?54:86):near;
      if(name==='Parked bikes')far=580;
-     movingBatches.get(key).rows.push({driver,local:transform.clone().premultiply(driver.inverse),color:m.color,near2:start*start,far2:far*far});
+     movingBatches.get(key).rows.push({driver,local:transform.clone().premultiply(driver.inverse),color:o.userData.tints?.[i]||m.color,near2:start*start,far2:far*far});
      continue
     }
    }
@@ -71,7 +71,7 @@ function batchDistrict(){
    }
    const radius=pivot?Math.hypot(x-mid.x,y-mid.y,z-mid.z)+r:r;
    cell.far=Math.max(cell.far,far);cell.radius=Math.max(cell.radius||0,radius);
-   cell.rows.push({matrix:transform.clone(),color:m.color,x,y,z,r:radius,far,near,size:pivot?Math.max(size,.6):size,parked:daytimeParking.has(name)});
+   cell.rows.push({matrix:transform.clone(),color:o.userData.tints?.[i]||m.color,x,y,z,r:radius,far,near,size:pivot?Math.max(size,.6):size,parked:daytimeParking.has(name)});
    group.count++
   }
   parent.remove(o)
@@ -138,7 +138,7 @@ function selectGeometry(shadow){
  frustum.setFromProjectionMatrix(clipMatrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
  const planes=frustum.planes,{x:px,y:py,z:pz}=cam.position;
  const nearScale=lens*Math.max(500,innerHeight)*.5;
- const pixel=(constrained?1.8:1.4)/(lens*Math.max(innerHeight,500)),pixel2=pixel*pixel;
+ const pixel=(constrained?2.3:1.76)/(lens*Math.max(innerHeight,500)),pixel2=pixel*pixel;
  for(const item of allDraws){
   const {o,raw,colors,centers:c,tiles,ids}=item;
   if(!raw){
@@ -172,7 +172,7 @@ function selectGeometry(shadow){
     if(item.variants){
      const size2=c[j+6]*nearScale*nearScale;
      const grass=o.name==='Wild grass';
-     const tier=item.variants[size2>d2*(grass?50:95)**2?0:size2>d2*(grass?17:35)**2?1:2];
+     const tier=item.variants[size2>d2*(grass?72:113)**2?0:size2>d2*(grass?28:44)**2?1:2];
      const out=tier.obj,slot=out.count++;
      if(tier.ids[slot]!==i){
       tier.ids[slot]=i;tier.dirty=true;

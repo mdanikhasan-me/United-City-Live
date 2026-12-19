@@ -81,7 +81,7 @@ async function buildPorsche(){
  }
  if(ptr!==mesh.length)throw Error('Incomplete Porsche geometry');
  const shadow=new THREE.Mesh(roadPlane,contactInk.clone());
- shadow.scale.set(3.85,1,7.3);shadow.position.y=.035;shadow.material.opacity=.85;car.add(shadow);
+ shadow.scale.set(2.81,1,5.34);shadow.position.y=.035;shadow.material.opacity=.71;car.add(shadow);
  await Promise.all(ready);root.add(car);
  return {car,body,wheels,m}
 }

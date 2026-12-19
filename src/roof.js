@@ -118,7 +118,7 @@
  }
  for(let i=0;i<perimeter.length;i++){
   const a=perimeter[i],b=perimeter[(i+1)%perimeter.length];
-  if(a[1]===b[1]&&(a[1]<=-38||a[1]>=39)||a[0]===b[0]&&a[0]<=-44){
+  if(a[1]===b[1]&&(a[1]<=-38||a[1]>=39)||a[0]<=-40&&b[0]<=-40){
    guard(a,b,deck)
   }else{
    run(coping,a,b,deck+.25,.21,.5);
@@ -190,7 +190,14 @@
  for(let i=0;i<32;i++)box(teal,10.23+i*.437,10.12,garden+2.35,.44,4.14,i%2 ? .1 : .14,.072);
  // The principal array spans the entrance. A stepped group follows the west
  // return. One plane per tilted table keeps the roof quiet at street scale.
- const pv=SM({color:0x293f59,metalness:.15,roughness:.44});
+ const cells=tex(64,128,(g,w,h)=>{
+  g.fillStyle='#243d60';g.fillRect(0,0,w,h);
+  g.fillStyle='#a3b0ba';g.fillRect(0,0,w,3);g.fillRect(0,0,3,h);
+  g.fillStyle='#466285';
+  for(let x=8;x<w;x+=8)g.fillRect(x,0,1,h);
+  for(let y=8;y<h;y+=8)g.fillRect(0,y,w,1)
+ });
+ const pv=SM({map:cells,metalness:.15,roughness:.44});
  const pane=new THREE.PlaneGeometry(1,1);
  const pitch=.187;
  function rack(x,z,count,rows=2,skew=0){
@@ -201,7 +208,9 @@
   }
   const glassTilt=new THREE.Euler().setFromRotationMatrix(new THREE.Matrix4().makeRotationY(-skew)
    .multiply(new THREE.Matrix4().makeRotationX(-Math.PI/2-pitch)));
-  box(pv,x,z,mid,w,1,d,glassTilt.x,glassTilt.y,glassTilt.z,pane);
+  const panels=pane.clone(),uv=panels.attributes.uv;
+  for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*count,uv.getY(i)*rows);
+  box(pv,x,z,mid,w,1,d,glassTilt.x,glassTilt.y,glassTilt.z,panels);
   const e=new THREE.Euler().setFromRotationMatrix(new THREE.Matrix4().makeRotationY(-skew).multiply(new THREE.Matrix4().makeRotationX(-pitch)));
   box(duct,x,z,mid-.065,w+.05,d+.06,.092,e.x,e.y,e.z);
   for(const v of [-.34,.34]){

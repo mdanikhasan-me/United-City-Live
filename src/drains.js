@@ -25,7 +25,7 @@ function drains(){
   }
  },true);
  stone.wrapS=stone.wrapT=THREE.RepeatWrapping;stone.anisotropy=4;
- const mat=SM({map:stone,roughness:.91,side:THREE.DoubleSide});mat.name='Concrete drain covers';
+ const mat=SM({color:0xaaa9a4,map:stone,roughness:.91,side:THREE.DoubleSide});mat.name='Concrete drain covers';
  const pos=[],uv=[],index=[];
  for(const t of mapData.raisedWalk){
   const start=pos.length/3;

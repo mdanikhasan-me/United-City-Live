@@ -56,6 +56,14 @@ const roofAt=campusSurface(allDraws.find(({o})=>o.material.name==='UIU continuou
 for(const [x,z] of [[-32,23],[0,21],[32,23],[1,-34],[-44,0],[49,0]]){
  assert(Math.abs(roofAt(x,z)[0]-(campusLevel(NF)+.4))<.002,'Roof seam at '+[x,z]);
 }
+// The canal edge has three projections separated by open setbacks.
+// Check the actual roof and each floor, including both sides of the deep recess.
+for(const [x,z,inside] of [[-49,27,true],[-49,19,false],[-52,9,true],[-48,0,false],
+                          [-44,-11,false],[-39,-11,true],[-46,-23,true],[-45,-32,false]]){
+ assert.equal(roofAt(x,z).length>0,inside,'Canal roof at '+[x,z]);
+ const levels=floorsAt(x,z);
+ for(let f=0;f<NF;f++)assert.equal(levels.some(y=>Math.abs(y-campusLevel(f))<.002),inside,'Canal floor at '+[x,z,f]);
+}
 for(const x of [-15,17]){
  assert.equal(roofAt(x,21).length,0,'Covered sky garden');
  for(let f=1;f<=10;f++){
@@ -80,8 +88,51 @@ for(const [,entries]of listRows)for(const [el,key]of entries){
   ctx.putImageData(im,0,0);fs.writeFileSync('.build/web-'+key+'.png',cv.toBuffer('image/png'));console.log('draw',key,R.info.render)
  }
 }
+const eastWest=mapData.lamp.filter(([x,y,a])=>onMadani(a));
+assert.equal(eastWest.length,72);
+const signFaces=allDraws.filter(({o})=>o.material===badge).reduce((n,item)=>n+item.raw.length/16,0);
+assert(signFaces>0&&signFaces<eastWest.length*.5&&signFaces%2===0);
+assert.equal(plateCount(),fleet.serial[0]+fleet.serial[1]);
+function plateCount(){
+ const ids=new Set(),remember=(r,g)=>ids.add(Math.floor(r*32)+32*Math.floor(g*32));
+ for(const {finish,rows} of movingBatches.values())if(finish===fleet.plates)for(const {color} of rows)remember(color.r,color.g);
+ for(const {o,colors} of allDraws)if(o.material===fleet.plates)for(let j=0;j<colors.length;j+=3)remember(colors[j],colors[j+1]);
+ return ids.size
+}
+assert(plateCount()>440);
+const cars=drivers.filter(v=>v.style!==undefined),finishes=new Set(cars.map(v=>v.paint));
+assert.equal(new Set(cars.map(v=>v.style)).size,7);
+assert.equal(finishes.size,16);
+const hedges=allDraws.filter(({o})=>o.geometry===bush);
+assert(hedges.length&&hedges.every(({o})=>o.instanceColor));
+assert(cars.some(v=>v.paint==='Maroon'&&fleet.bodies[v.style][0]==='CR-V'));
+for(const name of ['Maroon','Black mica','Pacific blue'])assert(finishes.has(name));
+assert(cars.filter(v=>v.paint==='Pearl').length<cars.length*.2);
+for(const {mesh,tint,rows,g,finish} of movingBatches.values())if(finish===fleet.finish){
+ assert(tint&&mesh.instanceColor&&g.attributes.finishType);
+ for(const {driver,color} of rows)if(driver.paint&&g.attributes.finishType.array.includes(1)){
+  assert(color.equals(carPaint.find(m=>m.name===driver.paint).color));
+ }
+}
+assert(allDraws.some(({o})=>o.name==='UIU Road'&&o.material===pavers));
+const bank=allDraws.find(({o})=>o.name==='Campus shore').o.geometry;
+assert.equal(bank.index.count,mapData.banks.length*30);
+const bankPos=bank.attributes.position;
+for(let j=0;j<bankPos.count;j+=6){
+ assert(bankPos.getY(j+1)>-.09&&bankPos.getY(j+5)<-1.73);
+ assert(Math.hypot(bankPos.getX(j+4)-bankPos.getX(j+1),bankPos.getZ(j+4)-bankPos.getZ(j+1))>1.65)
+}
+assert(!allDraws.some(({o})=>o.name==='Embankment'||o.name==='Loop edge'));
+console.log('Distinct plates',plateCount(),'signs',signFaces/2,'sloped bank segments',mapData.banks.length);
+assert.equal(avenueHeads.length,eastWest.length*2);
+assert.equal(avenuePole.userData.lods.length,2);
+assert(avenuePole.userData.lods[1].index.count<avenuePole.index.count/2);
+assert(!mapData.walls.some(([x,y,a,d,k])=>k===5&&x> -156&&x< -99&&y>88&&y<150),'Isolated mosque fence');
 $('time').onclick();frame(t+=300);assert(night&&illumination.every(p=>p.intensity>0));
+assert(lampBloom.visible&&groundLights.visible&&stairLight.emissiveIntensity>0);
+assert(skyU.lunarAxis.value.y>0&&skyU.solarAxis.value.y<0);
 $('time').onclick();assert(!night&&illumination.every(p=>!p.intensity));
+assert(!lampBloom.visible&&!groundLights.visible&&skyU.solarAxis.value.y>0);
 resize();assert.equal(skyU.steps.value,24);setOpen(false);$('choose').onclick();assert(!$('drawer').hidden);$('choose').onclick();assert($('drawer').hidden);
 search.value='cafE';filterPlaces();assert(listRows.flatMap(e=>e[1]).filter(([b])=>!b.hidden).some(([,k])=>k==='Café Neptune'));search.value='';filterPlaces();
 assert(impact(new THREE.Vector3(-19,5,20),new THREE.Vector3(-19,5,-205))<1);
@@ -102,6 +153,19 @@ if(!useGL){
  }
  search.value='';filterPlaces();
  assert(allDraws.length<300,'Too many batches');
+ // Include the rider and every material group when checking each distance.
+ const budgets=[[810,36],[810,36],[850,36],[650,48],[540,48],[280,36],[1420,132],[1212,132]];
+ const counts=new Map(drivers.map(driver=>[driver,[0,0]]));
+ for(const {g,rows} of movingBatches.values()){
+  const triangles=(g.index||g.attributes.position).count/3;
+  for(const {driver,near2} of rows)counts.get(driver)[near2?1:0]+=triangles
+ }
+ for(const [driver,totals] of counts){
+  const max=driver.body===6?[540,36]:budgets[driver.type];
+  totals.forEach((n,i)=>assert(n>0&&n<=max[i],'Driver '+driver.id+' LOD '+i+' triangles '+n))
+ }
+ assert(allDraws.some(({o})=>o.name==='Campus shore'&&o.geometry.index.count>0));
+ console.log('Checked both detail levels for',counts.size,'drivers');
  for(const item of allDraws)if(item.raw){
   const o=item.o;
   for(let i=0;i<o.count;i++){
@@ -136,7 +200,4 @@ root.traverse(o=>{
 console.log({useGL,count,instances,locations:Object.keys(views).length,rides:mapData.rickshaws.length,bridges:mapData.decks.length});
 `;
 global.Image=require('@napi-rs/canvas').Image;
-require('@napi-rs/canvas').loadImage(fs.readFileSync('assets/acmap0.tex')).then(picture=>{
- const im=createCanvas(picture.width,picture.height);im.getContext('2d').drawImage(picture,0,0);global.acSurface=im;
- eval(js[1]+'\n'+tests)
-}).catch(e=>{console.error(e);process.exitCode=1})
+eval(js[1]+'\n'+tests)

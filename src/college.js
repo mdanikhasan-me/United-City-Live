@@ -10,12 +10,12 @@ const campusRuns = [
   [8.7,-42,'studio'], [22,-42,'clay'], [22,-38,'terrace'],
   [26.5,-38,'clay'], [26.5,-42,'sign'], [40,-42,'return'],
   // Brick wing above the covered parking
-  [40,-40,'studio',2], [46,-40,'screen',2], [46,-35,'clay',2],
-  [46,-28,'return',2], [48,-28,'garden',2], [48,-22,'return',2],
-  [50,-22,'clay',2], [50,-9,'return',2], [52,-9,'garden',2],
-  [52,-3,'return',2], [54,-3,'clay',2], [54,11,'return',2],
-  [52,11,'garden',2], [52,17,'return',2], [50,17,'clay',2],
-  [50,30,'return',2], [46,30,'clay',2], [46,40,'studio',2],
+  [40,-40,'screen',2], [41,-28,'studio',2], [50.4,-25.7,'clay',2],
+  [49.7,-17.6,'return',2], [53.7,-15.7,'garden',2], [53.7,-10.6,'clay',2],
+  [51.2,-10.6,'clay',2], [51.2,-1.8,'return',2], [50.2,-1.8,'garden',2],
+  [50.2,5.1,'return',2], [53.2,5.1,'clay',2], [52.4,13.9,'studio',2],
+  [46.7,14.7,'garden',2], [46.7,22.8,'return',2], [51.2,23.6,'clay',2],
+  [50.3,31.2,'studio',2], [42.1,32.6,'clay',2], [42.1,40,'studio',2],
   // Playing field, two stair courts and the projecting lift bay
   [40,40,'return'], [40,39.2,'studio'], [34.6,39.2,'return'],
   [34.6,42,'sign'], [19,42,'clay'], [19,29,'gallery'],
@@ -23,14 +23,14 @@ const campusRuns = [
   [10,36.15,'curtain',2], [3.5,36.15,'clay',2], [3.5,43,'studio',2],
   [-6,43,'clay',2], [-6,13,'court'], [-24,13,'gallery'],
   [-24,32,'gallery'], [-21,32,'clay'], [-21,42,'studio'],
-  // Canal side, alternating recessed loggias and classroom windows
-  [-40,42,'return'], [-40,40,'studio'], [-46,40,'studio'],
-  [-46,30,'clay'], [-50,30,'studio'], [-50,17,'clay'],
-  [-46,17,'garden'], [-46,11,'clay'], [-50,11,'studio'],
-  [-50,-3,'clay'], [-46,-3,'garden'], [-46,-9,'clay'],
-  [-50,-9,'studio'], [-50,-22,'clay'], [-44,-22,'garden'],
-  [-44,-28,'clay'], [-46,-28,'studio'], [-46,-40,'studio'],
-  [-40,-40,'return']
+  // Canal wing traced from Sky View at 4.15 s. The centre bay projects
+  // furthest, with a deep, narrow court towards the entrance.
+  [-30.6,40.6,'studio'], [-40,42,'studio'], [-41.6,32.6,'curtain'],
+  [-50.4,31.1,'studio'], [-51.2,23.7,'clay'], [-46.2,23,'terrace'],
+  [-46.7,14.4,'curtain'], [-53,12.9,'studio'], [-53.8,4.9,'clay'],
+  [-46.6,4.4,'gallery'], [-47.3,-1.9,'return'], [-45.8,-1.9,'terrace'],
+  [-45.8,-6.4,'clay'], [-40.3,-6.9,'gallery'], [-41.1,-16.6,'curtain'],
+  [-47.2,-18.2,'studio'], [-48.9,-27.3,'clay'], [-40.3,-27.5,'studio']
 ];
 const campusOutline = campusRuns.map(([x,z]) => [x,z]);
 
@@ -47,7 +47,7 @@ function campusPlate(level) {
     if (level < 3 && x >= -15.3 && x <= 8.7 && z <= -40 && z > -42) {
       z = level === 2 ? -38 : -27;
     }
-    if (level <= 10 && (z === 13 || z === 8)) z = 19.34;
+    if (level <= 10 && Math.abs(x) <= 24 && (z === 13 || z === 8)) z = 19.34;
     const last = points.at(-1);
     if (!last || last.x !== x || last.y !== -z) points.push(new THREE.Vector2(x, -z));
   }
@@ -83,7 +83,7 @@ function campusPlate(level) {
   for (const x of [-34,-26,-18,-9,0,9,18,26,34]) {
     for (const z of [-26,-17,-1,7]) B(C.frame, x, POD + H/2, z, .54, H, .54);
   }
-  for (const z of [-35,-25,-14,-2,10,22,34]) {
+  for (const z of [-24,-14,-2,10,22,30]) {
     B(C.frame, 43.8, campusLevel(2)/2, z, .68, campusLevel(2), .68);
   }
 

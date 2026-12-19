@@ -27,9 +27,19 @@ function receiveHeadlights(shader){
 }
 for(const {o} of allDraws){
  const m=o.material;
- if(m.isMeshStandardMaterial&&(!m.transparent&&(!m.map||m.map===asphalt.map||m.map===gritTex||
+ if(m.isMeshStandardMaterial&&(!m.transparent&&(!m.map||m===pavers||m===practiceRoad||m===dust||m.map===asphalt.map||m.map===gritTex||
   m===green||m===lawn||m.name==='Concrete drain covers')))m.onBeforeCompile=receiveHeadlights
 }
+// Match the bridge decks to the road's metric UVs even on very long spans.
+asphalt.onBeforeCompile=shader=>{
+ receiveHeadlights(shader);
+ shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>',`
+  #include <uv_vertex>
+  #ifdef USE_INSTANCING
+   vec4 pRoad=modelMatrix*instanceMatrix*vec4(position,1.);
+   vUv=(uvTransform*vec3(-pRoad.x/12.,pRoad.z/12.,1.)).xy;
+  #endif`)
+};
 for(const {finish} of movingBatches.values())finish.onBeforeCompile=receiveHeadlights;
 
 // The rest of the fleet shares one beam texture. A narrow bright pair at
@@ -77,3 +87,60 @@ function driverLamps(glow){
   else lens(car.matrix,k*.595,.559,-1.969,stop?1.28:.97,stop?.81:.51,(stop?1.22:.7)*glow,false)
  }
 }
+
+// The paint and glass use a view-dependent sky strip. No environment
+// capture, transparent sorting or second draw for the trim.
+// A single low-resolution panoramic strip for sky and streetscape
+// reflections. Only near vehicles need it, with no per-frame cube capture.
+const horizonStrip=tex(512,128,(g,w,h)=>{
+ const saved=seed;seed=535;
+ const sky=g.createLinearGradient(0,0,0,h);
+ sky.addColorStop(0,'#477aa9');sky.addColorStop(.42,'#c0d3e8');
+ sky.addColorStop(.61,'#d8dee3');sky.addColorStop(.62,'#323e49');sky.addColorStop(1,'#54565a');
+ g.fillStyle=sky;g.fillRect(0,0,w,h);
+ for(let x=-5;x<w;){
+  const width=rr(9,28),height=rr(8,49);
+  g.fillStyle=rand()<.5?'#334354':'#46596e';g.fillRect(x,82-height,width,height);
+  g.fillStyle='#75828c';for(let j=0;j<height-6;j+=6)g.fillRect(x+1,83-height+j,width*.66,2);
+  x+=width+rr(2,15)
+ }
+ for(let i=0;i<92;i++){
+  g.beginPath();g.arc(rand()*w,rr(68,85),rr(3,13),0,2*Math.PI);
+  g.fillStyle=i%2?'#263638':'#30413c';g.fill()
+ }
+ seed=saved
+});
+horizonStrip.anisotropy=1;
+fleet.finish.onBeforeCompile=shader=>{
+ receiveHeadlights(shader);
+ shader.uniforms.fleetNight=skyU.night;shader.uniforms.horizonStrip={value:horizonStrip};
+ shader.vertexShader='attribute float finishType; varying float surfaceKind;\n'+shader.vertexShader.replace('#include <color_vertex>',`
+  vColor=color;
+  surfaceKind=finishType;
+  #ifdef USE_INSTANCING_COLOR
+   if(finishType==1.)vColor*=instanceColor;
+  #endif`);
+ shader.fragmentShader='varying float surfaceKind; uniform float fleetNight; uniform sampler2D horizonStrip;\n'+shader.fragmentShader.replace('#include <tonemapping_fragment>',`
+  if(surfaceKind>.5){
+   vec3 eye=normalize(vViewPosition);
+   vec3 ray=reflect(-eye,normal)*mat3(viewMatrix);
+   float edge=1.-clamp(dot(normal,eye),0.,1.);
+   float spec=surfaceKind>1.5?.235:.061;
+   vec2 lookup=vec2(.5+.159155*atan(ray.x,ray.z),clamp(.398+.74*ray.y,.04,.97));
+   vec3 environment=texture2D(horizonStrip,lookup).rgb;
+   float power=(.85-.765*fleetNight)*(spec+.34*edge*edge*edge);
+   gl_FragColor.rgb=mix(gl_FragColor.rgb,environment,power);
+  }
+  #include <tonemapping_fragment>`)
+};
+
+// The existing instance colour buffer carries a stable per-vehicle atlas offset.
+fleet.plates.onBeforeCompile=shader=>{
+ receiveHeadlights(shader);
+ shader.vertexShader=shader.vertexShader.replace('#include <color_vertex>',`
+  #include <color_vertex>
+  #ifdef USE_INSTANCING_COLOR
+   vUv=instanceColor.rg+uv*vec2(.9,.86)/32.;
+   vColor=vec3(1.);
+  #endif`)
+};

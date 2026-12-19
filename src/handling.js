@@ -40,7 +40,7 @@ function makeCar(roadEdges){
  }
  // Pavement is a grip surface, never a wall. Sample both wheel tracks at both axles.
  const patches=new Map();
- for(const tri of [...mapData.road,...mapData.circuit,...mapData.loop]){
+ for(const tri of [...mapData.road,...mapData.circuit]){
   const [x,y,a,b,u,v]=tri;
   for(let i=Math.floor(Math.min(x,a,u)/16);i<=Math.floor(Math.max(x,a,u)/16);i++)
    for(let j=Math.floor(Math.min(y,b,v)/16);j<=Math.floor(Math.max(y,b,v)/16);j++){
