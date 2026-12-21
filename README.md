@@ -2,17 +2,17 @@
 
 # United City Live
 
-An interactive 3D world of United City and the UIU campus in Dhaka that runs right in your browser.
+A 1:1 anime style 3D world of United City and the UIU campus in Dhaka, playable right in your browser.
 
 <p>
   <img src="https://img.shields.io/badge/Playable-In_Browser-2563EB?style=flat-square&labelColor=1E293B" alt="Playable in browser" />
-  <img src="https://img.shields.io/badge/Vehicles-Porsche_911_%26_KTM_1290-EA7600?style=flat-square&labelColor=1E293B" alt="Porsche 911 Turbo and KTM 1290 Super Duke R" />
-  <img src="https://img.shields.io/badge/Places-95_Viewpoints-16A34A?style=flat-square&labelColor=1E293B" alt="95 Viewpoints" />
-  <img src="https://img.shields.io/badge/Lighting-Day_%26_Night-6366F1?style=flat-square&labelColor=1E293B" alt="Day and Night lighting" />
+  <img src="https://img.shields.io/badge/World-1:1_United_City-16A34A?style=flat-square&labelColor=1E293B" alt="1:1 scale United City Dhaka" />
+  <img src="https://img.shields.io/badge/Style-Anime_Low_Poly-EA7600?style=flat-square&labelColor=1E293B" alt="Anime low poly art style" />
+  <img src="https://img.shields.io/badge/Traffic-78_Local_Vehicles-6366F1?style=flat-square&labelColor=1E293B" alt="78 Bangladeshi traffic models" />
 </p>
 
 <p>
-  <img src="previews/hero-united-city.jpg" alt="Daytime view of Masjid Al Mustafa, United International University, and Madani Avenue in United City Live" width="100%" />
+  <img src="previews/hero-united-city.jpg" alt="Daytime anime style view of Masjid Al Mustafa, United International University, and Madani Avenue in United City Live" width="100%" />
 </p>
 
 <p>
@@ -26,36 +26,18 @@ An interactive 3D world of United City and the UIU campus in Dhaka that runs rig
 
 </div>
 
-United City Live turns the UIU campus and the streets around it into a 3D world you can walk, fly, and drive through straight in your browser. Look around campus from street level, jump up to the rooftops, watch Dhaka traffic roll down Madani Avenue, or take a Porsche 911 Turbo and a KTM 1290 Super Duke R out on the road.
+United City Live recreates the UIU campus and the surrounding Dhaka neighborhood as a real 1:1 scale 3D world you can walk, fly, and drive through in your browser. Every building, road, bridge, canal bank, and streetlamp sits where it actually belongs in real life, styled with anime colors, big clouds, and bright skies.
 
-Everything works on both desktop and mobile. Switch between bright afternoon skies and lit night streets anytime, turn on Lively mode to fill the roads with local traffic and campus life, or press `H` to hide the controls for clean shots.
+Every asset here was built specifically for this project. The land rises and dips with the real terrain, the roads follow the actual slopes and turns, and every model stays low poly so the whole area runs smoothly on both desktop and mobile.
 
-## Drive through Dhaka
+## Real Dhaka in anime style
 
-Click **Drive** to choose between the **1975 Porsche 911 Turbo** and the **KTM 1290 Super Duke R**. Start from **Bitumin Gate** on Madani Avenue or **L Block Gate** on 300 Feet Road, then weave through moving Dhaka traffic with engine sound and working headlights.
+There are 95 real locations across the map. Walk through the UIU corridors, stair courts, and rooftops, visit Masjid Al Mustafa and United Medical College Hospital, check out Courtside and the karting track, or follow the canal trail where students sit around playing guitars.
 
-The **Porsche 911 Turbo** comes with a wide rear body, glowing taillights, and custom turbo and gear shift audio. Turn night mode on mid drive to light up Madani Avenue with headlight beams and streetlamps.
-
-<p align="center">
-  <img src="previews/porsche-day.png" alt="Front angle of the Porsche 911 Turbo driving past Masjid Al Mustafa on Madani Avenue" width="49%" />
-  <img src="previews/porsche-night.png" alt="Porsche 911 Turbo driving down Madani Avenue at night with headlights and taillights lit" width="49%" />
-</p>
-
-The **KTM 1290 Super Duke R** comes with a full rider character, a Dhaka Metro plate, and a cockpit camera (`V`) that puts you right behind the handlebars with a working handlebar dash.
+Even the small street details match the real neighborhood, from the curved Madani Avenue lamp posts and brick paved UIU Road to the roadside trees, hedges, and water. Turn on **Lively** mode (`L`) to fill the streets with traffic custom made after real Bangladeshi roads: 78 low poly models covering CNGs, cycle rickshaws, city buses, UIU campus shuttles, local trucks, pickups, vans, cars, and motorbikes. Press `N` for night mode to see the red UIU sign, building windows, minaret rings, and streetlamps light up after dark.
 
 <p align="center">
-  <img src="previews/ktm-rider.png" alt="Front angle of the rider on the KTM 1290 Super Duke R with UIU and Masjid Al Mustafa behind" width="49%" />
-  <img src="previews/ktm-cockpit.png" alt="First person cockpit view on the KTM 1290 Super Duke R cruising past a CNG toward Masjid Al Mustafa" width="49%" />
-</p>
-
-## Explore the campus and streets
-
-There are 95 mapped spots across the area. Walk through the UIU corridors and stair courts, visit Masjid Al Mustafa and United Medical College Hospital, check out Courtside and the karting track, or follow the canal trail where students sit around playing guitars.
-
-Turn on **Lively** mode (`L`) to fill the roads with CNGs, cycle rickshaws, city buses, campus shuttles, pickups, and motorbikes. Press `N` for night mode to see the red UIU sign, building windows, minaret rings, and streetlamps light up after dark.
-
-<p align="center">
-  <img src="previews/madani-avenue.png" alt="Madani Avenue street view with CNG, rickshaw, motorbike, and curved streetlamps" width="49%" />
+  <img src="previews/madani-avenue.png" alt="Madani Avenue street view with Bangladeshi CNG, cycle rickshaw, motorbike, and curved streetlamps" width="49%" />
   <img src="previews/campus-night.png" alt="UIU campus and Masjid Al Mustafa lit up at night" width="49%" />
 </p>
 
@@ -64,15 +46,31 @@ Turn on **Lively** mode (`L`) to fill the roads with CNGs, cycle rickshaws, city
   <img src="previews/uiu-road.png" alt="Brick paved UIU Road lined with palms and hedges leading toward campus" width="49%" />
 </p>
 
+## On the road
+
+When you want to experience the roads, terrain slopes, and Bangladeshi traffic up close, switch into **Drive** mode. Pick between the **1975 Porsche 911 Turbo** and the **KTM 1290 Super Duke R**, start from **Bitumin Gate** on Madani Avenue or **L Block Gate** on 300 Feet Road, and drive with custom vehicle physics, collisions, and engine sound.
+
+<p align="center">
+  <img src="previews/porsche-day.png" alt="Front angle of the Porsche 911 Turbo driving past Masjid Al Mustafa alongside local Dhaka traffic" width="49%" />
+  <img src="previews/porsche-night.png" alt="Porsche 911 Turbo driving down Madani Avenue at night behind local traffic" width="49%" />
+</p>
+
+On the **KTM 1290 Super Duke R**, you ride as a full character with a Dhaka Metro plate and can press `V` anytime to jump behind the handlebars with a working handlebar dash.
+
+<p align="center">
+  <img src="previews/ktm-rider.png" alt="Front angle of the rider on the KTM 1290 Super Duke R with UIU and Masjid Al Mustafa behind" width="49%" />
+  <img src="previews/ktm-cockpit.png" alt="First person cockpit view on the KTM 1290 Super Duke R passing a CNG toward Masjid Al Mustafa" width="49%" />
+</p>
+
 ## Controls
 
-On desktop, use `WASD` to walk, `F` to fly, `E` and `Q` to move up or down, `/` to search all 95 places, `L` for Lively traffic, `N` for day and night, and `H` to hide the interface.
+On desktop, use `WASD` to walk, `F` to fly, `E` and `Q` to move up or down, `/` to search all 95 places, `L` for Lively traffic, `N` for day and night, and `H` to hide the controls for clean shots.
 
 While driving, use `WASD` or the arrow keys to steer and accelerate, drag the mouse to orbit around your vehicle, press `Space` for the handbrake, `B` for the horn, `C` to look behind you, `V` on the KTM for cockpit view, `R` to reset, and `Esc` to pause or exit. Touch controls show up automatically on phones and tablets.
 
 ## Technical notes
 
-Built with Three.js and plain JavaScript into a static web build with custom volumetric clouds, day and night lighting, and Dhaka traffic simulation.
+Built with Three.js and plain JavaScript into a static web build with low poly geometry, custom vehicle physics and building collisions, volumetric clouds, and Bangladeshi traffic simulation tuned for browser performance.
 
 Run locally with Node and Python using `npm install`, `npm run build`, and `npm run preview`, then open `http://127.0.0.1:8631/`. Credits for 3D models, sound samples, and OpenStreetMap data are in [CREDITS.md](CREDITS.md), and the standalone Blender building files are free in [UIU 3D Packs](https://github.com/mdanikhasan-me/UIU-3D-Packs).
 
