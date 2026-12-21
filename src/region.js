@@ -21,8 +21,7 @@ const gardenWall=(b,x0,y0,x1,y1,h=1.72)=>{
  gardenWall(lot,-50.52,-78.15,-51.74,-124.63);
  gardenWall(lot,-51.74,-124.63,-49.96,-124.63);
  for(const [i,[x,y,a]] of mapData.privateCars.entries()){
-  const b=site('Private cars',x,y,a);
-  fleet.passenger([5,3,1,2,0,4,6][i])(b,carPaint[[6,7,3,14,1,5,0][i]])
+  car(x,y,a)
  }
  for(const x of [-17,-12,-7])gardenTree(lot,x,-119.76,4.14+.71*Math.cos(x),x*13)
 }
@@ -32,7 +31,7 @@ for(const [x,y,X,Y] of mapData.fieldRing){
 for(const [x,y,a,d,k] of mapData.walls){
  const z=k===0?.48:k===1?1.62:k===2?.3:k===3?1.73:k===4?1.26:.73;
  const b=site('District walls',x,y,a);
- if(k===0&&y>144&&x< -47)continue;
+ if(k===0&&y>144&&x< -47||canteenOpening(x,y,k))continue;
  b(k===3||k===0?tile:cement2,0,0,z*.5,d,.246,z);
  b(clad,0,0,z+.065,d,.295,.14);
  b(parapet,d*.5,0,z*.54,.297,.296,z*1.11);

@@ -141,6 +141,9 @@ canvas.addEventListener('wheel',e=>{
  logZoom=THREE.MathUtils.clamp(logZoom+increment,-.68,.68)
 },{passive:false});
 function walking(){return keys.size||lookDelta.lengthSq()||moveStick.lengthSq()||lookStick.lengthSq()}
+function walkSpeed(){
+ return !fly&&approachHeight(cam.position)>3?3.05:THREE.MathUtils.clamp(5.4+Math.max(0,cam.position.y-5)*.46,5.4,88)
+}
 function walkCamera(dt){
  if(!walking()&&!orbitDelta.lengthSq()&&!panDelta.lengthSq()&&!logZoom&&!lift)return;
  const blend=motionOff.matches?1:1-Math.exp(-dt/.016);
@@ -178,7 +181,7 @@ function walkCamera(dt){
   pitch=limit(pitch+tilt*dt*1.5-lookDelta.y*sensitivity,-1.5703,1.5703);
   lookDelta.set(0,0);
   const strafe=Number(keys.has('KeyD'))-Number(keys.has('KeyA'))+moveStick.x,ahead=Number(keys.has('KeyW'))-Number(keys.has('KeyS'))-moveStick.y;
-  const speed=limit(5.4+Math.max(0,cam.position.y-5)*.46,5.4,88)*(keys.has('ShiftLeft')||keys.has('ShiftRight')?2.5:1);
+  const speed=walkSpeed()*(keys.has('ShiftLeft')||keys.has('ShiftRight')?2.5:1);
   const up=Number(keys.has('KeyE')||keys.has('Space'))-Number(keys.has('KeyQ')||keys.has('KeyC'));
   if(up)lift=0;
   const run=fly?ahead*Math.cos(pitch):ahead;

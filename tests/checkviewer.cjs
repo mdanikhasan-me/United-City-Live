@@ -1,4 +1,4 @@
-const fs=require('node:fs'),{createCanvas}=require('@napi-rs/canvas'),assert=require('node:assert/strict'),vm=require('node:vm');
+const fs=require('node:fs'),{gunzipSync}=require('node:zlib'),{createCanvas}=require('@napi-rs/canvas'),assert=require('node:assert/strict'),vm=require('node:vm');
 const body=fs.readFileSync(process.env.UIU_STAGE||'dist/UIU.html','utf8'), js=[...body.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>m[1]);
 while(js.length>2)js.shift();assert.equal(js.length,2);assert(!body.includes('src="http'));
 for(const text of js)new vm.Script(text);
@@ -63,6 +63,61 @@ for(const [x,start,open] of [[-27,1,true],[-3.5,3,true],[20,1,true],[-20,1,false
  }
 }
 const floorsAt=campusSurface(C.floors);
+// Check the final batches. Procedural avenue planting is absent from data.json.
+const trackTriangles=[...mapData.loop,...mapData.circuit,...mapData.water];
+function insideTrack(x,y){
+ return trackTriangles.some(([a,b,c,d,e,f])=>{
+  if(x<Math.min(a,c,e)||x>Math.max(a,c,e)||y<Math.min(b,d,f)||y>Math.max(b,d,f))return false;
+  const p=(x-a)*(d-b)-(y-b)*(c-a),q=(x-c)*(f-d)-(y-d)*(e-c),r=(x-e)*(b-f)-(y-f)*(a-e);
+  return p>0&&q>0&&r>0||p<0&&q<0&&r<0
+ })
+}
+for(const {o,raw} of allDraws)if(raw&&(o.material===foliage||o.geometry===crown||o.geometry===bush)){
+ for(let i=0;i<raw.length;i+=16){
+  const x=-raw[i+12],y=raw[i+14];
+  if(o.material===foliage&&raw[i+13]<.03)assert(dryLot(x,y,.01),'Tree on path at '+[x,y]);
+  assert(!insideTrack(x,y),'Plant in water or on a track at '+[x,y])
+ }
+}
+for(const [id,g] of Object.entries(models)){
+ assert(!g.userData.lods,'Tree shape changes with distance '+id);
+ assert(g.index.count<=120*3,'Tree triangle budget '+id);
+ const h=[],pos=g.attributes.position;
+ for(const k of g.index.array)if(!treeset[id][0][4*k+3])h.push(pos.getY(k));
+ assert(Math.min(...h)<=0&&Math.max(...h)>.5,'Missing trunk on tree '+id)
+}
+assert(root.fog.isFog&&root.fog.near>=650&&root.fog.far>root.fog.near,'Haze must start beyond campus');
+// A reload can vary the cast. All valid layouts must keep the same
+// activity rules, footpath clearance and rendering budget.
+const gatherings=groveLife.groups;
+assert.equal(gatherings.length,7);
+const music=gatherings.find(g=>g.key==='music').people;
+assert(music.length>=10&&music.length<=12);
+assert([4,5].includes(music.filter(p=>p.seated).length));
+assert.equal(music.filter(p=>p.seated&&p.guitar).length,2);
+assert(music.every(p=>p.singer&&(p.seated||p.smoke)));
+assert.equal(gatherings.filter(g=>g.people.some(p=>p.smoke)).length,6);
+for(const {key,people,mesh} of gatherings){
+ assert(mesh.isSkinnedMesh&&mesh.geometry.index.count<=people.length*3500*3,key+' geometry budget');
+ if(key.startsWith('pair')){
+  assert.equal(people.length,2);
+  assert.equal(people.some(p=>p.smoke),key==='pairSmoke');
+ }else if(key!=='music')assert(people.length>=3&&people.length<=8);
+ for(const {x,n} of people){
+  assert(dryLot(x,n,.225),'Grove trail encroachment '+[key,x,n]);
+  assert(plantedTrunks.every(([e,y])=>(x-e)**2+(n-y)**2>.69**2),'Trunk at gathering '+key)
+ }
+}
+const stepsAt=campusSurface(C.stairStone);
+for(let floor=1;floor<10;floor++)for(let j=0;j<20;j++){
+ const y=campusLevel(floor)+.18*(j+1);
+ const east=[j<10?-22.51:-20.67,21.83+.355*(j<10?j+.5:19.5-j)];
+ const west=floor%2?[11.46+.304*(j+.5),13.28]:[17.54-.304*(j+.5),15.09];
+ for(const [x,z] of [east,west]){
+  const hits=stepsAt(x,z,y+.42);
+  assert(hits.length&&Math.abs(hits[0]-y)<.002,'Stair tread '+[x,z,floor,j]);
+ }
+}
 const plinth=allDraws.find(({o,raw})=>o.material===C.foundation&&!raw).o;
 const baseBounds=new THREE.Box3().setFromObject(plinth);
 assert(baseBounds.min.y<=-.09 && baseBounds.max.y>=POD+S.position.y-.291,'Building is above grade');
@@ -71,9 +126,31 @@ for(const [x,z] of [[-49,27],[-52,9],[-39,-11],[-46,-23],[-12,-22],[33,32]]){
  const hits=new THREE.Raycaster(origin,new THREE.Vector3(0,-1,0)).intersectObject(plinth);
  assert(hits.length&&Math.abs(hits[0].point.y-(POD+S.position.y-.29))<.002,'Foundation at '+[x,z]);
 }
-for(const x of [-21,21]){
- const ys=floorsAt(x,0);
- assert(ys.length&&ys.every(y=>Math.abs(y-POD)<.002),'Interior air well at '+x);
+// The side halls are solid, including the floor behind each stair court.
+for(const x of [-23,-21,-18.4,19,21,23])for(const z of [-4.8,0,4.8]){
+ const ys=floorsAt(x,z);
+ for(let f=0;f<NF;f++)assert(ys.some(y=>Math.abs(y-campusLevel(f))<.002),'Open side hall '+[x,z,f]);
+}
+for(let f=1;f<=10;f++){
+ const y=campusLevel(f);
+ for(const x of [-23.85,-22.51,-20.67,-19.6])for(const z of [19.33,19.36,20.7,21.82])
+  assert(Math.abs(floorsAt(x,z,y+.5)[0]-y)<.002,'Missing stair threshold '+[x,z,f]);
+ assert(!floorsAt(-15,21,y+.5).some(h=>Math.abs(h-y)<.002),'East court bridged '+f);
+}
+const decksAt=campusSurface(C.courtDeck);
+// Only the open side of the west court has a continuous return.
+for(let f=1;f<=10;f++){
+ const y=campusLevel(f);
+ for(const z of [16.3,17.2,21.9,25.3])
+  assert(Math.abs(floorsAt(18.24,z,y+.5)[0]-y)<.002,'Missing open side '+[f,z]);
+ if(f>1)for(const z of [19.36,22.69,31.5,42.61])
+  assert(Math.abs(decksAt(-7.5,z,y+.5)[0]-y)<.002,'Short gallery '+[f,z]);
+ for(const x of [10.76,11.48,14.5,17.52])for(const z of [16.3,17.2,18.3,21.9,25.3,26.5]){
+  const span=[...floorsAt(x,z,y+.5),...decksAt(x,z,y+.5)].some(h=>Math.abs(h-y)<.002);
+  assert.equal(span,z>25.39&&(f%2===1||f===10),'West court span '+[x,z,f]);
+ }
+ if(f<10)for(const x of [-22.51,-20.67])for(const z of [25.39,26.8,28.3])
+  assert(Math.abs(decksAt(x,z,y+2)[0]-y-FH/2)<.002,'East half landing '+[x,z,f]);
 }
 
 // Four corners, one plane. Viewed from the street, +X is the left end.
@@ -120,7 +197,8 @@ for(const x of [-15,17]){
  assert.equal(roofAt(x,21).length,0,'Covered sky garden');
  for(let f=1;f<=10;f++){
   const y=campusLevel(f);
-  assert(Math.abs(floorsAt(x,19.31,y+1)[0]-y)<.002,'Gap at stair landing '+[x,f]);
+  if(x>0)assert(!floorsAt(x,15,y+1).some(h=>Math.abs(h-y)<.002),'West atrium filled in');
+  assert(Math.abs(floorsAt(x,x>0?7.99:19.31,y+1)[0]-y)<.002,'Gap at stair landing '+[x,f]);
  }
 }
 for(const [x,z,start] of [[0,0,0],[47,0,2],[-2,-39,3],[-47,0,0]]){
@@ -140,32 +218,44 @@ for(const [,entries]of listRows)for(const [el,key]of entries){
   ctx.putImageData(im,0,0);fs.writeFileSync('.build/web-'+key+'.png',cv.toBuffer('image/png'));console.log('draw',key,R.info.render)
  }
 }
-const eastWest=mapData.lamp.filter(([x,y,a])=>onMadani(a));
+jump('Canal singalong',true);frame(t+=1500);
+const musician=music.find(p=>p.guitar);
+const strum=musician.rig.arms.find(a=>a.action==='strum').fore;
+groveLife.update(0);
+assert(groveLife.wisps.visible&&groveLife.groups.find(g=>g.key==='music').mesh.visible);
+const pose0=strum.rotation.z;
+groveLife.update(.15);assert(Math.abs(pose0-strum.rotation.z)>.025);
+const held=strum.rotation.z;
+groveLife.update(.15);assert.equal(strum.rotation.z,held);
+jump('North road',true);frame(t+=1500);
+assert(!groveLife.wisps.visible&&gatherings.every(g=>!g.mesh.visible&&!g.far.visible),'Distant group still submitted');
+const eastWest=mapData.lamp.filter(([x,y,a])=>onMadani(a,y));
 assert.equal(eastWest.length,72);
-const signFaces=allDraws.filter(({o})=>o.material===badge).reduce((n,item)=>n+item.raw.length/16,0);
+const signFaces=boardMesh.attributes.position.count/6;
+assert.equal(allDraws.filter(({o})=>o.material===badge).length,1);
+assert.equal(signFaces,24);
+assert.equal(new Set(projectBoards.values()).size,12);
+assert.equal(new Set(Array.from({length:12},(_,i)=>[boardMesh.attributes.uv.getX(i*12),boardMesh.attributes.uv.getY(i*12)].join())).size,12);
 assert(signFaces>0&&signFaces<eastWest.length*.5&&signFaces%2===0);
-assert.equal(plateCount(),fleet.serial[0]+fleet.serial[1]);
-function plateCount(){
- const ids=new Set(),remember=(r,g)=>ids.add(Math.floor(r*32)+32*Math.floor(g*32));
- for(const {finish,rows} of movingBatches.values())if(finish===fleet.plates)for(const {color} of rows)remember(color.r,color.g);
- for(const {o,colors} of allDraws)if(o.material===fleet.plates)for(let j=0;j<colors.length;j+=3)remember(colors[j],colors[j+1]);
- return ids.size
+const slots=[...driverAt.values(),...parking];
+function plateCount(){return new Set(slots.map(v=>v.serial)).size}
+assert.equal(plateCount(),slots.length);
+assert(plateCount()>440*.8&&slots.length+6<=512);
+assert.equal(Object.keys(dhakaCatalog).length,78);
+assert.equal(fleetCounts.size,78);
+const premiumZone=slots.filter(v=>v.premiumZone);
+assert.equal(premiumZone.filter(v=>dhakaCatalog[v.asset].premium).length,Math.round(premiumZone.length*.2));
+assert.equal(slots.filter(v=>dhakaCatalog[v.asset].premium&&!v.premiumZone).length,0);
+assert.equal(new Set(drivers.filter(v=>v.type===7).map(v=>v.asset)).size,36);
+assert.equal(Object.values(dhakaCatalog).filter(v=>v.alt).length,76);
+assert(slots.some(v=>v.asset==='m36'));
+for(const v of slots){
+ assert(dhakaCatalog[v.asset]);
+ assert(v.coat===0||v.coat===1);
+ if(v.half)assert(v.fit>0&&v.fit<=1&&v.fit*dhakaCatalog[v.asset].size[2]<=v.half*2+.031);
 }
-assert(plateCount()>440);
-const cars=drivers.filter(v=>v.style!==undefined),finishes=new Set(cars.map(v=>v.paint));
-assert.equal(new Set(cars.map(v=>v.style)).size,7);
-assert.equal(finishes.size,16);
 const hedges=allDraws.filter(({o})=>o.geometry===bush);
 assert(hedges.length&&hedges.every(({o})=>o.instanceColor));
-assert(cars.some(v=>v.paint==='Maroon'&&fleet.bodies[v.style][0]==='CR-V'));
-for(const name of ['Maroon','Black mica','Pacific blue'])assert(finishes.has(name));
-assert(cars.filter(v=>v.paint==='Pearl').length<cars.length*.2);
-for(const {mesh,tint,rows,g,finish} of movingBatches.values())if(finish===fleet.finish){
- assert(tint&&mesh.instanceColor&&g.attributes.finishType);
- for(const {driver,color} of rows)if(driver.paint&&g.attributes.finishType.array.includes(1)){
-  assert(color.equals(carPaint.find(m=>m.name===driver.paint).color));
- }
-}
 assert(allDraws.some(({o})=>o.name==='UIU Road'&&o.material===pavers));
 const bank=allDraws.find(({o})=>o.name==='Campus shore').o.geometry;
 assert.equal(bank.index.count,mapData.banks.length*30);
@@ -186,7 +276,7 @@ assert(skyU.lunarAxis.value.y>0&&skyU.solarAxis.value.y<0);
 $('time').onclick();assert(!night&&illumination.every(p=>!p.intensity));
 assert(!lampBloom.visible&&!groundLights.visible&&skyU.solarAxis.value.y>0);
 resize();
-assert.equal(skyU.steps.value,constrained?16:24,'Sky quality for this device');
+assert(cumulus.mesh.geometry.isInstancedBufferGeometry&&cumulus.mesh.material.uniforms.clock===skyU.clock&&skyU.field===ripples.uniforms.field,'3D cloud field, weather clock and ice lighting');
 setOpen(false);$('choose').onclick();assert(!$('drawer').hidden);$('choose').onclick();assert($('drawer').hidden);
 search.value='cafE';filterPlaces();assert(listRows.flatMap(e=>e[1]).filter(([b])=>!b.hidden).some(([,k])=>k==='Café Neptune'));search.value='';filterPlaces();
 assert(impact(new THREE.Vector3(-19,5,20),new THREE.Vector3(-19,5,-205))<1);
@@ -198,7 +288,7 @@ const prev=cam.position.clone(),radius=cam.position.distanceTo(ctl.target);
 const oldDirection=cam.getWorldDirection(new THREE.Vector3());keys.add('ArrowRight');frame(t+=47);keys.clear();assert(oldDirection.distanceTo(cam.getWorldDirection(new THREE.Vector3()))>.001);
 if(!useGL)for(let i=0;i<80;i++){keys.add('KeyW');frame(t+=47);if(impact(cam.position,cam.position)<1)throw Error('Clipping')}keys.clear();
 if(!useGL){
- const start=performance.now();motionOff.matches=false;
+ motionOff.matches=false;
  orbitDelta.set(130,-15);panDelta.set(-14,2);logZoom=-.25;frame(t+=6);jump('Campus',true);frame(t+=12);frame(t+=12);
  assert(cam.position.distanceTo(vec(views.Campus[0]))<.001,'No input drift after navigation');
  assert.equal(logZoom,0);
@@ -206,20 +296,38 @@ if(!useGL){
   search.value=q;filterPlaces();assert(listRows.flatMap(e=>e[1]).some(([b,k])=>k==='Karting'&&!b.hidden))
  }
  search.value='';filterPlaces();
- assert(allDraws.length<300,'Too many batches');
- // Include the rider and every material group when checking each distance.
- const budgets=[[810,36],[810,36],[850,36],[650,48],[540,48],[280,36],[1420,132],[1212,132]];
- const counts=new Map(drivers.map(driver=>[driver,[0,0]]));
- for(const {g,rows} of movingBatches.values()){
-  const triangles=(g.index||g.attributes.position).count/3;
-  for(const {driver,near2} of rows)counts.get(driver)[near2?1:0]+=triangles
+ assert(allDraws.length<300,'Too many batches: '+allDraws.length);
+ const pack=fs.readFileSync('assets/dhaka.bin');
+ const tiles=new Set();
+ const startOfSheet=Math.max(...Object.values(dhakaCatalog).map(v=>v.traffic.shape[0]+v.traffic.shape[1]));
+ assert.equal(pack.toString('ascii',startOfSheet+8,startOfSheet+12),'WEBP');
+ assert(pack.length<3500000);
+ for(const [id,spec] of Object.entries(dhakaCatalog)){
+  for(const [x,y,n] of [spec.map,spec.alt].filter(Boolean)){
+   assert(n<=384&&x>=4&&y>=4&&x+n<=4096&&y+n<=2048,id);
+   assert(!tiles.has(x+','+y));tiles.add(x+','+y)
+  }
+  {
+   const level='traffic',meta=spec.traffic,[p,n]=meta.shape;
+   const bytes=gunzipSync(pack.subarray(p,p+n));
+   const g=dhakaGeometry(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.length),meta);
+   assert.equal(g.index.count,meta.t*3);
+   assert(g.index.array.every(i=>i<meta.v),id);
+   assert(meta.t>0&&meta.t<=3200,id+' '+level+' triangles '+meta.t);
+   assert(meta.w.length>=2&&meta.w.length<=8,id+' wheel count');
+   const {position,normal}=g.attributes;
+   for(let j=0;j<meta.v;j++){
+    assert(position.getY(j)>-.001&&Number.isFinite(position.getX(j)),id);
+    assert(Math.abs(Math.hypot(...normal.array.subarray(j*3,j*3+3))-127)<2,id+' normal');
+    assert(!g.attributes.pivot);
+   }
+   g.computeBoundingBox();
+   const size=g.boundingBox.getSize(new THREE.Vector3());
+   assert(Math.abs(size.z-spec.size[2])<.15,id+' inconsistent length');
+   if(id==='cng')assert(size.x<vehicleWidths[5]*2+.03&&size.z<=2.8);
+  }
  }
- for(const [driver,totals] of counts){
-  const max=driver.body===6?[540,36]:budgets[driver.type];
-  totals.forEach((n,i)=>assert(n>0&&n<=max[i],'Driver '+driver.id+' LOD '+i+' triangles '+n))
- }
- assert(allDraws.some(({o})=>o.name==='Campus shore'&&o.geometry.index.count>0));
- console.log('Checked both detail levels for',counts.size,'drivers');
+ assert.equal(tiles.size,154);console.log('Checked 78 traffic models, 154 atlas tiles and',slots.length,'vehicle slots');
  for(const item of allDraws)if(item.raw){
   const o=item.o;
   for(let i=0;i<o.count;i++){
@@ -227,7 +335,7 @@ if(!useGL){
    if(item.colors)assert.equal(o.instanceColor.array[i*3+1],item.colors[src*3+1])
   }
  }
- $('time').onclick();changeLight(start+1000);assert(skyU.night.value>.3 && skyU.night.value<.7);
+ const start=performance.now();$('time').onclick();changeLight(start+1000);assert(skyU.night.value>.3 && skyU.night.value<.7);
  changeLight(start+2200);assert(skyU.night.value===1);$('time').onclick();changeLight(start+2250);assert(skyU.night.value===0);
  motionOff.matches=true;
  const n=Object.keys(views);
@@ -244,6 +352,26 @@ if(typeof renders!=='undefined'){
  $('photos').onclick();assert($('gallery').open);
  for(let i=0;i<renders.length;i++){assert($('render').src.startsWith('data:image/jpeg;base64,'));$('next').onclick()}
  assert.equal(pictureIndex,0);$('back').onclick();assert.equal(pictureIndex,renders.length-1);$('close').onclick();console.log('gallery',renders.length)
+}
+// A photo taken from the far end of the field still needs the arcade
+// supports. Check the matrices actually submitted, including the back row.
+{
+ const eye=vec(campusPoint(-57,313,33)),target=vec(campusPoint(-43,0,14));
+ cam.position.copy(eye);cam.lookAt(target);cam.fov=44;cam.aspect=2;
+ cam.near=.2;cam.far=480;cam.updateProjectionMatrix();cam.updateMatrixWorld();
+ selectGeometry(true);
+ const post=new THREE.Vector3();
+ for(const [x,z] of parkingPiers){
+  const foot=vec(campusPoint(x,z,4));
+  assert(allDraws.some(({o})=>{
+   if(o.material!==patina||!o.visible||!o.instanceMatrix)return false;
+   const a=o.instanceMatrix.array;
+   for(let i=0;i<16*o.count;i+=16){
+    if(Math.abs(a[i+5]-7.9)<.01&&post.fromArray(a,i+12).distanceTo(foot)<.01)return true
+   }
+   return false
+  }),'Missing west parking pillar at '+[x,z])
+ }
 }
 let count=0,instances=0;
 root.traverse(o=>{

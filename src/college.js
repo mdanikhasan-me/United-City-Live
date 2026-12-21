@@ -47,8 +47,25 @@ for(const [i,[x,z,kind,base]] of campusRuns.entries()){
   }
 }
 
-// Clamp the overhanging edges at the lower levels. The stair courts have
-// their own landings starting at Z=19.32. Stop the slabs just inside them.
+// Shared edges for the floor plates, the flight ends and walk mode.
+const eastStair={back:19.34, nose:21.83, turn:25.38, edge:28.68, inner:-19.32, galleryEnd:42.75};
+const westStair={left:11.46, right:17.54, back:12.4, landing:16.18, bridge:25.39, edge:27.59};
+const hasFrontBridge=f=>f%2===1||f===10;
+// The first-floor plan shows staggered cores on opposite sides of the lobby.
+// Each face looks into the aisle. Positions are estimates in the column grid.
+const liftBanks=[
+  {face:-6.32, z:-8.05, direction:1},
+  {face:9.48, z:-14.32, direction:-1}
+];
+const liftDepth=4.18, liftLength=9.48;
+const campusColumns=[];
+for(const x of [-34,-26,-18,-9,0,9,18,26,34])for(const z of [-26,-17,-1,7]){
+  if(x===9&&z===-17)continue; // Integrated into the west lift core.
+  if(x===0&&z===-17)continue; // Clear line of sight between the lift banks.
+  campusColumns.push([x,z]);
+}
+const classroomRows=[[-29,-16,9],[29,-16,9],[-29,7,9],[29,7,9],[-9.5,-20,10],[4.6,-20,8.2]];
+
 function campusPlate(level) {
   const points = [];
   for (let [x,z] of campusOutline) {
@@ -61,17 +78,31 @@ function campusPlate(level) {
     if (level < 3 && x >= -15.3 && x <= 8.7 && z < -38 && z > -42) {
       z = level === 2 ? -38 : -27;
     }
-    if (level <= 10 && Math.abs(x) <= 24 && (z === 13 || z === 8)) z = 19.34;
+    if (level <= 10 && z===13 && x<0) {
+      z=eastStair.back;
+      // Carry the same continuous slab out to BOTH stair noses and across
+      // to the side entrance. The opening beside the stair stays clear.
+      if (level && x===-24) {
+        points.push(new THREE.Vector2(eastStair.inner,-z),
+                    new THREE.Vector2(eastStair.inner,-eastStair.nose));
+        z=eastStair.nose;
+      }
+    }
+    if(level && level<=10 && z===8){
+      const {left,right,back,landing,edge}=westStair;
+      if(x===24) {
+        for(const [u,v] of [[19,29],[19,edge],[right,edge],[right,back],[left,back],[left,landing]])
+          points.push(new THREE.Vector2(u,-v));
+        continue;
+      }
+      if(x===10)z=landing;
+    }
+    if (level===0 && z===8 && x>0) z=19.34;
     const last = points.at(-1);
     if (!last || last.x !== x || last.y !== -z) points.push(new THREE.Vector2(x, -z));
   }
   const plan = new THREE.Shape(points);
-  // The first-floor plan shows two internal courts on opposite sides of
-  // the public hall. Stop the voids below the solid roof and keep the
-  // crosswalks at z=7 and the whole ground-level floor continuous.
-  if(level)for(const [x1,x2] of [[-24,-17],[18.5,24]]){
-    plan.holes.push(new THREE.Path([[x1,-5],[x2,-5],[x2,5],[x1,5]].map(([x,z])=>new THREE.Vector2(x,-z))));
-  }
+  // The side corridors behind the stairs are solid on every floor.
   if(level===1){
     // A double-height entrance hall opens up beyond the covered walk.
     plan.holes.push(new THREE.Path([[-15,8.5],[-2,8.5],[-2,18.9],[-15,18.9]].map(([x,z])=>new THREE.Vector2(x,-z))));
@@ -128,26 +159,10 @@ function campusPlate(level) {
   function contact(x,z,w,d){
     B(shade,x,POD+.027,z,w,1,d,0,0,0,pad);
   }
-  for(const x of [-18,-9,0,9,18])for(const z of [-26,-17,-1,7])contact(x,z,3.36,3.36);
-  for(const x of [-13.5,14.5])contact(x,-8,12,11);
+  for(const [x,z] of campusColumns)if(Math.abs(x)<=18)contact(x,z,3.36,3.36);
   for(const x of [-15,-2])for(const z of [8.5,18.9])contact(x,z,3.17,3.17);
   for(const x of [-18,-7,7,18])contact(x,-1.8,5.87,2.2);
   for(const x of [-13.68,-6.51])for(const z of [32.48,27.61,35.44])B(shade,x,.157,z,2.73,1,2.73,0,0,0,pad);
-  // A timber strip, perimeter seats and lights delineate the two courts.
-  for(const x of [-19.84,20.84]){
-    B(C.wood,x,POD+.026,0,4.85,.021,10.2);
-    for(const z of [-4.74,4.74]){
-      B(C.core,x,POD+.205,z,4.1,.39,.63);
-      B(C.wood,x,POD+.433,z,4.23,.075,.74);
-    }
-  }
-  // Recessed lift call panels and brushed door surrounds.
-  for(const x of [-13.5,14.5]){
-    B(C.louver,x,POD+1.2,-5.445,4.29,2.41,.083);
-    B(C.core,x,POD+.055,-5.27,4.45,.1,.31);
-    B(C.steel,x,POD+1.16,-5.29,.16,.32,.064);
-    for(const y of [1.11,1.22])B(C.lamp,x,POD+y,-5.25,.054,.053,.027);
-  }
   for(const x of [-15,-2]){
     for(const z of [8.5,18.9])B(C.frame,x,POD+FH,z,.5,FH*2,.51);
     B(C.steel,x,campusLevel(1)+1.05,13.7,.075,.08,10.4);
@@ -164,29 +179,52 @@ function campusPlate(level) {
       B(C.lamp,x,y,z,.112,.067,2.62);
     }
   }
-  for (const x of [-13.5, 14.5]) {
-    mesh(wbox(5.6, H, 5.1, 4), C.brick, x, POD + H/2, -8);
-    for (let k = 0; k < NF; k++) {
-      const y = campusLevel(k);
-      for (const door of [-1.12, 1.12]) {
-        B(C.steel, x + door, y + 1.15, -5.42, 1.76, 2.3, .14);
-        B(C.louver, x + door, y + 1.1, -5.34, .025, 2.2, .03);
+  // Three recessed pairs of sliding leaves per bank. The concrete piers
+  // and lintels surround the openings without covering the doors.
+  const brushed=SM({roughness:.43,metalness:.25,map:tex(128,256,(g,w,h)=>{
+    const sheen=g.createLinearGradient(0,0,w,0);
+    for(const [t,c] of [[0,'#727e81'],[.09,'#a9b1b4'],[.33,'#b6bfc2'],[.78,'#979fa3'],[1,'#69777e']])sheen.addColorStop(t,c);
+    g.fillStyle=sheen;g.fillRect(0,0,w,h);
+    for(let i=0;i<h;i++){
+      g.fillStyle=i%3?'#eef5fc0a':'#111b2010';g.fillRect(0,i,w,.55)
+    }
+  })});
+  const bay=liftLength/3;
+  for (const {face,z,direction:d} of liftBanks) {
+    const x=face-d*liftDepth/2;
+    contact(x,z,9.4,14);
+    B(C.inside,x-d*.19,POD+H/2,z,liftDepth-.38,H,liftLength);
+    for(const j of [-1,0,1]){
+      const u=z+j*bay;
+      for(const s of [-1,1])B(C.frame,face-d*.19,POD+H/2,u+s*(bay+1.46)/4,.38,H,(bay-1.46)/2);
+      for(let k=0;k<NF;k++){
+        const y=campusLevel(k);
+        B(C.frame,face-d*.19,y+2.94,u,.38,1.32,1.46);
+        B(C.darkGlass,face-d*.353,y+1.14,u,.055,2.28,1.46);
+        for(const s of [-1,1]){
+          B(brushed,face-d*.294,y+1.134,u+s*.36,.075,2.224,.693);
+          B(C.pave,face-d*.122,y+1.14,u+s*.858,.39,2.28,.288);
+        }
+        B(C.pave,face-d*.122,y+2.46,u,.39,.36,2.004);
+        B(C.steel,face-d*.116,y+.019,u,.436,.038,1.46);
+        B(C.darkGlass,face+d*.085,y+2.46,u,.027,.133,.395);
+        B(C.lamp,face+d*.101,y+2.46,u,.01,.028,.116);
+        const panel=u-d*1.12;
+        B(C.steel,face+d*.022,y+1.14,panel,.053,.365,.143);
+        for(const h of [1.064,1.216])B(C.lamp,face+d*.056,y+h,panel,.016,.05,.05);
+        B(C.lamp,face+d*1.19,y+FH-.342,u,1.32,.068,.102);
       }
-      B(C.lamp, x, y + 2.49, -5.34, 4.05, .09, .2);
     }
   }
-  for (const x of [-34,-26,-18,-9,0,9,18,26,34]) {
-    for (const z of [-26,-17,-1,7]) B(C.inside, x, POD + H/2, z, .54, H, .54);
-  }
+  for(const [x,z] of campusColumns)B(C.inside,x,POD+H/2,z,.54,H,.54);
   for(const z of [-37.94,-35]){
     B(C.cast,-45.74,campusLevel(2)/2,z,.55,campusLevel(2),.61);
   }
 
   // Continuous room fronts leave the lift approaches and centre aisle clear.
-  const corridors = [[-29, -16, 9], [29, -16, 9], [-29, 7, 9], [29, 7, 9], [-9.5, -20, 10], [5.5, -20, 10]];
   for (let k = 1; k < NF; k++) {
     const y = campusLevel(k);
-    for (const [x,z,w] of corridors) {
+    for (const [x,z,w] of classroomRows) {
       B(C.inside, x, y + 1.65, z, w, 3.3, 5);
       for(const side of [-1,1]){
         B(C.reveal,x+side*(w/2-.17),y+1.66,z-2.58,.32,3.32,.17);
@@ -195,20 +233,6 @@ function campusPlate(level) {
       }
       B(C.darkGlass, x, y + 1.76, z + 2.52, w - .8, 1.47, .08);
       B(C.steel, x + w/2 - 1.1, y + 1.15, z + 2.58, 1.22, 2.3, .1);
-    }
-  }
-  for(const [a,b] of [[-24,-17],[18.5,24]]){
-    for(let k=1;k<NF;k++){
-      const y=campusLevel(k);
-      for(const z of [-5,5]){
-        B(C.steel,(a+b)/2,y+1.07,z,b-a,.07,.07);
-        B(C.glass,(a+b)/2,y+.54,z,b-a,1.03,.042);
-      }
-      for(const x of [a,b]){
-        B(C.steel,x,y+1.07,0,.07,.07,10);
-        B(C.glass,x,y+.54,0,.042,1.03,10);
-        for(const z of [-5,0,5])B(C.frame,x,y+.53,z,.071,1.07,.071);
-      }
     }
   }
   for (const x of [-18,-7,7,18]) {

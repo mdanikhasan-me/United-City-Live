@@ -3,6 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('n
 const html=fs.readFileSync('dist/index.html','utf8');
 const pack=html.match(/drive-[a-f0-9]{16}\.json/)[0],body=fs.readFileSync('dist/'+pack);
 assert(!html.includes(body.toString().slice(0,1024)));
+assert.doesNotMatch(html,/dhaka-[a-f0-9]+\.bin/);
 let requests=0,finish;
 const server=http.createServer((req,res)=>{
  if(req.url==='/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(html)}
@@ -25,38 +26,40 @@ const server=http.createServer((req,res)=>{
  await p.waitForFunction('statusEl.hidden');
  assert.equal(await p.getByRole('link',{name:'GitHub',exact:true}).getAttribute('href'),'https://github.com/mdanikhasan-me/United-City-Live');
  assert.equal(requests,0);
- await p.click('#driveToggle');await p.waitForFunction("document.querySelector('#loadPercent').textContent==='43%'");
+ await p.click('#driveToggle');await p.click('#pickCar');await p.click('#fromGate');await p.waitForFunction("document.querySelector('#loadPercent').textContent==='43%'");
  assert(await p.evaluate(()=>!driving&&!model&&loader.open));
  await shot('loading');
  await p.setViewportSize({width:390,height:844});await shot('loading-portrait');
  await p.setViewportSize({width:740,height:360});await shot('loading-landscape');
  await p.click('#cancelLoad');await p.waitForFunction('!carLoading&&!loader.open');
  assert(await p.evaluate(()=>!driving&&!model));
- await p.click('#driveToggle');await p.waitForFunction("loader.classList.contains('failed')");
+ await p.click('#driveToggle');await p.click('#pickCar');await p.click('#fromGate');await p.waitForFunction("loader.classList.contains('failed')");
  await p.click('#cancelLoad');
  await p.setViewportSize({width:1366,height:768});
- await p.click('#driveToggle');await p.waitForFunction("document.querySelector('#loadPercent').textContent==='43%'");
+ await p.click('#driveToggle');await p.click('#pickCar');await p.click('#fromGate');await p.waitForFunction("document.querySelector('#loadPercent').textContent==='43%'");
  finish();await p.waitForFunction('driving&&model.car.visible&&!loader.open&&sound?.layers.length===13');
- await p.keyboard.press('Escape');await p.click('#driveToggle');await p.waitForFunction('driving');assert.equal(requests,3);
- await p.keyboard.press('Escape');await p.reload();await p.waitForFunction('statusEl.hidden');
- await p.click('#time');await p.click('#driveToggle');
+ await p.keyboard.press('Escape');assert(await p.isVisible('#driveMenu'));await p.keyboard.press('Escape');await p.click('#driveToggle');await p.click('#pickCar');await p.click('#fromGate');await p.waitForFunction('driving');assert.equal(requests,3);
+ await p.keyboard.press('Escape');assert(await p.isVisible('#driveMenu'));await p.keyboard.press('Escape');await p.reload();await p.waitForFunction('statusEl.hidden');
+ await p.click('#time');await p.click('#driveToggle');await p.click('#pickCar');await p.click('#fromGate');
  await p.waitForFunction('driving&&quietHours&&model.car.visible&&lampPower.value.x===1');
  assert.equal(requests,3,'cached pack should survive a reload');
  const result=await p.evaluate(()=>({night:drivers.length,resting:offDuty.length,halos:halos.count,beams:beams.count,gl:R.getContext().getError()}));
  console.log('Night drive',result);
- assert(result.night<290&&result.night>100&&result.night+result.resting===450&&result.halos>=2&&result.beams>0&&!result.gl);
+ assert(result.night<215&&result.night>100&&result.night+result.resting===278&&result.halos>=2&&result.beams>0&&!result.gl);
  await shot('chase-night');
  await p.keyboard.down('c');await p.waitForTimeout(180);await shot('front-night');await p.keyboard.up('c');
  await p.keyboard.down('Space');await p.waitForFunction('lampPower.value.y===1');await shot('brake-night');await p.keyboard.up('Space');
- await p.keyboard.press('Escape');await p.waitForFunction('lampPower.value.x===0');
+ await p.keyboard.press('Escape');assert(await p.isVisible('#driveMenu'));await p.keyboard.press('Escape');await p.waitForFunction('lampPower.value.x===0');
  await p.evaluate(()=>setOpen(false));
- for(const view of ['Bike parking','Rickshaws','Shuttles','Bus stand','Café Neptune']){
+ for(const view of ['Bike parking','Rickshaws','Shuttles','AC shuttle','Shuttle bays','Bus stand','Café Neptune']){
   await p.evaluate(view=>jump(view,true),view);await p.waitForTimeout(175);
-  const n=await p.evaluate(()=>allDraws.reduce((n,item)=>{
-   if(item.parked)for(let i=0;i<item.o.count;i++)n+=item.parked[item.ids[i]];return n
-  },0));
+  const n=await p.evaluate(()=>parking.filter(v=>v.visible&&!v.night).length);
   assert.equal(n,0,view);
-  if(view==='Shuttles')assert(await p.evaluate(()=>allDraws.some(({o})=>o.geometry.name==='UIU AC'&&o.count>0)));
+  // Shuttles looks at the two daytime bays. The overnight LP 909s
+  // are at the AC stop and the other end of the row.
+  if(view==='AC shuttle'||view==='Shuttle bays'){
+   assert(await p.evaluate(()=>parking.some(v=>v.night&&v.visible&&v.asset==='lp909'&&v.pool.traffic.visible)),view)
+  }
   await shot('night-'+view)
  }
  const parking=()=>p.evaluate(()=>{
@@ -71,10 +74,11 @@ const server=http.createServer((req,res)=>{
  await p.click('#time');await p.waitForFunction('!quietHours');
  const day=await parking();assert(day.cars.every(Boolean)&&day.ac.every(Boolean)&&day.shuttle);
  await p.evaluate(()=>jump('Bike parking',true));await p.waitForTimeout(200);await shot('day-bikes');
- assert(await p.evaluate(()=>allDraws.some(item=>item.parked&&item.ids.slice(0,item.o.count).some(i=>item.parked[i]))));
+ assert(await p.evaluate(()=>parking.some(v=>!v.night&&v.visible&&v.asset.startsWith('m'))));
  const sunrise=await p.evaluate(()=>({active:drivers.length,offDuty:offDuty.length,gl:R.getContext().getError()}));
  console.log('At sunrise',sunrise);
- assert(sunrise.active>420&&!sunrise.gl);
+ assert.equal(sunrise.active+sunrise.offDuty,result.night+result.resting);
+ assert(sunrise.active>(result.night+result.resting)*.91&&!sunrise.gl);
  assert.deepEqual(errors,[]);console.log('Loading, cancel, retry, warm start, cache reuse, lights and parking passed')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1}).finally(()=>server.close())

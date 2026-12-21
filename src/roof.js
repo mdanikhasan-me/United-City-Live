@@ -161,7 +161,7 @@
     const e=new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1,0,0),v.normalize()));
     box(truss,m.x,m.z,m.y,length,width,width,e.x,e.y,e.z)
    }
-   const chord=t=>{const p=pt(t);p.y=low+Math.abs(t-(side<0?.32:.68))*2.83;return p};
+   const chord=t=>{const p=pt(t);p.y=low+(side<0?t:1-t)*2.38;return p};
    beam(pt(0),pt(1),.43);
    for(let i=0;i<=4;i++){
     const t=i/4;
@@ -170,6 +170,11 @@
     beam(chord(t),chord(t+.25),.4);
     beam(i%2?chord(t):pt(t),i%2?pt(t+.25):chord(t+.25),.33)
    }
+  }
+  // Exposed steel floor beams under the suspended garden.
+  for(let i=0;i<12;i++){
+   const t=(i+.5)/12;
+   box(iron,left+t*(right-left),edgeA+(edgeB-edgeA)*t-2.43,low+(side<0?t:1-t)*2.38, .16,4.85,.26)
   }
   // The garden path runs from the sheltered entrance to the circular pad.
   const diameter=4.65;

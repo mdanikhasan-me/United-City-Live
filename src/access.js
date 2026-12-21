@@ -10,6 +10,21 @@
  finish()
 }
 
+// Metres east and north. The grass clearings fit between the bank walk and
+// the winding interior trail. Keep the original meeting spot as the anchor.
+const groveSpots=[
+ ['friends',...mapData.canalGroup,2.08,2.08],
+ ['music',133.74,-296.2,2.05,3.81],
+ ['pair',133.11,-254.88,2.93,1.68],
+ ['pairSmoke',125.38,-246.84,1.45,1.54],
+ ['tea',133.29,-271.87,1.94,1.97],
+ ['photos',133.29,-282.06,1.73,1.72],
+ ['chat',134.69,-304.15,1.93,2.08]
+];
+function groveClearing(x,n){
+ return x>121&&x<138&&n> -310&&n< -243&&groveSpots.some(([,u,v,w,d])=>((x-u)/w)**2+((n-v)/d)**2<1)
+}
+
 // Jhao Bon. Clumps share three meshes, with darker roots and seed heads
 // only on some stands. Heights and positions are packed in decimetres.
 {
@@ -17,6 +32,17 @@
  const brush=site('Wild grass');
  const saved=seed;seed=417;
  const grass=SM({side:THREE.DoubleSide,vertexColors:true,roughness:1});
+ grass.name='Canal reeds';
+ grass.onBeforeCompile=shader=>{
+  receiveHeadlights(shader);
+  shader.uniforms.breeze=skyU.clock;
+  shader.vertexShader='uniform float breeze;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+   vec3 rootPos=instanceMatrix[3].xyz;
+   float gust=sin(dot(rootPos.xz,vec2(.47,.26))+breeze*1.32);
+   float bend=max(position.y,0.);
+   transformed.xz+=vec2(.047,.024)*gust*bend*bend;
+   #include <project_vertex>`)
+ };
  function tuft(kind){
   const pos=[],rgb=[],indices=[],g=new THREE.BufferGeometry();
   const stem=[0x647b30,0x889341,0x536d34][kind];
@@ -62,65 +88,12 @@
  const clumps=[0,1,2].map(tuft);
  for(const [u,v,t,k] of mapData.brush){
   const x=u/10,y=v/10,h=t/10,a=rand()*360;
+  if(groveClearing(x,y)){
+   // Consume the normal random draws so the nearby clumps stay in place.
+   rand();if(k!==3)rand();continue
+  }
   if(k===3)brush(leaves[1+Math.floor(rand()*4)],x,y,.33*h-.1,1.97,1.53,h*.96,a,bush);
   else brush(grass,x,y,-.108,rr(.85,1.36),rr(.85,1.36),h,a,clumps[k])
  }
  seed=saved;finish()
-}
-
-// Seven adults in a loose circle off the footpath.
-{
- const [cx,cy]=mapData.canalGroup;
- const clothes=[teal,chalk,indigo,cityRed,ochre,edge,truckBlue];
- const tones=[0x8c5337,0xaa6f4d,0x75452e,0xb57853].map(c=>paint('Skin',c));
- const jeans=paint('Denim',0x253956),hair=paint('Hair',0x231d1b);
- const haze=SM({color:0xeeeeee,emissive:0xbfc7cd,emissiveIntensity:.45,transparent:true,opacity:.32,depthWrite:false,roughness:1});
- const tee=new THREE.CylinderGeometry(.51,.445,1,10),leg=new THREE.CylinderGeometry(.5,.43,1,8);
- const wisps=new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
-  new THREE.Vector3(),new THREE.Vector3(.02,.13,.03),new THREE.Vector3(-.032,.29,.07),
-  new THREE.Vector3(.031,.4,.16),new THREE.Vector3(.024,.6,.24)
- ]),12,.011,4,false);
- for(const [i,shirt] of clothes.entries()){
-  const theta=[-8,45,86,144,190,239,297][i]*rad,r=[1.19,1.37,1.11,1.18,1.31,1.04,1.25][i];
-  const x=cx+Math.cos(theta)*r,y=cy+Math.sin(theta)*r;
-  const angle=90+theta/rad+(i%3-1)*13;
-  const b=site('Bank group',x,y,angle,-.09),skin=tones[i%4],pants=i%2?edge:jeans;
-  const h=[1.01,.96,1.035,.985,1.04,.95,1][i],smoking=i===0||i===3||i===5;
-  const body=(m,e,n,z,w,d,l,g=cyl6,tilt=0,pitch=0)=>b(m,e,n,z*h,w,d,l*h,0,g,tilt,pitch);
-  body(pants,0,0,.866,.342,.242,.212);
-  body(shirt,0,0,1.184,.426,.263,.54,tee);
-  body(shirt,0,0,1.431,.442,.24,.133,round);
-  body(skin,0,0,1.495,.126,.114,.149);
-  body(skin,0,.009,1.642,.204,.233,.273,round);
-  body(skin,0,.12,1.632,.044,.038,.056,blob);
-  body(hair,0,-.014,1.739,.231,.248,.146,round);
-  body(hair,0,-.056,1.685,.218,.164,.152,round);
-  for(const side of [-1,1]){
-   body(skin,.101*side,.005,1.637,.038,.036,.064,round);
-   body(hair,.041*side,.112,1.664,.019,.014,.012,round)
-  }
-  for(const k of [-1,1]){
-   const step=(i%3-1)*.071*k;
-   body(pants,k*.105,step*.46,.656,.165,.18,.487,leg,-k*4,-step*52);
-   body(pants,k*.122,step,.269,.134,.15,.407,leg);
-   body(i%3===1?chalk:hair,k*.122,step+.053,.055,.149,.267,.114,round);
-   const up=smoking&&k===1;
-   body(shirt,k*.196,.014,1.401,.163,.168,.167,round);
-   body(shirt,k*.217,.036,1.323,.154,.161,.209,cyl6,k*13,-15);
-   body(skin,k*.239,.073,1.173,.112,.112,.178,cyl6,0,-18);
-   body(skin,k*.241,.093,1.102,.107,.102,.107,round);
-   if(up){
-    body(skin,.155,.142,1.322,.091,.098,.484,cyl6,-21,12);
-    body(skin,.066,.178,1.546,.091,.118,.126,round);
-    body(chalk,.044,.178,1.598,.016,.016,.15,cyl6,0,88);
-    body(salmon,.044,.253,1.598,.018,.018,.016);
-    site('Smoke',x,y,angle,-.09)(haze,.044,.26,1.6*h,1,1,1,0,wisps)
-   }else{
-    const gesture=(i+k)%3===0;
-    body(skin,k*.242,gesture?.238:.124,gesture?1.107:.97,.096,.099,.301,cyl6,0,gesture?-86:-16);
-    body(skin,k*.235,gesture?.393:.172,gesture?1.119:.79,.091,.104,.143,round);
-   }
-  }
- }
- finish()
 }

@@ -100,6 +100,27 @@ function roofSignTex() {
       }
       wall(material, pane, inset).castShadow = false;
     }
+    if(kind==='clay'&&((x===-6&&z===43)||(x===10&&z===8))){
+      // Open thresholds on the two sides of the central wing. Avoid a
+      // continuous brick wall or a fascia across the corridor at eye height.
+      const east=x<0;
+      const walls=east?[[13,14.56],[22.68,43]]:[[westStair.landing,westStair.bridge],[westStair.edge,36.15]];
+      for(const [lo,hi] of walls){
+        mesh(wbox(.34,height,hi-lo,4),C.brick,x+(east?.096:-.096),center,(lo+hi)/2);
+        for(const n of [lo+.12,hi-.12])B(C.cast,x,center,n,.46,height,.254)
+      }
+      for(let f=start;f<NF;f++){
+        const y=campusLevel(f);
+        B(C.reveal,x,y-.185,(z+endZ)/2,.38,.37,length);
+        if(!east&&(f>10||!hasFrontBridge(f)))
+          mesh(wbox(.33,3.24,westStair.edge-westStair.bridge,4),C.brick,x,y+1.62,(westStair.edge+westStair.bridge)/2);
+        if(f>10){
+          const [a,b]=east?[14.56,22.68]:[8,westStair.landing];
+          mesh(wbox(.33,3.24,b-a,4),C.brick,x,y+1.62,(a+b)/2)
+        }
+      }
+      return
+    }
     if (kind === 'clay') {
       wall(C.brick,wbox(length+.035,height,.34,4),.096);
       for(let k=start+1;k<NF;k++)part(C.core,mid,campusLevel(k)-.12,-.096,length,.068,.078);
@@ -151,6 +172,25 @@ function roofSignTex() {
           }
         }
         if(!k)continue;
+        // The east corridor continues directly into the stair lobby.
+        // Only the part beyond the full-floor landing overlooks a drop.
+        if(kind==='gallery'&&x===24&&z===29&&k<=10){
+          // The west gallery meets the landing and field-side bridge.
+          continue
+        }
+        if(kind==='gallery'&&x===-24&&z===13&&k<=10){
+          const begin=eastStair.nose-z,span=length-begin,end=begin+span/2;
+          const panels=Math.ceil(span/1.57);
+          part(rail,end,y+1.06,.22,span,.062,.066);
+          part(rail,end,y+.119,.22,span,.054,.06);
+          part(balustrade,end,y+.566,.22,span-.052,.89,.025);
+          for(let j=0;j<=panels;j++)part(rail,begin+j*span/panels,y+.54,.22,.061,1.08,.066);
+          if(span>5){
+            part(C.pot,length-1.23,y+.26,.84,1.86,.52,.71);
+            for(let j=0;j<5;j++)part(j%2?C.plant:C.hedge,length-2.01+j*.369,y+.69+.112*Math.sin(j),.84,.67,.67,.65,blob)
+          }
+          continue
+        }
         const edge=planted?-1.09:.22;
         if(planted){
           part(C.cast,mid,y-.15,-.55,length,.3,1.52);

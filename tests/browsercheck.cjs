@@ -102,21 +102,25 @@ try{
      const pixels=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
      return pixels
     };
-    const cars=allDraws.filter(({o})=>o.visible&&o.geometry.name==='CR-V');
-    const original=read(),saved=cars.map(({o})=>o.instanceColor.array.slice());
-    for(const {o} of cars){
-     for(let i=0;i<o.count;i++)o.setColorAt(i,new THREE.Color(0x145ad9));
-     o.instanceColor.needsUpdate=true
+    const cars=[...movingBatches.values()].filter(b=>b.traffic.visible&&dhakaCatalog[b.id].alt);
+    const original=read();
+    for(const {traffic:o} of cars){
+     const paint=o.geometry.attributes.rideData;
+     for(let i=0;i<o.count;i++)paint.setX(i,1-paint.getX(i));
+     paint.needsUpdate=true
     }
-    const blue=read();
-    cars.forEach(({o},i)=>{o.instanceColor.array.set(saved[i]);o.instanceColor.needsUpdate=true});
-    dirty=true;
+    const alternate=read();
+    drawTraffic();
+    const restored=read();
     let count=0;
-    for(let j=0;j<blue.length;j+=4)if(original[j]>original[j+1]+31&&blue[j+2]>original[j+2]+35)count++;
+    for(let j=0;j<alternate.length;j+=4){
+     for(let k=j;k<j+3;k++)if(original[k]!==restored[k])throw Error('Paint was not restored');
+     if(Math.max(...[0,1,2].map(i=>Math.abs(original[j+i]-alternate[j+i])))>35)count++
+    }
     return count/(w*h)
    });
-   assert(visiblePaint>.012,'Maroon body pixels did not respond to paint change: '+visiblePaint);
-   console.log('Rendered maroon to blue pixel fraction',visiblePaint)
+   assert(visiblePaint>.012,'Vehicle pixels did not respond to the alternate finish: '+visiblePaint);
+   console.log('Rendered alternate paint pixel fraction',visiblePaint)
   }
   const keys=await page.evaluate(()=>Object.keys(views));
   for(const k of keys){

@@ -23,15 +23,6 @@ const gateSolids=[];
   b(precast,x,line,1.32,pillar,.51,2.58);
   b(C.slab,x,line,2.62,pillar+.025,.55,.084);
   gateSolids.push([x,line,pillar,.52,2.66]);
-  if(x===innerR||x===innerL){
-   const entering=x===innerR;
-   const board=tex(160,96,(g,w,h)=>{
-    g.fillStyle='#155449';g.fillRect(0,0,w,h);
-    g.fillStyle='#faf8ed';g.textAlign='center';g.font='bold 46px Arial';
-    g.fillText(entering?'IN':'OUT',80,64);
-   },false);
-   b(SM({map:board}),x,line-.28,1.97,.66,.051,.396);
-  }
   // Folded leaves are parked along the side of each opening.
   const dir=x===innerL||x===innerR?-1:1;
   const end=line+dir*2.88;
@@ -44,7 +35,7 @@ const gateSolids=[];
   b(C.core,x,end-dir*.16,1.19,.19,.06,.29);
 
  }
- // The brick guard booth sits beside the incoming leaf. Keep its roof
+ // The brick guard booth sits beside the east exit. Keep its roof
  // outside the sweep of both the vehicle and the gate.
  const bx=25.13,by=line+.03;
  b(C.brick,bx,by,.62,1,1,1,0,wbox(2.37,1.98,1.2,4));
@@ -90,10 +81,8 @@ const gateSolids=[];
  for(let j=2;j<57;j+=3){
   const [x,y]=mapData.fieldRing[j],plant=site('Field walk',x+1.66,y+.34);
   const h=4.8+campusVariation(j,46)*2.63;
-  gardenTree(plant,0,0,h,j*11);
-  if(j%4===2)for(let i=0;i<6;i++){
-   plant(flower,1.08*Math.cos(i),1.08*Math.sin(i),h*.73,.93,.91,.54,j*41,blob);
-  }
+  // Alternate spreading and upright specimens along this sightline.
+  gardenTree(plant,0,0,h,j*31.7);
  }
  for(const [x,n] of [[50,-49],[49.8,-32],[50,-22],[50,-13],[49.8,19],[49.8,33]]){
   gardenTree(b,x,n,5.8+.87*Math.cos(n),n*9);

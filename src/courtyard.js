@@ -20,10 +20,6 @@
  }
  for(let k=-32;k<=32;k+=2.52)b(chalk,k,-72.69,.115,1.46,.082,.019);
  for(let n of [-20.51,-5.5,9.62,24.74])b(chalk,n,-69.63,.116,.071,4.9,.019);
- for(const x of [-23,-11,13,24]){
-  b(chalk,x,-57.85,.141,2.41,.14,.012);
-  for(const side of [-1,1])b(chalk,x-.81,-57.85+side*.24,.141,1.05,.15,.012,side*31)
- }
  for(let i=0;i<7;i++)b(lantern,-27+i*9,-74.6,3.16,.73,.13,.077);
  // Anchor the ends of the upper walk and the drop-off canopy.
  for(let n of [-43.2,-39.4])for(let j of [-1,1])b(grille,-31.68+3.7*j,n,2.11,.093,.131,4.22);

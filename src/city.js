@@ -1,33 +1,43 @@
 // Local coordinates are metres east, north, up. Three.js uses west, up, north.
 const rad=Math.PI/180,world=new THREE.Group();world.name='United City';root.add(S,world);
 const paint=(name,color,r=.8,metal=0)=>{const m=SM({color,roughness:r,metalness:metal});m.name=name;return m};
-const limestone=paint('Travertine',0xe3d9c8),joint=paint('Joint',0x948572),bronze=paint('Bronze',0x25232a,.43,.29),brass=paint('Brass',0xd8ae5a,.31,.43),gold=paint('Dome',0xedb043,.29,.46),edge=paint('Graphite',0x273038,.48,.18),glass=paint('Curtain glass',0x293d46,.18,.28),lit=paint('Interior',0x829794,.29,.2),ochre=paint('Terracotta',0xb46f45),cement=paint('Cast concrete',0xb6b2a6),chalk=paint('Porcelain',0xf7f1df),light=paint('Luminaire',0xfff6d5),lawn=paint('Turf',0x639336),waterM=paint('Canal',0x213f47,.21,.2),asphalt=paint('Asphalt',0x777672),dust=paint('Roadside',0xb2a38b),green=paint('Grass',0x607a3b),shale=paint('Gravel',0x756b59),wood=paint('Bark',0x574535);
+const limestone=paint('Travertine',0xe3d9c8),joint=paint('Joint',0x948572),bronze=paint('Bronze',0x25232a,.43,.29),brass=paint('Brass',0xb68b3d,.46,.44),gold=paint('Dome',0xe6aa43,.409,.43),edge=paint('Graphite',0x273038,.48,.18),glass=paint('Curtain glass',0x293d46,.18,.28),lit=paint('Interior',0x829794,.29,.2),ochre=paint('Terracotta',0xb46f45),cement=paint('Cast concrete',0xb6b2a6),chalk=paint('Porcelain',0xf7f1df),light=paint('Luminaire',0xfff6d5),lawn=paint('Turf',0x639336),waterM=paint('Canal',0x213f47,.21,.2),asphalt=paint('Asphalt',0x777672),dust=paint('Roadside',0xb2a38b),green=paint('Grass',0x607a3b),shale=paint('Gravel',0x756b59),wood=paint('Bark',0x574535);
 const leaves=[0x365a34,0x4b713c,0x416334,0x628342,0x537439,0x32533b].map((v,i)=>paint('Canopy '+i,v));
-const tall=new THREE.CylinderGeometry(.5,.5,1,48),round=new THREE.SphereGeometry(.5,12,8),crown=new THREE.IcosahedronGeometry(.5,1);
+const tall=new THREE.CylinderGeometry(.5,.5,1,48),round=new THREE.SphereGeometry(.5,12,8),crown=new THREE.IcosahedronGeometry(.5,0);
 for(let i=0;i<crown.attributes.position.count;i++){
  const p=crown.attributes.position,x=p.getX(i),y=p.getY(i),z=p.getZ(i),s=1+.17*Math.sin(x*17+y*24+z*9);
  p.setXYZ(i,x*s,y*s,z*s)
 }
-crown.computeVertexNormals();
+// Keep the rounded lighting on small flower beds and verge clumps.
+for(let i=0;i<crown.attributes.position.count;i++){
+ const n=new THREE.Vector3().fromBufferAttribute(crown.attributes.position,i).normalize();
+ crown.attributes.normal.setXYZ(i,n.x,n.y,n.z)
+}
 const parkedShadows=[];
 const transform=new THREE.Object3D(),matrix=new THREE.Matrix4(),groups=new Map();
 function site(name,x=0,y=0,angle=0,elevation=0){
  const m=new THREE.Matrix4().makeRotationY(angle*rad);m.setPosition(-x,elevation,y);
  if(name==='Covered hall'||name==='District sports hall')m.scale(new THREE.Vector3(1.148,1.22,1.73));
+ const follow=['Roadside trees','Verge','Markings','Civil works','Bridge median','District walls','Road furniture','Plot boundaries','Corner stalls','Northern lots','Northern detail','Vegetation','Streets','Avenue lights','Median nose','Field boundary','Neighbourhood','Security booths','Bank group','District planting','Wild grass','Riparian understorey'].includes(name)||name.startsWith('Bridge ');
+ const flat=name==='Markings'||name==='Civil works'||name==='District walls'||name==='Road furniture'||name==='Bridge median';
  const plant=name==='Vegetation';
- const bus=name==='Air conditioned shuttle'||name==='Shuttle fleet';
- if(bus||name==='Private cars'||name==='Vehicles'){
-  const shadow=m.clone().scale(new THREE.Vector3(bus?3.79:2.88,1,bus?(name==='Shuttle fleet'?14.1:12.7):5.69));
-  shadow.elements[13]+=.113;parkedShadows.push({shadow,x,y,overnight:name==='Air conditioned shuttle'})
- }
- const anchor=plant||['Motor traffic','Traffic distance','Shuttle fleet','Coach distance','Air conditioned shuttle','Rickshaw','Cycle distance','Motorcycles','Parked bikes'].includes(name)?[x,y]:null;
+ const anchor=plant?[x,y]:null;
  function boxAt(material,e,n,z,w,d,h,a=0,shape=unit,tilt=0,pitch=0,instanceColor){
   const key=name+material.uuid+shape.uuid;
   if(!groups.has(key))groups.set(key,{name,material,shape,values:[],pivots:anchor?[]:null});
   if(instanceColor)(groups.get(key).colors??=[]).push(instanceColor);
   if(anchor)groups.get(key).pivots.push(plant?[e,n]:anchor);
   transform.position.set(-e,z,n);transform.scale.set(w,h,d);transform.rotation.set(pitch*rad,a*rad,tilt*rad,'YXZ');transform.updateMatrix();
-  groups.get(key).values.push(matrix.multiplyMatrices(m,transform.matrix).clone())
+  matrix.multiplyMatrices(m,transform.matrix);
+  if(name==='Field boundary'){
+   // Surveyed panels have common endpoints. Shear only the length axis,
+   // including the cutout pickets. Keep the paired posts plumb.
+   const v=matrix.elements,dx=-v[0]*.5,dn=v[2]*.5;
+   const low=roadHeight(-v[12]-dx,v[14]-dn),high=roadHeight(-v[12]+dx,v[14]+dn);
+   v[13]+=(low+high)*.5;
+   if(w>.2)v[1]+=high-low
+  }else if(follow)liftRoadPart(matrix,flat&&shape===unit);
+  groups.get(key).values.push(matrix.clone())
  }
  return boxAt
 }
@@ -36,53 +46,35 @@ function finish(){
   const obj=new THREE.InstancedMesh(shape,material,values.length);
   values.forEach((m,i)=>obj.setMatrixAt(i,m));obj.name=name;if(pivots)obj.userData.pivots=pivots;
   if(colors)obj.userData.tints=colors;
-  obj.receiveShadow=true;obj.castShadow=name!=='Smoke'&&name!=='Wild grass'&&name!=='Markings'&&name!=='Ground'&&name!=='Skyline';obj.frustumCulled=false;world.add(obj)
+  obj.receiveShadow=true;obj.castShadow=!material.userData.openwork&&name!=='Wild grass'&&name!=='Markings'&&name!=='Ground'&&name!=='Skyline';obj.frustumCulled=false;world.add(obj)
  }groups.clear()
 }
 function surface(name,data,mat,y){
  const v=[],uv=[];
- for(const tri of data){
+ const graded=['road','walk','Meadows','field','bank','UIU Road','Work tracks','Worn shoulders'].includes(name);
+ function face(tri){
   const [a,b,c,d,e,f]=tri;
   const order=(c-a)*(f-b)-(d-b)*(e-a)>0?[0,2,4]:[4,2,0];
-  for(const j of order){v.push(-tri[j],y,tri[j+1]);uv.push(tri[j]/12,tri[j+1]/12)}
+  for(const j of order){v.push(-tri[j],graded?y+roadHeight(tri[j],tri[j+1]):y,tri[j+1]);uv.push(tri[j]/12,tri[j+1]/12)}
  }
+ if(graded)gradedFaces(data,face,name!=='road'&&name!=='UIU Road');
+ else data.forEach(face);
  const geom=new THREE.BufferGeometry();geom.setAttribute('position',new THREE.Float32BufferAttribute(v,3));geom.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geom.computeVertexNormals();
- const o=new THREE.Mesh(geom,mat);o.name=name;o.receiveShadow=true;world.add(o)
+ const o=new THREE.Mesh(geom,mat);o.name=name;o.receiveShadow=true;world.add(o);return o
 }
 surface('Meadows',mapData.ground,green,-.09);
 for(const [key,m,y] of [['bank',shale,-.065],['water',waterM,-1.73],['walk',dust,.01],['field',lawn,.062]])surface(key,mapData[key],m,y);
-// Split the existing road triangles at the campus corridor. This keeps
-// intersections flush and lets both surfaces share the collision map.
-const pavers=paint('UIU Road pavers',0xafaba5,.91);
-{
- const avenue=[],campus=[];
- function triangles(dst,p){
-  for(let j=2;j<p.length;j++)dst.push([...p[0],...p[j-1],...p[j]])
- }
- // Interpolate the joint between the surveyed curb tips, following the
- // slope of Madani Avenue so no wedge of paving continues past the curb.
- const join=x=>157.1223+(x+104.8002)*(159.2866-157.1223)/(-90.0763+104.8002);
- const limits=[(x,y)=>join(x)-y,(x,y)=>y+462,(x,y)=>x+.2*y+77,(x,y)=>-53-x-.2*y];
- for(const [a,b,c,d,e,f] of mapData.road){
-  let polygon=[[a,b],[c,d],[e,f]];
-  for(const dist of limits){
-   if(polygon.length<3)break;
-   const inside=[],outside=[];
-   let A=polygon.at(-1),u=dist(...A);
-   for(const B of polygon){
-    const v=dist(...B);
-    if((u>=0)!==(v>=0)){
-     const t=u/(u-v),pt=[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t];
-     inside.push(pt);outside.push(pt)
-    }
-    (v>=0?inside:outside).push(B);A=B;u=v
-   }
-   triangles(avenue,outside);polygon=inside
-  }
-  triangles(campus,polygon)
- }
- surface('road',avenue,asphalt,.085);
- surface('UIU Road',campus,pavers,.085)
+// Shared survey boundaries keep the road, map and tyre contact in sync.
+const pavers=paint('UIU Road pavers',0xa19c93,.94);
+const workRoad=paint('Construction earth',0x946842,1);
+surface('road',mapData.road,asphalt,.085);
+surface('road',bridgeAprons,asphalt,.093);
+surface('UIU Road',mapData.brickRoad,pavers,.085);
+for(const [name,tris,y] of [['Work tracks',mapData.mudRoad,.085],['Worn shoulders',mapData.mudEdge,.035]]){
+ const g=surface(name,tris,workRoad,y).geometry;
+ const uv=g.attributes.uv.clone();
+ for(let i=0;i<uv.count;i++)uv.setXY(i,(uv.getX(i)*12+380)/320,(uv.getY(i)*12+136)/200);
+ g.setAttribute('uv2',uv)
 }
 const frond=frondGeometry();
 const mark=site('Markings'),lanePaint=paint('Lane paint',0xc2c4c1);
@@ -213,20 +205,20 @@ function palm(b,e,n,h){
  b(bronze,-25.65,0,11.5,1,12,13);
  for(let i=0;i<10;i++)b(limestone,27.6+i*.45,0,1.71-i*.17,1.1,28,.22);
  b(cement,37,0,.125,13,27,.2);
- // Revolved profile and individual standing seams
+ // A mipmapped seam profile follows the lathe UVs all the way to the finial.
  var profile=[[0,26.4],[10.8,26.4],[12.6,27.4],[13.05,29],[13.1,31],[12.65,33],[11.7,35.3],[10.2,37.6],[8.1,39.8],[5.7,41.7],[3.1,43.35],[1.1,44.8],[.12,46]];
  var curve=new THREE.SplineCurve(profile.map(p=>new THREE.Vector2(...p))).getPoints(60);
  b(gold,-3,0,3.6,1,1,1,0,new THREE.LatheGeometry(curve.filter((p,i)=>i%2===0),72));
- {
-  const a=0;
-  const line=new THREE.CatmullRomCurve3(curve.slice(6).map(p=>new THREE.Vector3(p.x*Math.cos(a),p.y,p.x*Math.sin(a))));
-  const seam=new THREE.TubeGeometry(line,24,.037,3,false);
-  for(let j=0;j<40;j++)b(brass,-3,0,3.6,1,1,1,j*9,seam)
- }
+ gold.map=tex(128,16,(g,w,h)=>{
+  const seam=g.createLinearGradient(0,0,w,0);
+  for(const [x,tone] of [[0,'#c5c2bd'],[.012,'#d8d7d1'],[.036,'#fffdf9'],[.14,'#f6f5f2'],[.89,'#edece8'],[.977,'#eeeae6'],[1,'#c5c2bd']])seam.addColorStop(x,tone);
+  g.fillStyle=seam;g.fillRect(0,0,w,h)
+ });
+ gold.map.repeat.x=40;
  b(brass,-3,0,50.6,.14,.14,6,0,cyl);b(brass,-3,0,49.6,.85,.85,1,0,round);
- const x=22.2,n=31;
+ const x=22.2,n=31,band=new THREE.CylinderGeometry(.5,.5,1,32,1,true);
  b(limestone,x,n,26.5,4.9,4.9,53,0,tall);
- for(let z=2;z<53;z+=1.25)b(joint,x,n,z,4.97,4.97,.045,0,tall);
+ for(let z=2;z<53;z+=1.25)b(joint,x,n,z,4.97,4.97,.045,0,band);
  for(let z of [26,27,28,41.5,42.4,43.3,52])b(bronze,x,n,z,5.72,5.72,.28,0,tall);
  for(let j=0;j<8;j++)ring(b,bronze,x,n,52.6+j*.65,2.95*Math.sqrt(1-(j/8)**2),.16,32);
  for(let a=0;a<360;a+=45)b(bronze,x+1.55*Math.cos(a*rad),n+1.55*Math.sin(a*rad),54.75,.13,.13,5.8,a,unit,-28);
@@ -351,7 +343,7 @@ function dwelling(e,n,w,d,a,nf,kind,name){
   if(kind)b(ochre,s*w*.27,s*(d*.5+.32),h*.5,1.8,.73,h+.8)
  }
 }
-const tin=paint('Zinc',0x9eafb1,.54,.34),teal=paint('Green sheet',0x278875),roofRed=paint('Red roofing',0xbb3931),umber=paint('Brick wall',0xa25b42),blueRoof=paint('Blue roof',0x356fa2);
+const tin=paint('Zinc',0x9eafb1,.54,.34),teal=paint('Green sheet',0x386e62),roofRed=paint('Red roofing',0xbb3931),umber=paint('Brick wall',0xa15a40),blueRoof=paint('Blue roof',0x356fa2);
 function shed(e,n,w,d,a){
  const b=site('South warehouses',e,n,a),m=[joint,tin,blueRoof,teal][rand()*4|0];b(cement,0,0,3.6,w,d,7.2);
  for(let k of [-1,1]){b(m,k*w/4,0,8,w*.53,d+1,.29,0,unit,k*10);b(edge,k*w/2,0,4,.15,d-2,1.6)}
@@ -360,29 +352,122 @@ function shed(e,n,w,d,a){
 
 for(const p of mapData.blocks) dwelling(...p,p[1]<-242&&p[0]<-155&&p[0]>-295?'Executive Complex':'Neighbourhood');
 const skyline=site('Skyline'),tree=site('Vegetation'),street=site('Streets');
-// One vertex-colour pass for the entire tree, with no per-pixel bark or leaf noise.
+// The trunk and foliage share a single indexed draw per species.
 const foliage=SM({roughness:1,vertexColors:true});
-const hedgeFinish=SM({roughness:1});
+const hedgeFinish=SM({roughness:1}),hedgeBase=paint('Hedge bed',0x3b4935);
 foliage.name='Tree collection';
-const models={},greens=[0x4b753d,0x54773b,0x4c7238,0x456f3d,0x406c3f,0x668142,0x537739,0x587b40];
+// Distance-based culling is radial. Fade the canopy on that same sphere,
+// including at the edges of a wide field of view when driving fast.
+// One mipmapped tile for leaf clusters, flecks of sun and flowering tips.
+// The pattern stays in world space, so it never swims as the camera moves.
+const canopyWash=tex(512,512,(ctx,w,h)=>{
+ let state=21629;
+ const noise=()=>((state=Math.imul(1664525,state)+1013904223>>>0)/4294967296);
+ ctx.fillStyle='#754900';ctx.fillRect(0,0,w,h);
+ function dab(x,y,r,angle,red,green,blue=0){
+  ctx.fillStyle='rgb('+red+','+green+','+blue+')';
+  for(const u of [x,x<r?x+w:x>w-r?x-w:null])if(u!==null)
+   for(const v of [y,y<r?y+h:y>h-r?y-h:null])if(v!==null){
+    ctx.beginPath();ctx.ellipse(u,v,r,.52*r,angle,0,Math.PI*2);ctx.fill()
+   }
+ }
+ for(let j=0;j<305;j++){
+  const x=noise()*w,y=noise()*h,value=54+126*noise(),a=noise()*3.14;
+  for(let k=0;k<15;k++)dab(x+56*(noise()-.5),y+45*(noise()-.5),8+noise()*15,a+noise(),value+noise()*46|0,62);
+ }
+ for(let j=0;j<940;j++){
+  const x=noise()*w,y=noise()*h,a=noise()*6.28,value=38+151*noise();
+  for(let i=0;i<5;i++)dab(x+21*(noise()-.5),y+19*(noise()-.5),2.4+noise()*6,a+noise()*1.7,value+noise()*54|0,65+189*noise()|0);
+ }
+ for(let j=0;j<32;j++){
+  const x=noise()*w,y=noise()*h;
+  for(let i=0;i<7;i++)dab(x+23*(noise()-.5),y+19*(noise()-.5),3+noise()*6,noise()*3,162,87,158+noise()*97|0)
+ }
+});
+canopyWash.anisotropy=1;
+foliage.onBeforeCompile=hedgeFinish.onBeforeCompile=shader=>{
+ receiveHeadlights(shader);
+ shader.uniforms.canopyWash={value:canopyWash};
+ shader.uniforms.duskAmount=skyU.night;
+ shader.uniforms.daylightAxis={value:sunVector};
+ shader.uniforms.leafClock=skyU.clock;
+ const vars='varying vec4 wash; varying vec3 lightBand;\n';
+ shader.vertexShader='uniform vec3 daylightAxis; uniform float leafClock;\n'+vars+shader.vertexShader.replace('#include <begin_vertex>',`
+  #include <begin_vertex>
+  #ifndef USE_INSTANCING_COLOR
+   // Flex only the upper crown, leaving the trunk and forks anchored.
+   float crown=smoothstep(.49,1.,position.y)*step(color.r,color.g);
+   float phase=dot(instanceMatrix[3].xz,vec2(.12,.187))+leafClock*1.53;
+   transformed.xz+=vec2(.009,.004)*crown*(sin(phase)+.28*sin(phase*1.82));
+  #endif
+ `).replace('#include <fog_vertex>',`
+
+  fogDepth=length(mvPosition.xyz);
+  vec3 point=(instanceMatrix*vec4(position,1.)).xyz;
+  vec3 axis=normalize(transformedNormal)*mat3(viewMatrix);
+  float sunFacing=dot(axis,daylightAxis);
+  float variation=fract(dot(instanceMatrix[3].xz,vec2(.0634,.0942)));
+  #ifdef USE_INSTANCING_COLOR
+   wash=vec4(point*.35,.45+.16*variation);
+   lightBand=vec3(sunFacing*.26+axis.y*.125+position.y*.49+.217,0.,.88);
+  #else
+   wash=vec4(point*.219,variation);
+   lightBand=vec3(sunFacing*.32+axis.y*.065+position.y*.42+.06,position.y,step(color.r,color.g));
+  #endif
+ `);
+ shader.fragmentShader=vars+'uniform sampler2D canopyWash; uniform float duskAmount;\n'+shader.fragmentShader.replace('#include <tonemapping_fragment>',`
+  // Weight the three projections by the actual polygon slope. Smooth
+  // vertex normals alone can smear a leaf down the side of a crown.
+  vec3 blend=abs(cross(dFdx(wash.xyz),dFdy(wash.xyz)));
+  blend*=blend;
+  blend/=max(1.e-22,dot(blend,vec3(1.)));
+  vec3 paint=texture2D(canopyWash,wash.zy).rgb*blend.x+
+             texture2D(canopyWash,wash.xz).rgb*blend.y+
+             texture2D(canopyWash,wash.xy).rgb*blend.z;
+  float facing=lightBand.x+.43*(paint.r-.48)+.166*(paint.g-.44);
+  float day=1.-smoothstep(.035,.56,duskAmount);
+  float mid=smoothstep(.306,.467,facing);
+  vec3 leaf=mix(vec3(.056,.154,.163),vec3(.132,.315,.208),smoothstep(-.026,.231,facing));
+  leaf=mix(leaf,vec3(.296,.476,.249),mid);
+  leaf=mix(leaf,vec3(.642,.735,.368),smoothstep(.506,.81,facing));
+  leaf+=vec3(.131,.077,-.034)*(wash.w-.49)+vec3(.085,.093,.064)*(paint.r-.48);
+  leaf+=vec3(.146,.116,.065)*smoothstep(.53,.91,paint.g)*smoothstep(.105,.552,facing);
+  // Edge transmission follows the light direction on the far side of the leaves.
+  float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);
+  float back=max(0.,-dot(directionalLights[0].direction,normalize(vViewPosition)));
+  leaf+=vec3(.204,.164,.073)*rim*back*back*smoothstep(.15,.44,facing);
+  float bloom=step(.856,wash.w)*smoothstep(.26,.71,paint.b)*smoothstep(.52,.8,lightBand.y);
+  leaf=mix(leaf,mix(vec3(.628,.293,.357),vec3(.94,.671,.569),mid),bloom);
+  vec3 lit=gl_FragColor.rgb;
+  float sunlight=smoothstep(.075,.62,reflectedLight.directDiffuse.g/max(.04,vColor.g));
+  leaf*=mix(vec3(.84,.881,.982),vec3(1.083,1.024,.954),sunlight);
+  // Modulate the existing night light with the same brushwork.
+  lit*=1.+lightBand.z*(paint.r-.48)*.29;
+  gl_FragColor.rgb=mix(lit,leaf*.844+lit*.166,day*lightBand.z);
+  #include <tonemapping_fragment>
+ `)
+};
+const models={},greens=[0x528041,0x54773b,0x638242,0x507b43,0x426e3b,0x69874a,0x50773a,0x658443,0x56833f,0x477844,0x678843];
 for(const [id,[v,indices]] of Object.entries(treeset)){
  const pos=[],colors=[],g=new THREE.BufferGeometry();
- const top=new THREE.Color(greens[+id%greens.length]),bark=new THREE.Color(0x634832);
+ const top=new THREE.Color(greens[id]),bark=new THREE.Color(0x694c37);
  for(let i=0;i<v.length;i+=4){
-  const x=v[i]/1e4,y=v[i+1]/1e4,z=v[i+2]/1e4;
+  const x=v[i]/1e4,y=v[i+1]/1e4,z=v[i+2]/1e4,leaf=v[i+3];
   pos.push(x,y,z);
-  const leaf=v[i+3],tone=leaf?top:bark;
-  const light=leaf?.48+.53*y+.054*Math.sin(x*12+z*9+y*11):.52+.28*y;
-  colors.push(tone.r*light,tone.g*light,tone.b*(light+.06))
+  const tone=leaf?top:bark;
+  const light=leaf?.226+.26*y+.151*leaf+.048*Math.sin(i*9):.58+.25*y;
+  colors.push(tone.r*light,tone.g*light,tone.b*(light+.055))
  }
  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
- g.setIndex(indices);g.computeVertexNormals();
- g.userData.lods=treeset[id].slice(2).map(faces=>{
-  const m=new THREE.BufferGeometry();m.attributes=g.attributes;m.setIndex(faces);return m
- });
- models[id]=g
+ g.setIndex(indices);g.computeVertexNormals();models[id]=g
 }
+// Map the original survey codes to compact silhouettes by crown shape.
+const speciesFor=new Map([
+ [51,57,111,192],[67,68,69,121],[52,59,133,193],[48,50,83,84],
+ [53,65,70,71],[81,82,122,139,143],[77,79,100,108,134,197,199]
+].flatMap((codes,i)=>codes.map(code=>[code,i])));
+const surveyTree=id=>models[speciesFor.get(id)??7];
 // Rounded shoulders, full flat base. The ends disappear inside the
 // neighbouring plants, so they need no caps at the bottom.
 const bush=(()=>{
@@ -402,7 +487,7 @@ const bush=(()=>{
  g.setIndex(idx);g.computeVertexNormals();return g
 })();
 function gardenTree(b,x,y,h,spin=0){
- const id=[51,70,69,133,71,50][Math.abs(Math.floor(x*31+y*7))%6];
+ const id=Math.abs(Math.floor(x*31+y*7+spin*3.73))%8;
  b(foliage,x,y,.02,h*.97,h*.97,h,spin,models[id])
 }
 function border(b,x,y,z,length,width,height,angle=0){
@@ -412,31 +497,154 @@ function border(b,x,y,z,length,width,height,angle=0){
   b(leaves[2+j%3],x+Math.cos(angle*rad)*d,y+Math.sin(angle*rad)*d,z,1.6*length/n,width,height*(1+.12*Math.sin(j*8)),angle,bush)
  }
 }
-const branches=[53,59,67,69,79,121,122,139,197,77,70,193];
+// Index ground triangles once. Check the whole root zone and keep both
+// surveyed and procedural trees off paths, water, tarmac and practice dirt.
+const dryLot=(()=>{
+ const cells=new Map();
+ for(const key of ['water','bank','walk','road','raisedWalk','mudRoad','brickRoad','loop','circuit','earth','parkPath']){
+  for(const t of mapData[key]){
+   const q={t,x0:Math.min(t[0],t[2],t[4]),x1:Math.max(t[0],t[2],t[4]),n0:Math.min(t[1],t[3],t[5]),n1:Math.max(t[1],t[3],t[5])};
+   for(let i=Math.floor(q.x0/32);i<=Math.floor(q.x1/32);i++)
+    for(let j=Math.floor(q.n0/32);j<=Math.floor(q.n1/32);j++){
+     const id=i*4096+j;
+     if(!cells.has(id))cells.set(id,[]);
+     cells.get(id).push(q)
+    }
+  }
+ }
+ return function dryLot(x,n,r){
+  for(let i=Math.floor((x-r)/32);i<=Math.floor((x+r)/32);i++)
+   for(let j=Math.floor((n-r)/32);j<=Math.floor((n+r)/32);j++)
+   for(const q of cells.get(i*4096+j)||[]){
+   if(x+r<q.x0||x-r>q.x1||n+r<q.n0||n-r>q.n1)continue;
+   const t=q.t;
+   let pos=false,neg=false;
+   for(let j=0;j<6;j+=2){
+    const dx=t[(j+2)%6]-t[j],dn=t[(j+3)%6]-t[j+1],u=x-t[j],v=n-t[j+1];
+    const k=THREE.MathUtils.clamp((dx*u+dn*v)/(dx*dx+dn*dn||1),0,1);
+    if((u-dx*k)**2+(v-dn*k)**2<=r*r)return false;
+    const cross=u*dn-v*dx;pos||=cross>0;neg||=cross<0
+   }
+   if(!pos||!neg)return false
+  }
+  return true
+ }
+})();
+// Keep one spacing record for the surveyed trees and additional planting.
+const avenueAxis=mapData.median.filter(m=>m[4]===3.45).sort((a,b)=>a[0]-b[0]);
+function avenuePoint(x,d=0){
+ let l=0,r=avenueAxis.length-1;
+ while(r-l>1){const m=(l+r)>>1;if(avenueAxis[m][0]>x)r=m;else l=m}
+ const [e,n,a]=avenueAxis[l],angle=a*rad;
+ return [x-d*Math.sin(angle),n+(x-e)*Math.tan(angle)+d*Math.cos(angle),a]
+}
+const avenueTrees=[];
+function plantAvenue(b,x,n,h,spin){
+ const [_,y,a]=avenuePoint(x),d=Math.abs(n-y)*Math.cos(a*rad);
+ // Keep the parapets and both ends of each water crossing clear.
+ if(d<18.9||d<28&&madaniDecks.some(q=>Math.abs(x-q.x)<q.half+5))return false;
+ const height=THREE.MathUtils.clamp(h,4.6,d<28?8.8:11.7),r=height*.366;
+ if(avenueTrees.some(([e,y,k])=>(x-e)**2+(n-y)**2<(.87*(r+k))**2))return false;
+ const code=8+Math.floor(Math.abs(x*37+n*89))%3;
+ // A short setback gets a smaller tree, never a flattened crown.
+ const width=Math.min(height*.91,(d-16.72)/.46);
+ const trunkHeight=Math.min(height,width*1.36);
+ avenueTrees.push([x,n,r]);
+ b(foliage,x,n,-.025,width,width,trunkHeight,spin,models[code]);
+ return true
+}
+const plantedTrunks=[];
 for(let [index,[x,y,h,code]] of mapData.trees.entries()){
  const r=index>=mapData.groveStart?rr(.45,.68):y>130&&x>95&&x<327?1.05:rr(.79,1.17),spin=rand()*360;
- if(x>222&&x<272&&y>170&&y<187)continue;
- // Break up repetitions of the round and box-shaped models along the canal.
- const pick=Math.floor(spin*277);
- if([83,84,100,108,199].includes(code)&&pick%6)code=branches[pick%branches.length];
- if(code===143&&y>115&&y<171&&x> -125&&x< -50)code=70;
+ if(x>222&&x<272&&y>170&&y<187||!dryLot(x,y,.38))continue;
+ if(y>0&&y<450&&Math.abs(y-avenuePoint(x)[1])<63){
+  plantAvenue(tree,x,y,h,spin);
+  continue
+ }
+ if(x> -18&&x<113&&Math.abs(y-185.6-.145*x)<16)continue;
+ plantedTrunks.push([x,y,h]);
  // The mosque verge has slender palms instead of round crowns.
  if(y>46&&y<112&&x+.2*y> -82&&x+.2*y< -76){
   const planter=site('Mosque palms',x,y);
   planter(wood,0,0,h*.5,.259,.259,h,0,cyl6);
   for(let i=0;i<12;i++)planter(leaves[i%6],0,0,h,.68,.92,.75+i%4*.17,spin+i*137.5,frond,i%3*12-16);
- }else tree(foliage,x,y,-.09,r*h,r*h,h,spin,models[code])
+ }else tree(foliage,x,y,-.09,r*h,r*h,h,spin,surveyTree(code))
 }
 // Background footprints have the same road and water clearance checks as homes.
-for(const [x,n,w,d,angle,z,shade]of mapData.skyline)skyline(shade?cement:joint,x,n,z*.5,w,d,z,angle);
+// Stable floor and window spacing on the existing skyline footprints.
+// Filter the pattern down to its mean colour before the windows become subpixel.
+const distantWalls=new THREE.ShaderMaterial({
+ extensions:{derivatives:true},
+ uniforms:{night:{value:0},dusk:{value:0},haze,fogTint:{value:root.fog.color}},
+ vertexShader:`
+ varying vec3 shade;
+ varying vec4 bays;
+ varying float seed;
+ void main(){
+  vec3 span=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+  vec3 axis=normalize(mat3(instanceMatrix)*normal);
+  seed=fract(dot(instanceMatrix[3].xz,vec2(.06173,.1031)));
+  vec3 plaster=mix(vec3(.621,.653,.661),vec3(.879,.782,.643),seed);
+  if(seed<.216)plaster=vec3(.703,.54,.44);
+  float facing=max(dot(axis,normalize(vec3(-.906,.867,.47))),0.);
+  shade=plaster*(vec3(.639,.711,.799)+vec3(.429,.376,.298)*facing);
+  shade*=.77+.23*smoothstep(-.55,.27,position.y);
+  float width=abs(normal.z)>.5?span.x:span.z;
+  vec2 count=max(vec2(2.,1.),floor(vec2(width,span.y)/vec2(2.88,3.19)+.5));
+  bays=vec4(uv*count,1.-abs(normal.y),uv.y);
+  vec4 eye=modelViewMatrix*instanceMatrix*vec4(position,1.);
+  gl_Position=projectionMatrix*eye;
+  bays.w=length(eye.xyz);
+ }`,
+ fragmentShader:`
+ uniform vec2 haze;uniform vec3 fogTint;
+ uniform float night,dusk;
+ varying vec3 shade;
+ varying vec4 bays;
+ varying float seed;
+ void main(){
+  vec2 aa=max(fwidth(bays.xy),vec2(.002)),cell=fract(bays.xy);
+  vec2 mask=1.-smoothstep(vec2(.29,.258)-aa*.52,vec2(.29,.258)+aa*.52,abs(cell-.5));
+  float blend=smoothstep(.29,.99,max(aa.x,aa.y));
+  float pane=mix(mask.x*mask.y,.3,blend)*bays.z;
+  vec3 wall=shade*mix(vec3(1.),vec3(.228,.301,.427),night)*mix(vec3(1.),vec3(1.05,.822,.774),dusk);
+  vec3 windowTint=mix(vec3(.194,.316,.381),vec3(.049,.067,.102),night);
+  if(night>.03){
+   // Independent rooms share a little light across two panes. No
+   // diagonal repeating sequence or saturated window colours.
+   vec2 room=floor(bays.xy*vec2(.5,1.));
+   vec3 key=fract(vec3(room.xyx+seed*47.2)*vec3(.1647,.1931,.1267));
+   key+=dot(key,key.zxy+31.41);
+   float occupancy=fract((key.x+key.z)*key.y);
+   float lamp=smoothstep(.793,.899,occupancy)*(.23+.24*fract(occupancy*73.9));
+   windowTint+=vec3(1.,.868,.704)*smoothstep(.28,.89,night)*mix(lamp,.055,blend);
+  }
+  float band=smoothstep(.84,.96,cell.y)*bays.z*(1.-blend);
+  gl_FragColor=vec4(mix(mix(wall*(1.-.126*band),windowTint,pane*.944),fogTint,smoothstep(haze.x,haze.y,bays.w)),1.);
+ }`
+});
+for(const [x,n,w,d,angle,z] of mapData.skyline)skyline(distantWalls,x,n,z*.5,w,d,z,angle);
+
+for(const [x,y,w,d,a,f] of mapData.linkLots)dwelling(x,y,w,d,a,f,1,'Neighbourhood');
+for(const [x,y,h,id] of mapData.linkTrees)if(dryLot(x,y,.38)){
+ plantedTrunks.push([x,y,h]);
+ tree(foliage,x,y,-.09,h*.85,h*.85,h,x,surveyTree(id))
+}
 seed=mapData.skylineSeed;
 function lamp(x,y,angle){
  street(edge,x,y,4.1,.14,.14,8.2,0,cyl6);
  street(edge,x,y,8.21,4,.13,.14,angle);
- for(let s of [-1,1])street(light,x+s*1.8*Math.cos(angle*rad),y+s*1.8*Math.sin(angle*rad),8.13,.65,.35,.13,angle)
+ street(edge,x,y,.82,.254,.254,1.36,0,cyl6);
+ for(const s of [-1,1]){
+  const u=s*Math.cos(angle*rad),v=s*Math.sin(angle*rad);
+  street(edge,x+u*.38,y+v*.38,7.988,.913,.083,.073,angle,unit,-s*26);
+  street(edge,x+u*1.79,y+v*1.79,8.196,.799,.371,.143,angle);
+  street(light,x+u*1.8,y+v*1.8,8.088,.659,.31,.081,angle)
+ }
 }
 const oil=paint('Rubber',0x202223),saffron=paint('Safety yellow',0xf4bd1f),indigo=paint('Sports surface',0x335082),jade=paint('Pitch',0x39784b),copper=paint('Clay tile',0xb96a55),lantern=paint('Sconce',0xffdfb5),lobby=paint('Lobby glass',0x617e82,.22,.23),pond=paint('Fountain blue',0x168fbb,.23,.42),salmon=paint('Awning',0xd54d30);
-const U=site('Civil works');
+const entranceBrick=paint('Brick paving',0x8f5a4e);
+const U=site('Civil works'),kerbYellow=paint('Yellow kerb',0xc89a47),medianStone=paint('Kerb stone',0xa5a29a);
 function archRoof(b,x,y,z,w,d,rise,m,end,middle=m){
  for(let i=0;i<24;i++){
   let t=(i+.5)/12-1,theta=Math.atan(-4*rise*t/w);
@@ -455,19 +663,237 @@ function hedge(b,x,y,z,l,a){
  for(let j=-l/2+.33;j<l/2;j+=.85)b(leaves[1+(j*j|0)%4],x+Math.cos(a*rad)*j,y+Math.sin(a*rad)*j,z+.24,1.29,.76,.73,a,bush)
 }
 for(const [x,y,a,l,w] of mapData.median){
- U(cement,x,y,.235,l+.025,w,.32,a);
- U(w>2?lawn:leaves[0],x,y,.42,l,w-.32,.16,a);
+ const entrance=y>182&&y<263&&w===4.12;
+ if(entrance){
+  const p=site('Bridge median',x,y,a);
+  p(umber,0,0,.287,l+.012,w,.397);
+  p(entranceBrick,0,0,.493,l,w-.11,.082);
+  for(const side of [-1,1]){
+   p(umber,0,side*(w/2-.065),.498,l,.14,.13);
+   for(const h of [.235,.347,.459])p(joint,0,side*(w/2+.004),h,l,.012,.011)
+  }
+  continue
+ }
+ if(bridgeMedian(x,y,w)){
+  // One solid spine between the two carriageways, directly below the lamps.
+  const b=site('Bridge median',x,y,a),width=bridgeSection.median;
+  b(asphalt,0,0,-.008,l+.025,w+.16,.197);
+  b(joint,0,0,.24,l+.02,width,.30);
+  b(cement,0,0,.603,l+.018,width-.22,.474);
+  b(chalk,0,0,.863,l+.013,width-.19,.058);
+  for(const side of [-1,1]){
+   b(edge,0,side*(width/2-.101),.607,l-.012,.034,.097);
+   b(saffron,0,side*(width/2-.079),.608,.19,.02,.078)
+  }
+  continue
+ }
+ if(w<1&&y>900){
+  U(umber,x,y,.295,l+.025,w,.41,a);
+  U(cement,x,y,.536,l+.025,w+.06,.085,a);
+  continue
+ }
+ U(medianStone,x,y,.235,l+.025,w,.32,a);
+ U(w>2?lawn:hedgeBase,x,y,.42,l,w-.32,.16,a);
  if(w>2){
-  if(Math.abs(x)<680){
+  if(Math.abs(x)<680||y>230){
    U(leaves[(Math.abs(x)|0)%5],x,y,.79,l*1.32,1.31,.83,a,bush);
-   for(let s of [-1,1])U((Math.round(x/2.7)%2)?oil:chalk,x-s*Math.sin(a*rad)*(w/2-.08),y+s*Math.cos(a*rad)*(w/2-.08),.26,l,.21,.35,a)
+   for(let s of [-1,1])U((Math.round(x/2.7)%2)?oil:w===3.45?kerbYellow:chalk,x-s*Math.sin(a*rad)*(w/2-.08),y+s*Math.cos(a*rad)*(w/2-.08),.26,l,.21,.35,a)
   }
  }else U(leaves[0],x,y,.798,l*1.49,.96,.946,a,bush)
 }
+// The entrance portals share the road's bearing and clearance.
+for(const [i,[x,y,a,w]] of mapData.bashundhara.gates.entries()){
+ if(i===2){
+  // L Block has three separate concrete light piers, a brick island
+  // and a small gatehouse, with no arch across the carriageway.
+  const p=site('Bridge checkpoint',x,y,a);
+  for(const k of [-1,0,1]){
+   const u=k*(w+.65);
+   p(cement,u,0,3.59,1.12,1.46,6.99);
+   p(joint,u,0,.46,1.26,1.62,.64);
+   p(limestone,u-k*1.24,0,7.06,4.05,2.08,.32);
+   p(cement,u-k*1.24,0,7.25,4.17,2.22,.11);
+   p(edge,u-k*.55,0,7.55,.8,.35,.44);
+   p(light,u-k*.55,-.185,7.56,.57,.026,.251);
+   for(const s of [-1,1])p(light,u-k*1.73,s*.64,6.88,1.16,.28,.071)
+  }
+  p(limestone,0,-4.22,1.81,2.55,3.11,2.58);
+  p(glass,0,-4.22,2.13,2.59,3.15,1.33);
+  p(cement,0,-4.22,3.18,3.11,3.68,.19);
+  for(const k of [-1,1])for(const j of [-1,1])p(limestone,k*1.23,-4.22+j*1.48,2.14,.166,.183,1.52);
+  continue
+ }
+ const b=site('Bashundhara gates',x,y,a);
+ for(const side of [-1,1]){
+  const u=side*(w+.65);
+  b(limestone,u,0,3.15,1.04,1.3,6.3);
+  b(edge,u,0,.49,1.22,1.56,.84);
+  b(brass,u,0,5.06,1.18,1.46,.12);
+  b(jade,u,0,6.23,1.52,1.7,.25)
+ }
+ b(jade,0,0,5.85,w*2+2.5,1.15,1.14);
+ b(brass,0,0,5.25,w*2+2.52,1.19,.09);
+ b(limestone,0,0,6.5,w*2+2.82,1.4,.18);
+ for(const dir of [-1,1]){
+  sign(b,['BITUMIN GATE','L BLOCK GATE'][i],0,dir*.6,5.86,8.3,.045,dir<0?180:0,'white','#326f47');
+  for(const k of [-1,1])b(light,k*w*.54,dir*.2,5.17,1.76,.2,.07)
+ }
+}
+{
+ const [x,y,w]=mapData.lBlock.at(-1);
+ const b=site('L Block turnaround',x,y-.5);
+ for(let i=-9;i<=9;i++){
+  b(i%2?chalk:salmon,i*1.9,0,.58,1.88,.65,.96);
+  b(cement,i*1.9,0,.21,1.89,.84,.26);
+  b(saffron,i*1.9,-.335,.83,.38,.055,.13)
+ }
+}
+
+// The Dubai Road entrance remains modelled behind the closed sliding gate.
+{
+ const [x,y,a,w]=mapData.bashundhara.gates[0],b=site('Bitumin checkpoint',x,y,a);
+ for(const s of [-1,1]){
+  const mid=s*w*.5;
+  b(edge,mid,0,.52,w,.23,.85);
+  for(let j=0;j<34;j++)b(edge,s*(j+.5)*w/34,0,1.54,.068,.094,1.51);
+  for(const h of [1,1.97,2.24])b(edge,mid,0,h,w,.14,.1);
+  for(let j=0;j<14;j++)b(j%2?chalk:salmon,s*(j+.5)*w/14,0,.68,w/14,.245,.21);
+  b(chalk,mid,-.13,1.61,1.03,1.03,.1,0,cyl,0,90);
+  b(salmon,mid,-.21,1.61,.935,.935,.085,0,cyl,0,90);
+  b(chalk,mid,-.27,1.61,.69,.074,.162);
+  b(ochre,s*(w+6),0,.8,10.9,.32,1.6);
+  b(limestone,s*(w+6),0,1.65,11.1,.43,.16);
+ }
+}
+for(const [i,[x,y,w,d,a]] of mapData.gateLots.entries()){
+ const b=site('Madani frontage',x,y,a);
+ b(i?joint:limestone,0,0,2.4,w,d,4.74);
+ b(i?edge:tin,0,0,4.9,w+.9,d+.95,.25);
+ for(let u=-w/2+2.4;u<w/2;u+=4.7){
+  b(edge,u,-d/2,2.1,4.14,.16,3.9);
+  b(i?glass:teal,u,-d/2-.09,2.08,3.82,.08,3.61);
+  b(salmon,u,-d/2-.36,4.18,4.65,.94,.16);
+  b(chalk,u,-d/2-.06,1.06,.14,.24,2)
+ }
+}
+
+
+// Street furniture follows the road profile. Use the same collision list
+// as the player, and leave every mapped side-street mouth open.
+const roadFurniture=site('Road furniture');
+const streetSolids=[];
+function roadsideBlock(x,y,w,d,a){
+ streetSolids.push([x,y,w,d,a])
+}
+{
+ const b=roadFurniture;
+ const arm=(n,k,margin)=>mapData.crossStreets.some(([y,s])=>s===k&&Math.abs(n-y)<margin);
+ const stations=mapData.lBlock;
+ const cross=(n,k=0)=>{
+  let j=1;
+  while(j<stations.length-1&&stations[j][1]<n)j++;
+  const [x,y,w,m]=stations[j-1],[u,v,l,h]=stations[j];
+  const t=(n-y)/(v-y);
+  return [x+(u-x)*t+k,n+.09*k,w+(l-w)*t,m+(h-m)*t,Math.atan2(v-y,u-x)/rad]
+ };
+ // Successive boundary walls and inset gates vary with the short plots.
+ for(const k of [-1,1]){
+  const cuts=mapData.crossStreets.filter(p=>p[1]===k).map(p=>p[0]);
+  for(let j=1;j<cuts.length;j++){
+   const lo=cuts[j-1],hi=cuts[j],n=(lo+hi)/2,run=hi-lo;
+   if(run<23||run>102||j%8===1)continue;
+   const [,,w,,a]=cross(n),offset=(w+6.75)*k;
+   const [x,y]=cross(n,offset);
+   const wall=site('Plot boundaries',x,y,a),length=run-16;
+   const cap=j%4===0?tin:limestone,face=j%5===0?teal:j%3===0?umber:joint;
+   const height=j%4===0?2.18:1.35;
+   const gate=Math.min(5.2,length*.43);
+   for(const s of [-1,1]){
+    const center=s*(length+gate)/4,span=(length-gate)*.5;
+    wall(face,center,0,height/2,span,.21,height);
+    wall(cap,center,0,height,span,.29,.12);
+    for(let e=gate/2;e<length/2;e+=4.45)wall(cap,e*s,0,height*.54,.32,.36,height*1.08)
+   }
+   wall(j%2?edge:teal,0,0,.81,gate,.15,1.6);
+   for(const s of [-1,1])wall(limestone,s*gate*.5,0,1,.48,.46,2);
+   wall(brass,0,.09*k,1.32,gate,.05,.052);
+   roadsideBlock(x,y,length,.33,a);
+   if(j%3===1){
+    const [e,north]=cross(n-5,(w+3.32)*k);
+    const shed=site('Corner stalls',e,north,a);
+    shed(j%2?teal:umber,0,0,.44,3.46,1.91,.85);
+    for(const s of [-1,1])for(const z of [-1,1])shed(edge,s*1.64,z*.86,1.52,.071,.071,2.97);
+    shed(j%2?salmon:teal,0,0,2.89,4.13,2.79,.14);
+    for(let q=-3;q<=3;q++)shed(q%2?chalk:saffron,q*.55,1.33*k,2.7,.54,.054,.36);
+    for(let q=-2;q<=2;q++)shed(q%2?leaves[3]:saffron,q*.56,0,1.04,.62,.87,.54,0,blob);
+    roadsideBlock(e,north,3.5,1.94,a)
+   }
+  }
+  // A solid white shoulder line and small marker posts give the driver
+  // a consistent sense of distance as the avenue changes width.
+  for(let n=906;n<3420;n+=6){
+   if(arm(n,k,6.4))continue;
+   const [,,w,,a]=cross(n),[x,y]=cross(n,k*(w-.37));
+   mark(lanePaint,x,y,.105,6.055,.104,.012,a);
+   if(n%18===6){
+    const [u,v]=cross(n,k*(w+.77));
+    b(edge,u,v,.49,.14,.14,.94,a);
+    b(chalk,u,v,.71,.147,.147,.37,a);
+    b(saffron,u,v,.72,.154,.154,.128,a);
+   }
+  }
+ }
+ // Painted crossings, curbside shelters and framed stop signs.
+ for(const n of [1008,1421,1881,2304,2812,3212]){
+  const [,,w,m,a]=cross(n);
+  for(const side of [-1,1]){
+   for(let i=m+.6;i<w-.45;i+=.82){
+    const [x,y]=cross(n,i*side);mark(lanePaint,x,y,.107,3.05,.4,.012,a)
+   }
+   const [x,y]=cross(n-3.2*side,(w+m)*.5*side);
+   mark(lanePaint,x,y,.107,.24,w-m-.86,.012,a)
+  }
+ }
+ for(const [x,y,a,s] of [[-167.58,3402,3.42,16.8]]){
+  for(const k of [-1,1]){
+   const u=x+k*s*Math.cos(a*rad),v=y+k*s*Math.sin(a*rad);
+   const hut=site('Security booths',u,v,a);
+   hut(limestone,0,0,1.49,2.79,3.77,2.95);
+   hut(glass,0,0,1.98,2.84,3.82,1.27);
+   for(const side of [-1,1])for(const j of [-1,1])hut(edge,side*1.4,j*1.89,1.56,.136,.136,3.1);
+   hut(jade,0,0,3.08,3.57,4.64,.28);
+   hut(brass,0,0,2.9,3.58,4.65,.081);
+   hut(light,0,0,3.53,.24,.24,.68,0,cyl6);
+   roadsideBlock(u,v,2.85,3.83,a);
+   for(let q=0;q<5;q++){
+    const d=3.7+q*2.42;
+    hut(q%2?chalk:salmon,-k*1.68,d,.46,.64,2.31,.75);
+    hut(oil,-k*1.68,d,.2,.78,2.34,.25);
+    roadsideBlock(u-k*1.68*Math.cos(a*rad)-d*Math.sin(a*rad),v-k*1.68*Math.sin(a*rad)+d*Math.cos(a*rad),.76,2.32,a)
+   }
+  }
+ }
+ // Horizontal street edges enclose the gate approaches at road level.
+ for(const k of [-1,1])for(let n=3265;n<3450;n+=9){
+  const [,,w,,a]=cross(n),[x,y]=cross(n,k*(w+4.3));
+  const h=1.46+.23*Math.sin(n);
+  b(joint,x,y,h/2,9.1,.34,h,a);
+  b(limestone,x,y,h,9.1,.48,.15,a);
+  b(ochre,x,y,1.05,.67,.7,2.1,a);
+  roadsideBlock(x,y,9.1,.42,a);
+  if(n%3===1)gardenTree(tree,x+k*4,y,7.6+1.25*Math.sin(n),n)
+ }
+ // Close off the view beyond the stop blocks without creating more streets.
+ for(let j=-11;j<=11;j++){
+  gardenTree(tree,-173+j*5.76,3462+Math.cos(j)*2,8.7+2*Math.sin(j*6.77),j*47);
+  if(j%2)b(ochre,-173+j*5.76,3489+Math.cos(j)*6,6,10.9,17,12+5*Math.sin(j),5)
+ }
+}
+
 // Madani Avenue follows the east-west median. The other two lamp runs follow
 // the campus road and the northern connector, with entirely different bearings.
 const avenueHeads=[];
-const onMadani=bearing=>Math.abs(bearing)<15;
+const onMadani=(bearing,y=0)=>Math.abs(bearing)<15&&y<500;
 function avenueStandard(segments,sides){
  const vertices=[],indices=[];
  function tube(points){
@@ -499,70 +925,86 @@ function avenueStandard(segments,sides){
 const avenuePole=avenueStandard(9,6);
 avenuePole.userData.lods=[avenueStandard(5,4),avenueStandard(3,3)];
 const poleFinish=paint('Madani steel',0x333d42,.51,.42);
-const badge=SM({alphaTest:.5,map:tex(128,128,g=>{
- g.translate(64,64);g.rotate(Math.PI/4);
- g.fillStyle='#172825';g.fillRect(-45,-45,90,90);
- const tint=g.createLinearGradient(-42,-42,42,42);tint.addColorStop(0,'#0d4338');tint.addColorStop(.65,'#226752');tint.addColorStop(1,'#0d382f');
- g.fillStyle=tint;g.fillRect(-42,-42,84,84);
- g.strokeStyle='#50856e';g.lineWidth=1;g.strokeRect(-39,-39,78,78);
- g.rotate(-Math.PI/4);g.fillStyle='#cc5d42';g.beginPath();g.arc(0,-34,6,0,Math.PI*2);g.fill();
- g.fillStyle='#e4eadc';g.font='bold 9px Arial';g.textAlign='center';g.fillText('BNCC CUP-2026',0,15);
- g.beginPath();g.moveTo(-10,-18);g.lineTo(10,-18);g.lineTo(5,-6);g.lineTo(1,-4);g.lineTo(1,0);g.lineTo(6,2);g.lineTo(-6,2);g.lineTo(-1,0);g.lineTo(-1,-4);g.lineTo(-5,-6);g.fill()
-})});
-const diamond=new THREE.PlaneGeometry(1,1);
-// Scatter signs without consuming the shared scene seed or repeating on reload.
-let previousSign=-Infinity;
+// One local, mipmapped sheet. Shuffle without replacement once per launch.
+const boardTexture=new THREE.Texture(),boardImage=new Image();
+boardTexture.anisotropy=4;
+const badge=new THREE.MeshBasicMaterial({map:boardTexture});
+boardImage.onload=()=>{
+ boardTexture.image=boardImage;boardTexture.needsUpdate=true;
+ queueMicrotask(()=>{dirty=true})
+};
+boardImage.src='data:image/webp;base64,PROJECT_ART';
+const boardPoles=mapData.lamp.filter(([x,y,a])=>onMadani(a,y)&&x> -930&&x<531&&!bridgeMedian(x,y,3.45)).sort((a,b)=>a[0]-b[0]);
+const projectBoards=new Map(),order=Array.from({length:12},(_,i)=>i);
+for(let j=order.length-1;j>0;j--){
+ const i=Math.floor(Math.random()*(j+1));
+ [order[j],order[i]]=[order[i],order[j]]
+}
+for(let i=0;i<order.length;i++){
+ const pole=boardPoles[Math.floor((i+.24+.52*Math.random())*boardPoles.length/order.length)];
+ projectBoards.set(pole[0],order[i])
+}
+const boardPoints=[],boardUV=[];
 function avenueLamp(x,y,angle){
  const a=angle+90;
  street(poleFinish,x,y,0,1,1,1,a,avenuePole);
  street(poleFinish,x,y,.86,.28,.28,1.38,0,cyl6);
- const signed=x-previousSign>80&&Math.abs(Math.sin(x*31.13+y*18.1)*981.1+.65)%1<.19;
- if(signed)previousSign=x;
+ const art=projectBoards.get(x);
+ if(art!==undefined){
+  street(edge,x,y,3.92,2.12,.19,2.12,a);
+  for(const h of [2.78,5.06])street(poleFinish,x,y,h,.257,.257,.127,0,cyl6)
+ }
  for(const s of [-1,1]){
-  if(signed)street(badge,x-s*.126*Math.cos(angle*rad),y-s*.126*Math.sin(angle*rad),3.56,1.93,.01,2.13,s>0?a:a+180,diamond);
+  if(art!==undefined){
+   const angleY=(s>0?a:a+180)*rad,cos=Math.cos(angleY),sin=Math.sin(angleY);
+   for(const j of [0,1,2,0,2,3]){
+    const u=+(j===1||j===2),v=+(j>=2),w=(u-.5)*2.052;
+    boardPoints.push(-x+sin*.106+cos*w,3.92+roadHeight(x,y)+(v-.5)*2.052,y+cos*.106-sin*w);
+    boardUV.push((art%4+.014+.972*u)/4,1-((art>>2)+.986-.972*v)/3)
+   }
+  }
   const u=x+s*2.69*Math.cos(a*rad),v=y+s*2.69*Math.sin(a*rad);
   street(light,u,v,9.695,.645,.209,.049,a,unit,-s*17.4);
   avenueHeads.push([-u,9.65,v])
  }
 }
 for(const [x,y,a] of mapData.lamp){
- if(onMadani(a))avenueLamp(x,y,a);
- else lamp(x,y,a+90)
+ if(onMadani(a,y))avenueLamp(x,y,a);
+ else if(y>180){
+  const b=site('Avenue lights',x,y,a-90);
+  if(y<=278&&x< -80&&x> -115){
+   b(edge,0,0,4.8,.153,.153,9.14,0,cyl6);
+   b(brass,0,0,1.22,.31,.31,1.84,0,cyl6);
+   for(let k of [-1,1]){
+    for(const [u,v,h,r] of [[0,1.26,8.53,.44],[1.26,2.65,8.97,.22],[0,1.26,7.18,.94],[1.26,1.92,8.12,.65]]){
+     b(edge,k*(u+v)/2,0,h+r/2,Math.hypot(v-u,r),.084,.095,0,unit,-k*Math.atan2(r,v-u)/rad)
+    }
+    b(edge,k*2.8,0,9.16,.78,.39,.15);
+    b(light,k*2.8,0,9.07,.63,.31,.062)
+   }
+   continue
+  }
+  b(edge,0,0,4.46,.144,.144,8.86,0,cyl6);
+  b(oil,0,0,1.17,.25,.25,1.46,0,cyl6);
+  for(const h of [1.85,7.41,8.67])b(brass,0,0,h,.286,.286,.148,0,cyl6);
+  b(brass,0,0,8.95,.265,.265,.48,0,blob);
+  for(const s of [-1,1]){
+   b(edge,s*1.26,0,8.47,2.62,.102,.112);
+   b(brass,s*.95,0,7.97,2.13,.088,.091,0,unit,-s*28);
+   b(edge,s*2.37,0,8.47,.94,.46,.19);
+   b(light,s*2.37,0,8.34,.83,.372,.081)
+  }
+ }else lamp(x,y,a+90)
 }
-// Reuse the same body and colour at both detail levels.
-const fleet=createFleet();
-const taxiGreen=paint('CNG emerald',0x077448),truckBlue=paint('Cargo blue',0x2264a0),cityRed=paint('City red',0xc93327),silk=paint('Silver',0xadb7be);
-// Twenty-four balanced slots, rotated per run of cars. Keep pearl, silver
-// and grey distinct even in direct light. These are art weights for Dhaka.
-const carPaint=[paint('Pearl',0xeceef0),silk,paint('Graphite',0x414955),paint('Pacific blue',0x135aa1),
- paint('Pewter',0x78848a),paint('Indigo',0x142f58),paint('Maroon',0x741329),paint('Black mica',0x101419),
- paint('Champagne',0xad9780),paint('Ruby',0xb42226),paint('Jade',0x185448),paint('Ice blue',0x79b0c5),
- paint('Bronze',0x744d3b),paint('Teal',0x08617a),paint('Wine',0x561021),paint('Steel',0x586c84)];
-const paintOrder=[6,7,1,3,0,2,10,5,8,7,14,0,4,3,1,9,7,11,2,6,0,13,15,12];
-let movingIndex=0;
-let parkedIndex=0;
-function car(x,y,a,elevation=0){
- const i=parkedIndex++,body=[5,1,3,0,2,6,4,5,0,3,1][i%11];
- fleet.passenger(body)(site('Vehicles',x,y,a,elevation),carPaint[paintOrder[i%paintOrder.length]])
-}
-const routes=[taxiGreen,paint('Dhaka green',0x039668),cityRed,teal,paint('City blue',0x2462a7)];
-const commercial=[paint('Ochre cab',0xec9b23),truckBlue,teal,paint('Jute',0xdac5a6),paint('Signal red',0xae3326)];
-const cngColors=[taxiGreen,paint('Forest',0x005c3b),paint('Jade green',0x068153)];
-for(const [x,y,a,k] of mapData.traffic){
- if(k===7)continue;
- const v=driverAt.get(x+','+y),type=k===2&&v.id%3===0?6:k;
- const body=type===0?+(v.id%3===1):type===1?(v.id%5===0?6:3+(v.id%3===0)):type===2?(v.id%3===1?5:2):undefined;
- v.body=type;v.style=body;
- // Retain the world seed for vegetation and building placement.
- rand();
- const col=type<3?carPaint[paintOrder[movingIndex++%paintOrder.length]]:null;
- v.paint=col?.name;
- const coat=type===4?routes[v.id%5]:type===5?cngColors[v.id%3]:
-   type===3||type===6?commercial[v.id%commercial.length]:col;
- const model=type<3?fleet.passenger(body):type===4?fleet.coach(0):type===5?fleet.cng():fleet.goods(type===3);
- model(site('Motor traffic',x,y,a),coat);
- fleet.distant(type,body)(site('Traffic distance',x,y,a),coat)
-}
+// Both faces belong to the same pole. Each location gets its own project.
+const boardMesh=new THREE.BufferGeometry();
+boardMesh.setAttribute('position',new THREE.Float32BufferAttribute(boardPoints,3));
+boardMesh.setAttribute('uv',new THREE.Float32BufferAttribute(boardUV,2));
+const portfolioSigns=new THREE.Mesh(boardMesh,badge);
+portfolioSigns.name='Portfolio signs';world.add(portfolioSigns);
+/*dispatch*/
+// Keep the tree and building seed independent of vehicle appearance.
+for(const [,,,k] of mapData.traffic)if(k!==7)rand();
 // Low rounded kerbs at actual median cuts. Through lanes retain their width.
 for(let [x,n,a] of [[462.27,247.7,8.03],[486.34,251.03,7.69],[-637.04,96.56,7.52],[-612.95,99.76,7.52]]){
  const tip=site('Median nose',x,n,a);
@@ -570,28 +1012,95 @@ for(let [x,n,a] of [[462.27,247.7,8.03],[486.34,251.03,7.69],[-637.04,96.56,7.52
  tip(lawn,0,0,.414,3.09,3.09,.145,0,cyl)
 }
 for(const [x,y,a,l,w,id] of mapData.decks){
- const b=site('Bridge '+id,x,y,a);
- b(asphalt,0,0,.012,l,w,.166);b(joint,0,0,-.29,l,w+.3,.49);
+ const b=site('Bridge '+id,x,y,a),trim=site('Bridge detail',x,y,a);
+ const divided=w>10&&w<16,gate=id==='north-canal';
+ const bays=gate?3:Math.max(2,Math.round(l/16)),span=l/bays;
+ const extra=divided?bridgeSection.outer+.23-w/2:0;
+ b(asphalt,0,extra/2,.012,l,w+extra,.166);b(joint,0,extra/2,-.23,l,w+extra+.16,.32);
+ for(let k=0;k<=Math.floor(w/2.6);k++){
+  const n=(k/Math.floor(w/2.6)-.5)*(w-1.45);
+  b(joint,0,n,-.69,l-.32,.32,.67);
+  b(cement,0,n,-1.03,l-.32,.59,.105)
+ }
  for(const side of [-1,1]){
-  b(edge,side*(l/2-.12),0,.098,.105,w,.01);
-  b(cement,side*(l/2-.38),0,-1.27,.82,w,2.26)
+  const end=side*(l/2-.12);
+  trim(edge,end,extra/2,.099,.13,w+extra,.009);
+  for(const p of [-1,1])trim(joint,end+p*.09,extra/2,.1,.044,w+extra,.011);
+  b(cement,side*(l/2-.38),extra/2,-2.06,.82,w+extra+.25,4.04);
+  for(const s of [-1,1]){
+   if(divided&&s<0)continue;
+   b(joint,side*(l/2+1.93),s*(w/2-.13),-1.71,4.67,.41,3.43);
+   trim(cement,end,s*(w/2-.44),-.54,.94,.84,.84)
+  }
  }
  if(w<8)for(let j=-l*.5+3;j<l*.5-1;j+=6)b(chalk,j,0,.108,2.65,.105,.016);
- for(let i=4;i<l;i+=13){
-  b(cement,i-l*.5,0,-.69,1.2,w-.24,.42);
-  for(let k of [-1,1])b(joint,i-l*.5,w*.32*k,-2.55,1.38,1.38,4.9,0,cyl)
+ for(let i=1;i<bays;i++){
+  const u=i*span-l/2;
+  b(edge,u,0,-1.134,.93,w-.89,.12);
+  b(cement,u,0,-1.39,1.47,w-.4,.4);
+  for(const k of [-1,1]){
+   b(joint,u,w*.31*k,-3.42,1.36,1.36,4.01,0,cyl);
+   for(let j=0;j<4;j++)trim(edge,u,w*.31*k,-1.97-j*.48,1.38,1.38,.031,0,cyl);
+   for(let j=0;j<5;j++)trim(oil,u,w*(j-2)*.208,-1.13,.67,.52,.182);
+   b(cement,u,w*.31*k,-1.68,1.83,1.96,.32)
+  }
  }
- for(let s of [-1,1]){
-  if(w>10&&w<16&&s<0)continue;
-  let offset=(w/2-.18)*s;
-  if(w>10&&w<16)offset=w>12?6.28:6.11;
-  b(cement,0,offset,.284,l,.55,.33);
-  for(let z of [.63,1.26])b(edge,0,offset,z,l,.098,.088);
-  for(let j=.2;j<l;j+=.58)b(j%4<2?cement:edge,j-l/2,offset,.88,.082,.089,.83)
+ for(const s of [-1,1]){
+  if(divided&&s<0)continue;
+  const n=divided?bridgeSection.divider:(w/2-.18)*s;
+  const walk=gate?1.24:divided?bridgeSection.outer-n:.46,outer=n+s*walk;
+  // The outer lane carries rickshaws at road height. Only the other
+  // bridges have a raised pedestrian surface.
+  if(!divided){
+   b(cement,0,(n+outer)/2,-.04,l,walk+.5,.49);
+   b(joint,0,(n+outer)/2,.222,l,walk+.05,.049)
+  }else{
+   b(cement,0,outer,.155,l,.39,.135);
+   trim(chalk,0,outer-.32,.103,l-.3,.084,.012);
+   b(joint,0,outer-.32,-.544,l,.41,.48)
+  }
+  b(edge,0,outer+s*.26,-.146,l,.068,.107);
+  b(cement,0,outer,.36,l,.39,.31);
+  for(const z of [.71,1.025,1.36])b(z===1.36?edge:joint,0,outer,z,l,.112,.105);
+  b(gate?kerbYellow:cement,0,n,.79,l,.148,.136);
+  b(cement,0,outer,-.392,l,.36,.24);
+  trim(edge,0,outer+s*.16,-.61,l,.136,.138);
+  trim(joint,0,outer+s*.16,-.77,l,.089,.087);
+  for(let j=1;j<bays;j++){
+   trim(edge,j*span-l/2,divided?(n-w/2)/2:0,.102,.065,divided?n+w/2:w,.008);
+   trim(edge,j*span-l/2,(outer+n)/2,divided?.104:.25,.083,walk,.01)
+  }
+  b(cement,0,n,.459,l,divided?.36:.44,.112);
+  const count=Math.ceil(l/2.25),step=l/count;
+  trim(chalk,0,n-s*.46,.103,l-.28,.105,.01);
+  for(let i=0;i<count;i++){
+   const u=(i+.5)*step-l/2;
+   for(const k of [-1,1])b(gate?cement:k===s?chalk:edge,u+k*step*.25,n,.274,step*.5,divided?.36:.48,.348);
+   b(cement,u,outer,.924,.188,.273,.95);
+   b(gate?kerbYellow:cement,u,n,.612,.161,.18,.35);
+   trim(joint,u,outer,-.57,.11,.59,.45);
+   if(gate)for(const k of [-1,1])trim(kerbYellow,u+k*.53,n,.905,1.28,.068,.075,0,unit,k*38);
+   else trim(cement,u,outer,1.424,.27,.34,.068);
+   trim(saffron,u,n-s*.071,.63,.091,.04,.103);
+   trim(edge,u,outer+s*.258,-.032,.052,.026,.45);
+   if(i%2===0){
+    trim(edge,u+.42,n-s*.324,.101,.38,.134,.012);
+    trim(edge,u,outer+s*.31,-.395,.112,.112,.71,0,cyl6)
+   }
+  }
+  for(const sign of [-1,1]){
+   const end=sign*(l/2-.325);
+   b(cement,end,outer,.919,.65,.57,1.33);
+   b(edge,end,outer,1.56,.703,.625,.12);
+   b(joint,end,n,.672,.63,.54,1.14);
+   trim(edge,end+sign*.32,n,.735,.036,.49,.858);
+   for(let i=-1;i<=1;i++)trim(saffron,end+sign*.346,n,.73+i*.241,.033,.48,.118,0,unit,0,s*sign*24);
+   b(joint,end+sign*.78,outer,-.89,1.24,.48,2.21)
+  }
  }
 }
 for(const [x,y,type] of [[37.02,-171.64,1],[51.64,-168.28,2]]){
- fleet.coach(type)(site('Shuttle fleet',x,y,102.95))
+ parkVehicle(type===1?'lp709':'bus',x,y,102.95,.102)
 }
 {
  const b=site('UIU drop off',19.45,-104.16,12.95);
@@ -1011,9 +1520,10 @@ courtAt(436,53,8,18,36,true);courtAt(440,19,8,18,25,true);
  for(let j=0;j<30;j++){
   const a=j*2.39996,r=7+Math.sin(j*12.9)*4.4;
   const x=458+r*Math.cos(a),y=13+j*1.81;
-  gardenTree(g,x,y,4.85+(j%6)*.71,j*18)
+  if(dryLot(x,y,.42))gardenTree(g,x,y,4.85+(j%6)*.71,j*18)
  }
- for(let [x,y]of [[490,151],[493,169],[491,135],[498,104],[542,169],[541,121],[534,201],[527,205],[483,88],[472,84],[430,82],[427,109],[418,138],[437,132],[446,136],[461,103],[465,136],[478,113]])gardenTree(g,x,y,6.54+Math.sin(x)*2.1,x*12);
+ for(let [x,y]of [[490,151],[493,169],[491,135],[498,104],[542,169],[541,121],[534,201],[527,205],[483,88],[472,84],[430,82],[427,109],[418,138],[437,132],[446,136],[461,103],[465,136],[478,113]])
+  if(dryLot(x,y,.42))gardenTree(g,x,y,6.54+Math.sin(x)*2.1,x*12);
  const play=site('Family garden',446,107,8);
  for(let i of [-1,1]){
   play(wood,4*i,0,1.18,3.24,3.16,.26);
@@ -1052,6 +1562,31 @@ function veneer(name,hex,w=512,h=512,glasswork=false){
  return m
 }
 const patina=veneer('Exposed concrete',0xd4cabb,256,128),precast=veneer('Reveals',0xb5ad9c,512,128),beige=veneer('Pale faience',0xc19067,256,256);
+// Filter a full panel of narrow pickets analytically across a pixel.
+// The main posts and rails stay solid, including from the ends.
+const fencePanel=new THREE.PlaneGeometry(1,1);
+const ironwork=SM({color:0x293f4b,roughness:.68,metalness:.14,
+ side:THREE.DoubleSide,transparent:true,depthWrite:false});
+ironwork.userData.openwork=true;
+ironwork.onBeforeCompile=shader=>{
+ const varying='varying vec2 grilleUV;\n';
+ shader.vertexShader=varying+shader.vertexShader.replace('#include <uv_vertex>',`
+  #include <uv_vertex>
+  float repeats=floor(length(instanceMatrix[0].xyz)/.154+.5);
+  grilleUV=vec2((position.x+.5)*repeats,position.y+.5);
+ `);
+ shader.fragmentShader=varying+shader.fragmentShader.replace('#include <tonemapping_fragment>',`
+  float facing=abs(dot(normal,normalize(vViewPosition)));
+  float width=min(.54,.143+.105*sqrt(max(0.,1.-facing*facing))/max(facing,.18));
+  float span=max(.001,fwidth(grilleUV.x));
+  vec2 ends=grilleUV.x+.5+vec2(-.5,.5)*span;
+  vec2 filled=floor(ends)*width+clamp(fract(ends)-.5+width*.5,0.,width);
+  float mask=(filled.y-filled.x)/span;
+  gl_FragColor.a=mask;
+  gl_FragColor.rgb+=.045*smoothstep(.24,1.,grilleUV.y);
+  #include <tonemapping_fragment>
+ `)
+};
 // Thin black pickets project beyond both rails. Pair the heavier uprights
 // at the joints of the concrete panels, as on the road beside the bike park.
 function campusFence(b,x1,y1,x2,y2){
@@ -1061,12 +1596,17 @@ function campusFence(b,x1,y1,x2,y2){
   b(m,x1+dx*t,y1+dy*t,z,w,d,h,yaw);
  }
  for(let i=0;i<count;i++){
-  place(C.slab,(i+.5)/count,.214,pitch-.018,.235,.61);
+  place(C.slab,(i+.5)/count,.192,pitch+.008,.235,.568);
+  place(C.band,(i+.5)/count,.497,pitch+.008,.291,.067);
+  place(C.reveal,(i+.5)/count,.021,pitch+.008,.246,.117);
   for(const offset of [-.064,.064])place(edge,(i+offset/pitch)/count,1.245,.054,.081,1.85);
  }
  for(const z of [.73,1.92])place(edge,.5,z,len,.052,.05);
  const bars=Math.round(pitch/.154);
- for(let i=1;i<count*bars;i++)if(i%bars)place(edge,i/(count*bars),1.352,.025,.031,1.525);
+ for(let i=0;i<count;i++){
+  const t=(i+.5)/count;
+  b(ironwork,x1+dx*t,y1+dy*t,1.352,pitch*(bars-1)/bars,1,1.525,yaw,fencePanel)
+ }
 }
 const pane=veneer('Ward glazing',0x92b4bd,256,256,true),pane2=veneer('Reflected trees',0x567883,256,256,true);
 const ivory=paint('Quartz',0xeee5d4,.55),grille=paint('Gunmetal',0x323636,.41,.35),flower=paint('Bougainvillea',0xbe405a),amber=paint('Cove',0xede1b4);
@@ -1269,7 +1809,8 @@ for(const [x,y,w,d,a,n] of mapData.village){
  for(let j=0;j<mapData.trees.length;j+=8){
   const [x,y,h]=mapData.trees[j];if(Math.abs(x)>590||Math.abs(y)>440||x<250&&x>0)continue;
   for(let k=0;k<3;k++){
-   const size=rr(.6,2.8);belt(leaves[rand()*6|0],x+rr(-1.27,1.24),y+rr(-1.3,1.43),size*.29,size,size*.82,size*.73,k*38,bush)
+   const size=rr(.6,2.8),material=leaves[rand()*6|0],e=x+rr(-1.27,1.24),n=y+rr(-1.3,1.43);
+   if(Math.abs(n-avenuePoint(e)[1])>38&&dryLot(e,n,size*.45))belt(material,e,n,size*.29,size,size*.82,size*.73,k*38,bush)
   }
  }
 
@@ -1327,7 +1868,7 @@ for(const [x,y,w,d,a,n] of mapData.village){
 // The two deck levels and ramp grades are estimates, measured from the road datum.
 {
  const h=hospitalDeck,low=garageLevel,b=hospital('Medical parking',0);
- const concrete=paint('Limestone kerb',0xbdb5a3),drive=paint('Driveway',0x666765),shadow=paint('Parking recess',0x333c3f);
+ const concrete=paint('Limestone kerb',0xbdb5a3),drive=pavers,shadow=paint('Parking recess',0x333c3f);
  const deck=(x1,x2,n1,n2,z,thickness,m=concrete)=>b(m,(x1+x2)/2,(n1+n2)/2,z-thickness/2,x2-x1,n2-n1,thickness);
  const lane=h+.158;
  for(let z of [low-3.3,low,h]){
@@ -1348,8 +1889,8 @@ for(const [x,y,w,d,a,n] of mapData.village){
   for(let x of [-39,40.2])b(shadow,x,1,z+1.53,.22,54,3.15)
  }
  // The lower road is an open cut along the left, crossing beneath the hospital.
- deck(-45.75,-39.25,-39,-26,low,.25,drive);
- deck(40.5,47.7,-39,-26,low,.25,drive);
+ deck(-45.75,-39.25,-39,-26,low,.25,asphalt);
+ deck(40.5,47.7,-39,-26,low,.25,asphalt);
  deck(-45.75,-39.25,-39,-26,h,.22);
  deck(40.5,47.7,-39,-26,h,.22);
  for(const [x,width] of [[-42.5,6.52],[44.1,7.23]]){
@@ -1391,19 +1932,27 @@ for(const [x,y,w,d,a,n] of mapData.village){
  sign(b,'EXIT    →',-42.04,-26.15,low+1.69,4.82,.12,180,'white','#276055');
  for(let x=-41;x<40;x+=8)for(let s of [-1,1])b(chalk,x,-30.5+s*.41,low+.023,1.22,.17,.023,-s*38);
  // A continuous strip follows each bend. Stations are east, north and surface height.
+ // Bake the bend into local vertices once. The material still projects
+ // paving in world metres, including across the seams of the ramp.
+ const strips=new Map();
  function laneStrip(stations,w,m=drive,thick=.18){
+  if(!strips.has(m))strips.set(m,{pos:[],idx:[],uv:[]});
+  const {pos,idx,uv}=strips.get(m);
   for(let i=1;i<stations.length;i++){
    const [x,y,z]=stations[i-1],[X,Y,Z]=stations[i],length=Y-y;
-   const g=unit.clone(),p=g.attributes.position;
+   const p=unit.attributes.position,start=pos.length/3;
    for(let j=0;j<p.count;j++){
     const t=p.getZ(j)+.5;
-    p.setXYZ(j,p.getX(j)*w-(X-x)*t,(p.getY(j)-.5)*thick+(Z-z)*t,p.getZ(j)*length)
+    pos.push(p.getX(j)*w-x-(X-x)*t,z+(p.getY(j)-.5)*thick+(Z-z)*t,y+t*length)
    }
-   g.computeVertexNormals();b(m,x,(y+Y)/2,z,1,1,1,0,g)
+   uv.push(...unit.attributes.uv.array);
+   for(const j of unit.index.array)idx.push(start+j)
   }
  }
- laneStrip([[-42.5,-76,.112],[-42.5,-68,.112],[-42.5,-39,low]],6.5);
- laneStrip([[33.6,-79,.107],[44.1,-61,.12],[44.1,-57,.12],[44.1,-39,low]],7.2);
+ laneStrip([[-42.5,-76,.112],[-42.5,-68,.112]],6.5);
+ laneStrip([[-42.5,-68,.112],[-42.5,-39,low]],6.5,asphalt);
+ laneStrip([[33.6,-79,.107],[44.1,-61,.12],[44.1,-57,.12]],7.2);
+ laneStrip([[44.1,-57,.12],[44.1,-39,low]],7.2,asphalt);
  // Upper approach, central driveway and east slip lane rejoin the existing road.
  laneStrip([[-32.3,-76.6,.108],[-32.3,-68,.11],[-32.3,-58,lane],[-32.3,-41.7,lane]],6.6);
  laneStrip([[-7.8,-76.8,.11],[-2.1,-58,lane],[-2.1,-53,lane],[-2.25,-51.4,lane],[-2.88,-49.46,lane],[-4.12,-47.48,lane],[-6.17,-45.57,lane],[-7.17,-44.19,lane],[-7.48,-43.11,lane],[-7.5,-41.7,lane]],7);
@@ -1446,6 +1995,12 @@ for(const [x,y,w,d,a,n] of mapData.village){
  for(let x of [5,16,27,36]){
   b(chalk,x-1.13,-38.86,lane+.02,2.55,.13,.026);
   for(let s of [-1,1])b(chalk,x,-38.86+s*.43,lane+.02,1.32,.17,.028,-s*38)
+ }
+ for(const [m,{pos,idx,uv}] of strips){
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);
+  g.computeVertexNormals();b(m,0,0,0,1,1,1,0,g)
  }
  // Stone tips, vertical glass and terracotta returns at the two front stair cores.
  for(let side of [-1,1]){

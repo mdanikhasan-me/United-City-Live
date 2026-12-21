@@ -9,9 +9,9 @@ const url=process.env.UIU_URL||require('url').pathToFileURL(require('path').reso
  const routes=await p.evaluate(()=>{
    const u=(x,z)=>S.localToWorld(new THREE.Vector3(x,0,z)),h=(x,z)=>vec(hospitalPoint(x,z,0));
    const result={};setOpen(false);stopInput();tween=null;
-   function traverse(name,point,nodes){
+   function traverse(name,point,nodes,initialY=1.63){
     const [first,...rest]=nodes;
-    const a=point(...first);a.y=1.63;
+    const a=point(...first);a.y=initialY;
     cam.position.copy(a);previous.copy(a);keys.add('KeyW');
     let last=cam.position.y,min=last,max=last,peak=0,steps=0;
     for(const [x,z]of rest){
@@ -21,7 +21,7 @@ const url=process.env.UIU_URL||require('url').pathToFileURL(require('path').reso
       const target=from.clone().lerp(dest,i/count);target.y=cam.position.y;
       const dir=target.clone().sub(cam.position);dir.y=0;
       ctl.target.copy(cam.position).addScaledVector(dir.clone().normalize(),12);
-      walkCamera(dir.length()/Math.min(5.4+Math.max(0,cam.position.y-5)*.46,88));protectCamera(false);
+      walkCamera(dir.length()/walkSpeed());protectCamera(false);
       const miss=Math.hypot(target.x-cam.position.x,target.z-cam.position.z);
       if(miss>.005)throw Error(name+' blocked at '+[x,z,i,count,miss,cam.position.toArray()]);
       min=Math.min(min,cam.position.y);max=Math.max(max,cam.position.y);
@@ -39,6 +39,13 @@ const url=process.env.UIU_URL||require('url').pathToFileURL(require('path').reso
    if(impact(court(-44,-66),court(-44,-56))===1)throw Error('Former car gate should be closed');
    // The route and the vehicle are both expressed in the local gate frame.
    const loop=lanes.find(l=>l.kind==='court').points;
+   const local=loop.map(v=>[(v.x-19.45)*cos+(v.y+104.16)*sin,(v.y+104.16)*cos-(v.x-19.45)*sin]);
+   const crossings=[];
+   for(let i=1;i<local.length;i++){
+    const [x,y]=local[i],[,prev]=local[i-1],line=campusGates.line;
+    if((prev<line)!==(y<line))crossings.push([x<0?'west':'east',y>prev?'in':'out'])
+   }
+   if(JSON.stringify(crossings)!=='[["west","in"],["east","out"]]')throw Error('Bad gate flow '+JSON.stringify(crossings));
    for(const v of loop){
     const x=(v.x-19.45)*cos+(v.y+104.16)*sin;
     if(x< -37)throw Error('Traffic entered the former gate at '+x);
@@ -53,6 +60,30 @@ const url=process.env.UIU_URL||require('url').pathToFileURL(require('path').reso
    traverse('returnHall',u,[...hall].reverse());
    traverse('right',u,[[6,57],[6,51.31],[9.3,45.61],[9.3,37.2],[7.9,34.3]]);
    traverse('rear',u,[[-4.28,-58],[-4.28,-34.5]]);
+   const eye=f=>campusLevel(f)+S.position.y+1.63;
+   const east=[[-26,20.7]],westRun=[[10.85,11.1]];
+   for(let f=1;f<10;f++){
+    east.push([-22.51,20.7],[-22.51,26.72],[-20.67,26.72],[-20.67,20.7]);
+    const z=f%2?13.28:15.09;
+    westRun.push([f%2?10.85:18.26,z],[f%2?18.26:10.85,z]);
+   }
+   east.push([-20.67,17],[-4.5,17]);
+   for(const [name,nodes] of [['east',east],['west',westRun]]){
+    traverse(name+'Up',u,nodes,eye(1));
+    traverse(name+'Down',u,[...nodes].reverse(),eye(10));
+    if(Math.abs(result[name+'Up'][2]-eye(10))>.01||Math.abs(result[name+'Down'][2]-eye(1))>.01)
+     throw Error(name+' missed landing '+JSON.stringify(result));
+   }
+   traverse('frontBridge',u,[[7.8,26.3],[22,26.3]],eye(5));
+   traverse('backHall',u,[[6,10],[10.86,10],[21,10]],eye(4));
+   traverse('gallery',u,[[-7.1,17],[-7.1,42.2]],eye(5));
+   const wall=u(10.82,17.2),wing=u(8,17.2);wall.y=wing.y=eye(5);
+   if(impact(wing,wall)===1||approachHeight(wall)>0)throw Error('Phantom left return');
+   traverse('lobby',u,[[-20,6],[-20,-2],[-4.92,-2],[-4.92,-10],[7.83,-10],[7.83,-4],[20.4,-4],[20.4,6]],eye(4));
+   for(const f of [0,4,10])for(const [x,z] of [[-8.4,-8],[11.5,-14.3]]){
+    const a=u(1.5,z),b=u(x,z);a.y=b.y=eye(f);
+    if(impact(a,b)===1)throw Error('Walked through lift core '+[x,z,f]);
+   }
    traverse('canopy',h,[[-32.3,-76],[-32.3,-38.9],[38,-38.9],[38,-66],[33.53,-78.8],[33.53,-80]]);
    traverse('underground',h,[[-42.5,-76],[-42.5,-30.4],[44.1,-30.4],[44.1,-61],[33.6,-79]]);
    traverse('surface',h,[[-7.8,-76],[-2.3,-58],[-2.3,-53],[-7.5,-42],[-7.5,-39],[38,-39],[38,-66],[33.53,-78.8]]);

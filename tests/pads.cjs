@@ -8,7 +8,7 @@ try{
  const cdp=await p.context().newCDPSession(p);
  const touch=(type,...touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
  await p.goto(url);await p.waitForFunction('statusEl.hidden',null,{timeout:50000});
- await p.tap('#driveToggle');await p.waitForFunction('driving&&sound?.layers.length===13');
+ await p.tap('#driveToggle');await p.tap('#pickCar');await p.tap('#fromNorth');await p.waitForFunction('driving&&sound?.layers.length===13');
  await p.waitForTimeout(450);
  for(const [width,height]of [[390,844],[844,390],[320,568],[740,360]]){
   await p.setViewportSize({width,height});await p.waitForTimeout(300);
@@ -24,17 +24,25 @@ try{
   a=await input();assert(a.steer<-.45&&a.gas===1);
   if(process.env.UIU_SHOTS)await p.screenshot({path:process.env.UIU_SHOTS+'/touch-'+width+'.jpg',quality:93});
   await touch('touchCancel');await p.waitForTimeout(55);
-  assert.deepEqual(await input(),{steer:0,gas:0,brake:0,hand:0});
+  assert.deepEqual(await input(),{steer:0,gas:0,brake:0,hand:0,rear:0});
   await touch('touchStart',await point('brakePedal',3),await point('handPedal',4));await p.waitForTimeout(85);
   a=await input();assert(a.brake===1&&a.hand===1);
-  await touch('touchEnd');await p.waitForTimeout(55);assert.deepEqual(await input(),{steer:0,gas:0,brake:0,hand:0});
-  const gauge=await p.locator('#speed').boundingBox();
-  await p.touchscreen.tap(gauge.x+gauge.width/2,gauge.y+gauge.height/2);
-  assert(await p.evaluate(()=>!drivePaused&&$('driveMenu').hidden),'Tapping the speed paused the drive');
+  await touch('touchEnd');await p.waitForTimeout(55);assert.deepEqual(await input(),{steer:0,gas:0,brake:0,hand:0,rear:0});
+  await touch('touchStart',await point('rearPad',5));await p.waitForTimeout(65);
+  assert.equal((await input()).rear,1);await touch('touchCancel');
+  assert.equal((await input()).rear,0);
+  await p.tap('#hornPad');assert(await p.evaluate(()=>hornUntil>trafficClock));
+  assert.equal(await p.locator('#revScale,#bikeMeter,#speed,#bikeKph').count(),0);
+  assert(await p.locator('footer').isHidden());
+  await p.touchscreen.tap(width-55,62);
+  assert(await p.evaluate(()=>!drivePaused&&$('driveMenu').hidden),'The top right corner must stay clear');
   const menu=await p.locator('#pauseDrive').boundingBox(),map=await p.locator('#radar').boundingBox();
-  assert(menu.width>=44&&menu.height>=44&&menu.y<30&&menu.x+menu.width<=map.x);
+  assert(menu.width>=44&&menu.height>=44&&menu.y<30&&menu.y+menu.height<=map.y);
+  const wheel=await p.locator('#wheelPad').boundingBox();
+  if(width===320)assert(map.x+map.width<width*.29,'Keep the Porsche tail lights clear on short phones');
+  assert(map.x<32&&map.y+map.height<=wheel.y&&map.y>height*.28,'Minimap must sit above the steering pad, clear of controls');
   await p.tap('#pauseDrive');assert(await p.evaluate(()=>drivePaused));await p.tap('#resetDrive');
-  assert(await p.evaluate(()=>!drivePaused&&player.c.x===-76.5));
+  assert(await p.evaluate(()=>!drivePaused&&player.c.x===mapData.bashundhara.north[0][0]));
   console.log(width,height,'analog, pedals, cancel and reset passed');
  }
  assert.deepEqual(errors,[])

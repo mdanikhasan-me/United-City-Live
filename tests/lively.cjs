@@ -8,12 +8,20 @@ const url=process.env.UIU_URL||require('url').pathToFileURL(require('path').reso
  if(low)await p.addInitScript(()=>{Object.defineProperty(navigator,'hardwareConcurrency',{value:2});Object.defineProperty(navigator,'deviceMemory',{value:4})});
  p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,150))});
  await p.goto(url+'?view=uiu-junction');await p.waitForFunction('document.getElementById("status").hidden');
+ const cng=await p.evaluate(()=>{
+  const batch=movingBatches.get('cng');
+  return {count:[...movingBatches.values()].filter(b=>b.id==='cng').length,rows:batch.slots.length,
+   drivers:[...driverAt.values()].filter(v=>v.type===5).length,
+   shared:!batch.studio&&batch.slots.every(v=>v.pool===batch),image:batch.material.map.image.width};
+ });
+ assert.deepEqual(cng,{count:1,rows:cng.drivers,drivers:cng.drivers,shared:true,image:4096});
+ assert(cng.rows>0);
  const cdp=await p.context().newCDPSession(p);
  if(low)await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
  const delay=()=>p.waitForTimeout(200);
  const shot=async k=>{if(process.env.UIU_SHOTS)await p.screenshot({path:process.env.UIU_SHOTS+'/'+k+'.jpg',quality:93})};
  await p.evaluate(()=>setOpen(false));await delay();
- const state=()=>p.evaluate(()=>({time:trafficClock,on:live,drivers:drivers.length,bikes:drivers.filter(v=>v.type===7).length,parked:mapData.parkedRickshaws,verts:[...movingBatches.values()].reduce((t,g)=>t+g.mesh.count,0),eye:cam.position.toArray(),q:cam.quaternion.toArray()}));
+ const state=()=>p.evaluate(()=>({time:trafficClock,on:live,drivers:drivers.length,bikes:drivers.filter(v=>v.type===7).length,parked:mapData.parkedRickshaws,verts:[...movingBatches.values()].reduce((t,g)=>t+g.traffic.count,0),eye:cam.position.toArray(),q:cam.quaternion.toArray()}));
  const start=await state();assert(!start.on&&start.time===0&&start.verts>0);
  const sample=async moving=>p.evaluate(moving=>new Promise(resolve=>{
   const intervals=[];let prev=0;

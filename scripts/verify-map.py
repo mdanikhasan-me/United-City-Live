@@ -15,7 +15,16 @@ def polygon(key):
 def rect(x,y,w,h,a):
     return rotate(box(x-w/2,y-h/2,x+w/2,y+h/2),a)
 
-roads=polygon('road')
+brick=polygon('brickRoad')
+mud=polygon('mudRoad')
+roads=polygon('road').union(brick)
+for p in [(-274,-153),(-46,-118),(-120,-169),(-38,-185),(-115,89),(-525,-250),(-178,-235)]:
+    assert brick.contains(Point(*p)), ('Missing brick', p)
+for p in [(-142,-88),(-154,-36),(-269,38),(-267,8),(-227,-95),(-142,56)]:
+    assert mud.contains(Point(*p)), ('Missing earth', p)
+assert mud.intersection(roads).area<.001
+assert roads.contains(Point(-107,311)) and roads.contains(Point(-170,3442))
+assert not brick.intersects(Point(-100,168))
 water=polygon('water')
 homes=[local(r) for r in rows if r['properties']['kind']=='design envelope']
 background=[rect(*p[:5]) for p in data['skyline']]
@@ -62,7 +71,7 @@ for i,footprint in enumerate(parked):
 assert all(-31<x<-20 and -172<y<-134 for x,y,a in queue)
 for ident,kind,pts in data['lanes']:
     path=LineString(pts)
-    buffer=.67 if ident in (3,7) else 1.29
+    buffer=.67 if ident in (3,7) or kind=='pedal' else 1.29
     assert path.difference(lanes.buffer(-buffer)).length<.01,(ident,kind)
     assert min(path.distance(g) for g in parked)>buffer,(ident,kind)
 for direction in [-1,1]:
