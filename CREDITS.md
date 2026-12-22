@@ -42,8 +42,14 @@ The Madani Avenue displays use screenshots of the owner's projects from [Work](h
 
 ## Dhaka vehicles and motorcycle preview
 
-Traffic uses 78 lightweight models with 154 finishes, including 36 motorcycle models. The player bike and rider are adapted from the owner's KTM and Midnight Rider models. Their meshes are separate from the traffic pack.
+Traffic uses 78 models with 150 finishes, including 36 motorcycle models. The player bike and rider are adapted from the owner's KTM and Midnight Rider models. Their meshes are separate from the traffic pack.
 
 The KTM 1290 Super Duke R uses three recordings by Dramatic Cat (© 2021) from the [Sonniss GDC 2021–2023 collection](https://gamesounds.xyz/?dir=Sonniss.com%20-%20GDC%202021-2023%20-%20Game%20Audio%20Bundle/Dramatic%20Cat%20-%20KTM%201290%20Super%20Duke%20R%20-%202016%20V-twin%201301cc). The [Sonniss GDC bundle license](https://gamesounds.xyz/Sonniss.com%20-%20GDC%202021-2023%20-%20Game%20Audio%20Bundle/License.pdf) covers these sounds separately from the CC0 effects.
 
 The exterior takes provide the starter, idle and launch. The onboard engine microphone supplies acceleration, steady throttle and engine braking. RPM is estimated from harmonic spacing. To regenerate the edited bank, run `python scripts/duke-bank.py <folder-with-the-three-original-wavs>` with NumPy and SciPy installed.
+
+## United City landmarks and drive selection
+
+The exterior studies use the owner's street and aerial references, [United House](https://www.tbsnews.net/features/habitat/united-house-living-and-working-inside-nature-421238) and [Chef’s Table Courtside](https://unitedrealestatebd.com/project/chefs-table-courtside/). The building heights, setbacks, channel widths and kart entrance alignment are estimates.
+
+The loading screen, garage and starting point scenes were rendered in this game. The menus use Montserrat and the title uses Permanent Marker. The KTM display uses Barlow Condensed. The transparent vehicle previews were rendered from the same Porsche and KTM models used in the game. Their license texts are included in the standalone page and in the assets folder.

@@ -21,7 +21,7 @@ const url=process.env.UIU_URL||require('node:url').pathToFileURL(require('node:p
   console.log('Clock at simulated active times',day);
   assert.deepEqual(day.map(d=>d[0]),['06:00','06:00','12:00','16:48','18:00','00:00','04:48','06:00']);
   assert(day[2][1]===0&&Math.abs(day[3][1]-.5)<1e-6&&day[4][1]===1&&day[4][2]&&day[4][3]&&day[5][1]===1&&day[7][1]===0&&!day[7][2]);
-  await p.click('#driveToggle');await p.click('#pickBike');await p.click('#fromGate');
+  await p.click('#driveToggle');await p.click('#pickBike');await p.click('#advanceRide');await p.click('#fromGate');await p.click('#advanceRide');
   await p.waitForFunction('driving&&!waitingForGap&&roadMap');
   const snapshot=async key=>{
    if(process.env.UIU_SHOTS)await p.screenshot({path:process.env.UIU_SHOTS+'/'+key+'.jpg',quality:94})
@@ -42,9 +42,9 @@ const url=process.env.UIU_URL||require('node:url').pathToFileURL(require('node:p
   };
   await clearHud();
   await p.keyboard.press('p');
-  assert(await p.locator('#driveAttribution').isVisible());
+  assert(await p.locator('#driveAttribution').isHidden());
   await p.keyboard.press('Shift+Tab');
-  assert.equal(await p.evaluate(()=>document.activeElement.id),'driveAttribution');
+  assert.equal(await p.evaluate(()=>document.activeElement.id),'exitDrive');
   await p.keyboard.press('Tab');
   assert.equal(await p.evaluate(()=>document.activeElement.id),'continueDrive');
   const time=await p.evaluate(()=>{
@@ -88,6 +88,34 @@ const url=process.env.UIU_URL||require('node:url').pathToFileURL(require('node:p
   };
   const dusk=await change(1620,'dusk'),night=await change(180,'night'),dawn=await change(1800,'next-day');
   assert(dusk[0]>.45&&dusk[0]<.56&&night[0]===1&&night[1]&&dawn[0]===0&&!dawn[1]);
+  // Cross the streaming threshold, then reset during a second worker job.
+  // Verify real bitmap delivery, not just the existence of a Worker object.
+  const stream=await p.evaluate(async()=>{
+   const tick=()=>new Promise(requestAnimationFrame);
+   const first=roadMap;
+   const move=x=>{
+    const lane=laneAt(junctions[0].main,x);
+    Object.assign(player.c,{x,y:lane.y,v:0});savePose(player.c);drivingFrame(0);panelMap()
+   };
+   const bake=bakeMap;
+   let stalls=0;
+   bakeMap=(...args)=>{stalls++;return bake(...args)};
+   try{
+    move(first.x+105);
+    for(let i=0;i<240&&(painting||readyTile);i++)await tick();
+    const tile=roadMap;
+    const delivered=tile!==first&&Math.abs(tile.x-player.c.x)<1&&tile.buildings.length>0;
+    const redraws=stalls;
+    move(tile.x+105);
+    const pending=!!painting;
+    resetDrive();drivingFrame(0);panelMap();
+    const spawn=roadMap;
+    for(let i=0;i<240&&(painting||readyTile);i++)await tick();
+    return {delivered,redraws,pending,reset:!painting&&spawn===roadMap&&Math.abs(spawn.x-player.c.x)<1}
+   }finally{bakeMap=bake;resetDrive()}
+  });
+  console.log('Minimap worker',stream);
+  assert.deepEqual(stream,{delivered:true,redraws:0,pending:true,reset:true});
   const impact=await p.evaluate(()=>{
    // Replay a real moving actor, using the same driver plan and render
    // clock as a live ride. Stop the isolated test with the page.

@@ -2,15 +2,15 @@
 // Keep the tyre simulation independent of camera cadence.
 function makeCar(roadEdges,bike=false){
  const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
- const rest={v:0,lateral:0,yaw:0,steer:0,keyTime:0,rpm:900,ax:0,ay:0,grade:0,
+ const rest={lower:false,v:0,lateral:0,yaw:0,steer:0,keyTime:0,cornerIntent:0,rpm:900,ax:0,ay:0,grade:0,
   throttle:0,brake:0,boost:0,brakeHold:0,shift:0,gear:1,roll:0,pitch:0,
   rollRate:0,pitchRate:0,spin:0,dirt:0,slip:0,hit:0,distance:0,
   strike:0,impactX:0,impactY:0,impactSide:0,impactFront:0,impactPower:0,impactType:-1,impactLoss:0,
   settling:0,scrub:0,contactTime:0,loadShift:0,frontSlip:0,rearSlip:0,impactAge:1,impactTurn:0};
  const c={x:0,y:0,angle:0,half:bike?1.044:2.13,width:bike?.406:.91,...rest};
  const cells=new Map(),byCell=(x,y)=>Math.floor(x/16)*4096+Math.floor(y/16);
- function obstacle(x,y,a,h,w,parked=false,contact=null,curb=false){
-  const o={x,y,angle:a,half:h,width:w,parked,contact,curb};
+ function obstacle(x,y,a,h,w,parked=false,contact=null,curb=false,level=0){
+  const o={x,y,angle:a,half:h,width:w,parked,contact,curb,level};
   const r=Math.hypot(h,w)+3;
   for(let i=Math.floor((x-r)/16);i<=Math.floor((x+r)/16);i++)
    for(let j=Math.floor((y-r)/16);j<=Math.floor((y+r)/16);j++){
@@ -56,8 +56,8 @@ function makeCar(roadEdges,bike=false){
  // Match the rendered parking row and its day/night schedule. Cars on
  // the elevated garage floor don't block the road underneath.
  if(typeof parking!=='undefined'){
-  for(const p of parking)if(p.elevation<1.5)
-   obstacle(p.x,p.y,p.angle,p.contact.half,p.contact.width,!p.night,p.contact)
+  for(const p of parking)if(p.elevation<1.5&&p.elevation>garageLevel-.15)
+   obstacle(p.x,p.y,p.angle,p.contact.half,p.contact.width,!p.night,p.contact,false,p.elevation< -1?-1:1)
  }else for(const [rows,h,w,parked] of [[mapData.parkedRickshaws,1.29,.52,true],[mapData.opposite,5.31,1.39],[mapData.privateCars,2.45,1.02,true],
   [[[22.4,-175,102.95]],6.06,1.44],[[[37.02,-171.64,102.95],[51.64,-168.28,102.95]],6.06,1.44,true]]){
   for(const [x,y,a] of rows)obstacle(x,y,a*Math.PI/180,h,w,parked)
@@ -75,6 +75,12 @@ function makeCar(roadEdges,bike=false){
  }
  const cos=Math.cos(12.95*Math.PI/180),sin=Math.sin(12.95*Math.PI/180);
  function paved(x,y){
+  if(hospitalSurface(x,y,c.lower)!==undefined)return true;
+  if(x> -144&&x< -112&&y>181&&y<205){
+   const dx=x+126,dy=y-193;
+   const e=.99144486*dx+.13052619*dy,n=.99144486*dy-.13052619*dx;
+   if(e> -16&&e<12&&Math.abs(n)<8.9)return true
+  }
   for(const d of madaniDecks)if(Math.abs(x-d.x)<d.half+2&&Math.abs(y-d.y)<21){
    const n=(y-d.y)*d.c-(x-d.x)*d.s;
    if(n> -6.6&&n<bridgeSection.outer&&Math.abs((x-d.x)*d.c+(y-d.y)*d.s)<=d.half+.05)return true
@@ -93,6 +99,20 @@ function makeCar(roadEdges,bike=false){
   return +!paved(c.x+x*e-y*n,c.y+y*e+x*n)
  }
  for(const [x,y,a,l,k] of mapData.walls)if(!(k===0&&y>144&&x< -47)&&!canteenOpening(x,y,k))obstacle(x,y,(a-90)*Math.PI/180,l/2,.15);
+ // A single collider per straight run of tyres, split at the two gates.
+ for(let i=0;i<mapData.tire.length;){
+  const [x,y,a,l]=mapData.tire[i++],yaw=a*Math.PI/180;
+  let end=l*.5;
+  while(i<mapData.tire.length){
+   const [u,v,b,w]=mapData.tire[i];
+   if(b!==a)break;
+   const d=(u-x)*Math.cos(yaw)+(v-y)*Math.sin(yaw);
+   if(d<end-.015||d>end+w*.5+.075||d>10)break;
+   end=d+w*.5;i++
+  }
+  const mid=(end-l*.5)*.5;
+  obstacle(x+mid*Math.cos(yaw),y+mid*Math.sin(yaw),yaw-Math.PI/2,(end+l*.5)*.5,.35)
+ }
  for(const [x,y,u,v] of mapData.fieldRing)obstacle((x+u)*.5,(y+v)*.5,Math.atan2(x-u,v-y),Math.hypot(x-u,y-v)*.5,.15);
  // Use only planted trees in the full scene. The isolated physics tests
  // load the map without constructing the visual district.
@@ -119,10 +139,34 @@ function makeCar(roadEdges,bike=false){
  if(typeof solids!=='undefined')for(const b of solids){
   if(b.cameraOnly||b.base>1.5||b.h<1.9)continue;
   const pad=b.padding??.88;
-  obstacle(b.x,b.y,b.angle*Math.PI/180,b.d-pad,b.w-pad,b.parked)
+  obstacle(b.x,b.y,b.angle*Math.PI/180,b.d-pad,b.w-pad,b.parked,null,false,b.hospital?1:0)
  }
  for(const [x,y,w,h,a] of mapData.skyline.concat(mapData.linkLots))obstacle(x,y,a*Math.PI/180,h/2,w/2);
 
+ // Level 0 spans both storeys. +1 is the court, -1 the B1 aisle.
+ function barrier(x,n,w,d,level=0,a=0){
+  const [e,y]=hospitalPoint(x,n);
+  obstacle(e,y,Math.PI/18+a,d/2,w/2,false,null,false,level)
+ }
+ // Retaining walls, basement returns, and the clear cross-aisle.
+ for(const [x,from,to] of [[-45.73,-68,-26],[-39.2,-68,-39],[40.55,-61,-39],[47.66,-61,-26]])
+  barrier(x,(from+to)/2,.29,to-from);
+ barrier(1,-26,94,.26,-1);
+ barrier(.6,-39.1,79.7,.28,-1);
+ for(let x=-36;x<40;x+=8)for(const n of [-40,-24])barrier(x,n,.57,.66,-1);
+ for(const [a,b] of [[-39.22,-35.59],[-29,-5.59],[1.4,35]])barrier((a+b)/2,-58,b-a,.31,1);
+ for(const x of [-35.77,-28.86])barrier(x,-55.05,.29,25.9,1);
+ barrier(35.12,-54,.24,24,1);barrier(40.91,-51.5,.24,19,1);
+ for(const x of [-39.2,40.65])barrier(x,-35.6,.28,7.1,1);
+ const [foot,top]=hospitalRoutes[1].path;
+ const dx=top[0]-foot[0],dn=top[1]-foot[1];
+ for(const sign of [-1,1])barrier((top[0]+foot[0])/2+sign*3.51,(top[1]+foot[1])/2,.19,Math.hypot(dx,dn),1,Math.atan2(-dx,dn));
+ for(const x of [-28,-10])for(const n of [-34,-42])barrier(x,n,1.11,1.11,1);
+ barrier(-18,-48.56,17.36,8.6,1);
+ barrier(-18,-48.56,14,12.2,1);
+ barrier(-19,-35.4,15.7,.19,1);
+ barrier(18.2,-50.31,32.9,15.91,1);
+ barrier(22,-34.34,36,3.15,1);
  // The painted handlebars are wide only at the rider's hands. A short
  // front tyre and a narrow tail can clear a bumper before the bars arrive.
  const bikeBody=roadHull([[-1.043,.078],[-.71,.255],[-.15,.30],[.18,.406],[.355,.406],[.56,.13]]);
@@ -170,7 +214,7 @@ function makeCar(roadEdges,bike=false){
   if(minimum>depth){depth=minimum;nx=ax;ny=ay;hitShape=shape;hitOffset=offset}
  }
  function overlap(o,phase=1){
-  if(o.parked&&quietHours)return false;
+  if(o.parked&&quietHours||o.level===1&&c.lower||o.level===-1&&!c.lower)return false;
   const body=o.contact,h=body?.half??o.half,w=body?.width??o.width??vehicleWidths[o.type];
   const pose=o.lane?trafficPose(o,phase,otherPose):o;
   const x=c.x-pose.x,y=c.y-pose.y,r=h+w+c.half+c.width+.25;
@@ -341,22 +385,19 @@ function makeCar(roadEdges,bike=false){
   c.loadShift=smooth(c.loadShift,transfer,bike?23:17);
   const frontShare=staticFront-c.loadShift/9.81;
   const frontLimit=mass*9.81*frontShare*grip,rearLimit=mass*9.81*(1-frontShare)*grip;
-  // Ease a key press into full lock. Analogue steering already carries
-  // its own magnitude, so the thumb wheel goes straight to the rack.
-  // Reduce the first few degrees of a highway tap. Retain parking lock
-  // and reach full steering authority with a held input.
-  const lock=bike?.475/(1+.029*speed*speed)+.002:.575/(1+.0142*speed*speed)+.006;
+  // Ease keyboard taps into full lock. Thumb steering is already analogue.
+  const lock=bike?.526/(1+.026*speed*speed)+.0016:.575/(1+.0142*speed*speed)+.006;
   c.keyTime=keyboard&&turn?Math.sign(turn)*Math.min(.22,Math.max(0,c.keyTime*turn)+dt):0;
   const t=Math.abs(c.keyTime)/.22;
   const precision=clamp((speed-4)/12,0,1);
-  // Keep short corrections precise. Carry some steering authority through a
-  // quick left-right weave instead of making every reversal start at zero.
   const changing=turn*c.yaw<0&&speed>5;
-  const trim=bike?.36+.34*precision:(hand?.63:.665)*precision;
+  const trim=bike?.51+.24*precision:hand?.63*precision:.16+.505*precision;
   const ease=t*t*(3-2*t);
-  const keyGain=1-trim*(1-ease)*(changing?.66:1);
-  const input=turn*(keyboard?keyGain:bike?.76+.24*Math.abs(turn):1);
-  const steerRate=bike?(turn===0?18:c.steer*turn<0?23:16.8-3*precision):hand?18.2-speed*.072:!turn?22.8:c.steer*turn<0?29:20.35-speed*.099;
+  // A rapid left-right pair should finish close to parallel. Extra lock
+  // during a reversal used to leave the car turning across the next lane.
+  const keyGain=1-trim*(1-ease)*(changing?1.04:1);
+  const input=turn*(keyboard?keyGain:bike?.71+.29*Math.abs(turn):1);
+  const steerRate=bike?(!turn?23:c.steer*turn<0?24:20-2*precision):hand?18.2-speed*.072:!turn?24:c.steer*turn<0?24:21.7-speed*.078;
   c.steer=smooth(c.steer,input*lock,steerRate*(1-.25*c.dirt));
   const geometric=c.v*Math.tan(c.steer)/wheelbase;
   const slipF=c.steer*sign-Math.atan2(c.lateral+lf*c.yaw,Math.max(speed,2));
@@ -366,7 +407,10 @@ function makeCar(roadEdges,bike=false){
   const corner=clamp(Math.abs(geometric)*speed/(10*grip),0,1);
   const traction=clamp((Math.abs(slipR)-.035)/.095,0,1);
   const frontCap=frontLimit*(.96-.2*corner);
-  const rearCap=rearLimit*(hand?.98:.98-.22*corner-.23*traction);
+  // Ease rear brake pressure as the fork loads up. Reserve side force
+  // before a full lean or hard trail brake can saturate the rear tyre.
+  const reserve=c.brake*clamp((speed-4)/8,0,1)*Math.max(corner,traction);
+  const rearCap=rearLimit*(hand?.98:.98-.22*corner-.23*traction-reserve*(bike?.23:.125));
   // Help Space hold the car in a parking manoeuvre. At driving speed
   // only the rear axle locks so the driver can still rotate the car.
   const parkingForce=sign*hand*mass*2.94*clamp((6-speed)/2,0,1);
@@ -385,7 +429,7 @@ function makeCar(roadEdges,bike=false){
   const fy=frontGrip*Math.tanh(c.frontSlip*(bike?14.4:12.6));
   const ry=rearGrip*Math.tanh(c.rearSlip*(bike?15.7:14.1))*(1-hand*.62);
   // Resolve gravity along the road tangent. Hold at rest for parking.
-  const grade=speed>.3?roadSlope(c.x,c.y,-headingX,headingY):0;
+  const grade=speed>.3?driveGrade(c.x,c.y,-headingX,headingY,c.lower,bike?.741:1.14):0;
   c.grade=grade;
   const ax=(frontX+rearX-drag-fy*Math.sin(c.steer))/mass-9.81*grade;
   const ay=(fy*Math.cos(c.steer)+ry)/mass;
@@ -401,7 +445,12 @@ function makeCar(roadEdges,bike=false){
   const angular=(lf*fy*Math.cos(c.steer)-lr*ry)/(bike?190:1540)+correction;
   c.yaw=clamp((c.yaw+angular*dt)*low+geometric*(1-low),-2.15,2.15);
   c.lateral=clamp((c.lateral+(ay-c.yaw*c.v)*dt)*low+lr*geometric*(1-low),-10,10);
-  if(!hand&&speed>7)c.lateral*=Math.exp(-dt*2.15*(1-corner));
+  if(!hand&&speed>7){
+   // Damp residual sideslip as steering is released, most strongly when
+   // braking into a bend. Leave deliberate handbrake slides independent.
+   const settle=2.15*(1-corner)+reserve*(bike?2.6:1.75)+traction*clamp((speed-19)/18,0,1)*1.8;
+   c.lateral*=Math.exp(-dt*settle)
+  }
   if(c.settling&&speed<4){c.yaw*=Math.exp(-dt*5.2);c.lateral*=Math.exp(-dt*3.1)}
   const v=c.v+(ax+c.yaw*c.lateral*low)*dt;
   c.v=clamp((v*c.v<0&&Math.abs(pull)<500||Math.abs(v)<.055&&Math.abs(pull)<220)?0:v,-10,65);
@@ -428,6 +477,7 @@ function makeCar(roadEdges,bike=false){
     edge.y=c.y>maxY?limit-.92+edge.width:-735-Math.abs(y)*c.half-Math.abs(x)*c.width-edge.width;
     resolve(edge,x,y)
    }
+   c.lower=garageRoute(c.x,c.y,c.lower);
    const obstacles=cells.get(byCell(c.x,c.y));
    if(obstacles)for(const o of obstacles)resolve(o,x,y);
    for(const v of near)resolve(v,x,y,at);
@@ -435,10 +485,15 @@ function makeCar(roadEdges,bike=false){
   }
   // Use tyre forces for weight transfer, excluding collision impulses.
   c.ax=ax;c.ay=ay*low+geometric*c.v*(1-low);
-  // A small steering tap should change the line without throwing the rider over.
-  const cornerLoad=bike?(.72*c.v*c.yaw+.28*c.ay):0;
-  // Lean into sustained lateral acceleration. Unwind at walking pace.
-  const bank=bike?-clamp(.81*Math.atan(cornerLoad/9.81),-.58,.58)*clamp((speed-1.4)/5,0,1):clamp(c.ay*.0065,-.062,.062);
+  // Accumulate signed corner intent on the tyre clock. A lane trim still
+  // steers immediately, without a full rider animation on a key tap.
+  let bank=clamp(c.ay*.0065,-.062,.062);
+  if(bike){
+   c.cornerIntent=smooth(c.cornerIntent,turn,turn*c.cornerIntent<0?14:turn?7.2:10);
+   const demand=THREE.MathUtils.smoothstep(Math.abs(c.cornerIntent),.11,.74);
+   const load=.86*c.v*c.yaw+.14*c.ay;
+   bank=-clamp(.87*Math.atan(load/9.81),-.60,.60)*demand*THREE.MathUtils.smoothstep(speed,1.8,7.3)
+  }
   c.rollRate+=((bank-c.roll)*(bike?131:174)-(bike?19.5:17.8)*c.rollRate)*dt;
   c.pitchRate+=(((bike?clamp(-ax*.0042,-.028,.046):clamp(-ax*.0056,-.049,.049))-c.pitch)*(bike?168:218)-(bike?16.8:20.8)*c.pitchRate)*dt;
   c.roll=clamp(c.roll+c.rollRate*dt,bike?-.61:-.112,bike?.61:.112);

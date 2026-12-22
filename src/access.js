@@ -25,6 +25,7 @@ function groveClearing(x,n){
  return x>121&&x<138&&n> -310&&n< -243&&groveSpots.some(([,u,v,w,d])=>((x-u)/w)**2+((n-v)/d)**2<1)
 }
 
+let bankReeds;
 // Jhao Bon. Clumps share three meshes, with darker roots and seed heads
 // only on some stands. Heights and positions are packed in decimetres.
 {
@@ -95,5 +96,6 @@ function groveClearing(x,n){
   if(k===3)brush(leaves[1+Math.floor(rand()*4)],x,y,.33*h-.1,1.97,1.53,h*.96,a,bush);
   else brush(grass,x,y,-.108,rr(.85,1.36),rr(.85,1.36),h,a,clumps[k])
  }
+ bankReeds={grass,clumps};
  seed=saved;finish()
 }

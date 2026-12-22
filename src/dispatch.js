@@ -27,7 +27,8 @@ const vans=['noah','voxy','hiace','xpander','ambulance','leguna','ace','noah','h
 const utilityCars=['cross','vezel','crv','chr','dmax','hilux','elf','tanker','vezel','cross'];
 const premiumCars=['prado','x5','range','lc300','harrier','eclass','g63','lx570','alphard'];
 const deliveries=['lpt','ranger','lpt','elf','lpt','ranger','tanker','lpt'];
-const busBodies=['bus','lp909','lp709','coaster'];
+// The depot dispatches a specific service, independent of fleet paint order.
+const busBodies=['uiuAC','uiuShuttle','coaster','bus'];
 const commuterBikes=Array.from({length:36},(_,i)=>'m'+String(1+(17*i)%36).padStart(2,'0'));
 const lineup=[passengerCars,vans,utilityCars,deliveries,busBodies,['cng'],['pedal'],commuterBikes];
 let rowsAssigned=0;
@@ -42,9 +43,9 @@ function assignFleet(){
  let special=0;
  for(const v of rows){
   const list=lineup[v.type];
-  const id=premium.has(v)?premiumCars[special++%premiumCars.length]:list[counters[v.type]++%list.length];
+  const id=v.coach===2?'bus':v.coach===1?'uiuAC':v.coach===3?(v.phase===0?'coaster':'uiuShuttle'):premium.has(v)?premiumCars[special++%premiumCars.length]:list[counters[v.type]++%list.length];
   const spec=dhakaCatalog[id],size=spec.size;
-  v.asset=id;v.coat=(fleetCounts.get(id)||0)%2;v.serial=rowsAssigned++;
+  v.asset=id;v.coat=spec.alt?(fleetCounts.get(id)||0)%2:0;v.serial=rowsAssigned++;
   v.premiumZone=north(v);
   fleetCounts.set(id,(fleetCounts.get(id)||0)+1);
   // A model can be shorter than the existing safety envelope. Preserve its proportions.
@@ -58,7 +59,7 @@ function assignFleet(){
 assignFleet();
 function parkVehicle(id,x,y,a,elevation,night=false){
  const m=new THREE.Matrix4().makeRotationY(a*rad).setPosition(-x,elevation,y);
- const spec=dhakaCatalog[id],coat=(fleetCounts.get(id)||0)%2;
+ const spec=dhakaCatalog[id],coat=spec.alt?(fleetCounts.get(id)||0)%2:0;
  fleetCounts.set(id,(fleetCounts.get(id)||0)+1);
  parking.push({asset:id,pose:m,night,coat,serial:rowsAssigned++,fit:1,x,y,angle:a*rad,elevation,contact:vehicleHull(id,spec,1)});
  const [w,,l]=spec.size,shadow=m.clone().scale(new THREE.Vector3(w*1.34,1,l*1.23));
@@ -71,4 +72,4 @@ function car(x,y,a,elevation=0){
  parkVehicle(parkingModels[parkedIndex++%parkingModels.length],x,y,a,.102+elevation)
 }
 for(const [x,y,a] of mapData.parkedRickshaws)parkVehicle('pedal',x,y,a,.102);
-for(const [x,y,a] of [[22.4,-175,102.95],...mapData.opposite])parkVehicle('lp909',x,y,a,.102,true);
+for(const [x,y,a] of [[22.4,-175,102.95],...mapData.opposite])parkVehicle('uiuAC',x,y,a,.102,true);

@@ -30,7 +30,7 @@ const server=http.createServer((req,res)=>{
    await p.goto((buffered?offline:'http://127.0.0.1:'+server.address().port+'/')+'?ride=bike');
    await p.waitForFunction('statusEl.hidden');
    const enter=async choice=>{
-    await p.click('#'+choice);await p.click('#fromNorth');
+    await p.click('#'+choice);await p.click('#advanceRide');await p.click('#fromNorth');await p.click('#advanceRide');
     await p.waitForFunction('driving&&!waitingForGap&&sound?.ctx.state==="running"');
     await p.waitForTimeout(340)
    };
@@ -42,23 +42,17 @@ const server=http.createServer((req,res)=>{
    if(!buffered){
     assert(requested.some(f=>f.startsWith('road-'))&&!requested.some(f=>f.startsWith('drive-')));
     const size=await p.evaluate(()=>{let max=0;model.car.traverse(o=>{if(o.material?.map)max=Math.max(max,o.material.map.image.width)});return max});
-    assert(size<=1024&&size>=512);
-    // Each distant triangle must use the same transform slot at all
-    // three vertices. Verify the reduced draw against the visible fleet.
+    assert.equal(size,2048,'Four CPU cores must still load the full KTM');
+    const bike=requested.filter(f=>f.startsWith('ktm-'));
+    assert.equal(bike.length,1);
+    assert(fs.readFileSync('dist/'+bike[0]).equals(fs.readFileSync('assets/ktm.glb')));
+    // Each visible vehicle must use its own complete mesh at every distance.
     const coverage=await p.evaluate(()=>{
      const active=[...drivers,...parking,...districtLife.bikes].filter(v=>v.visible);
-     const g=distant.mesh.geometry,ids=g.attributes.serial.array,idx=g.index.array;
-     const actual=new Set();
-     for(let i=0;i<g.drawRange.count;i+=3){
-      const id=ids[idx[i]];
-      if(id!==ids[idx[i+1]]||id!==ids[idx[i+2]])throw Error('Mixed vehicle transforms');
-      actual.add(id)
-     }
-     const near=[...movingBatches.values()].reduce((n,{traffic})=>n+traffic.count,0);
-     const far=active.filter(v=>v.distant);
-     return [near+actual.size,active.length,far.every(v=>actual.has(v.serial)),actual.size]
+     const drawn=[...movingBatches.values()].reduce((n,{traffic})=>n+traffic.count,0);
+     return [drawn,active.length,active.every(v=>v.pool.id===v.asset&&v.pool.traffic.geometry.index.count===dhakaCatalog[v.asset].traffic.t*3)]
     });
-    assert(coverage[0]===coverage[1]&&coverage[2]&&coverage[3]>0,JSON.stringify(coverage))
+    assert(coverage[0]===coverage[1]&&coverage[0]>0&&coverage[2],JSON.stringify(coverage))
    }
    const stats=await p.evaluate(async()=>{
     const meter=window.rideMeter=sound.ctx.createAnalyser();meter.fftSize=2048;

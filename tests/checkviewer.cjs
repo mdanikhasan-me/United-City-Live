@@ -44,6 +44,74 @@ if(useGL){
 }
 
 const tests=`
+function checkDrive(){
+ const previousDrivers=drivers.splice(0);
+ const feeder=[[433,234],[414,231.5],[405,230],[401.7,228],[399.7,224],[400.1,211],[402.27,189],[406.4,147],[408.44,126],[407.9,123],[404.23,121.9],[396,120.91],[311,107.1],[286,102.15],[282.5,102.61],[279.7,105],[276,118],[271,139],[266.36,162.98],[265,170],[264.18,174.9]];
+ const approach=junctions[1].main,turnIn=laneAt(approach,356);
+ const viaUturn=[[turnIn.x,turnIn.y],...approach.branch.points.map(p=>[p.x,p.y]),...feeder];
+ const track=mapData.track.map(r=>r.slice(0,2));
+ const north=[[232,210.4],[219,208.7],[211,207.7],[207.8,206.6],[205.85,204.3],[205.62,198.3],[206.62,190]];
+ const court=[[-32.3,-76],[-32.3,-46],[-31.85,-42.9],[-30.4,-40.3],[-28,-39],[-24,-38.8],[31,-38.8],[35.6,-39.6],[37.46,-41.87],[38,-45.5],[38,-65],[33.53,-78]].map(([x,y])=>hospitalPoint(x,y));
+ const lower=[[-42.5,-75],[-42.5,-38.6],[-41.7,-34.7],[-39.65,-32.2],[-37.5,-30.9],[-34,-30.5],[36,-30.5],[39,-30.77],[41.92,-32.2],[43.8,-35.41],[44.1,-38.6],[44.1,-59],[42.7,-63],[33.7,-78]].map(([x,y])=>hospitalPoint(x,y));
+ const results=[];
+ const station=(n,sign)=>[-10,10].map(u=>[-126+u*sign*Math.cos(7.5*rad)-n*Math.sin(7.5*rad),193+u*sign*Math.sin(7.5*rad)+n*Math.cos(7.5*rad)]);
+ for(const bike of [true,false]){
+  const car=makeCar(edges,bike),c=car.c;
+  for(const [name,waypoints] of Object.entries({north,feeder,viaUturn,lap:[...track.slice(40),...track.slice(0,41)],court,lower,lpgFront:station(-1.99,1),lpgRear:station(3.22,-1)})){
+   const pts=[];
+   for(let i=1;i<waypoints.length;i++){
+    const [a,b]=waypoints[i-1],[x,y]=waypoints[i],n=Math.ceil(Math.hypot(x-a,y-b)*6);
+    for(let j=0;j<n;j++)pts.push([a+(x-a)*j/n,b+(y-b)*j/n])
+   }
+   const [x,y]=pts[0];
+   car.spawn();Object.assign(c,{x,y,v:3,angle:Math.atan2(x-pts[1][0],pts[1][1]-y)});car.refresh();
+   let at=0,maxDirt=0,peak=0,top=-1,low=5;
+   const delta=i=>Math.hypot(pts[i][0]-c.x,pts[i][1]-c.y);
+   for(let j=0;j<27000&&at<pts.length-5;j++){
+    while(at<pts.length-1&&delta(at+1)<delta(at))at++;
+    const k=Math.min(pts.length-1,at+(bike?16:20));
+    const err=Math.atan2(c.x-pts[k][0],pts[k][1]-c.y)-c.angle;
+    const yaw=Math.sin(err),turn=THREE.MathUtils.clamp(yaw*3.4,-1,1);
+    const desired=name==='lap'?2.82:4.18;
+    car.step(1/120,Math.min(1,Math.max(0,.094+(desired-c.v)*.46)),Math.min(1,Math.max(0,(c.v-desired-.21)*.42)),turn,0);
+    if(c.strike||delta(at)>3)break;
+    maxDirt=Math.max(maxDirt,c.dirt);peak=Math.max(peak,delta(at));
+    const h=wheelHeight(c.x,c.y,c.lower);top=Math.max(top,h);low=Math.min(low,h)
+   }
+   const result={bike,name,at,n:pts.length,hits:c.strike,x:c.x,y:c.y,dirt:maxDirt,travel:c.distance,peak,top,low};
+   results.push(result)
+  }
+ }
+ drivers.push(...previousDrivers);
+ return results
+}
+
+for(const run of checkDrive()){
+ assert(run.at>=run.n-5&&!run.hits&&run.dirt<.01,JSON.stringify(run));
+ if(run.name==='court')assert(run.top>1.5&&run.low<.05);
+ if(run.name==='lower')assert(run.low< -1.9&&run.top<.12)
+}
+console.log('Both vehicles drove the complete track, both gate approaches, both directions from Madani, upper court, B1 and both LPG lanes');
+// The tyres can pass over a collision patch even when the asphalt has
+// disappeared under the grass. Probe the finished circuit all the way round.
+{
+ const mesh=world.children.find(o=>o.name==='Kart circuit');
+ const ray=new THREE.Raycaster(new THREE.Vector3(),new THREE.Vector3(0,-1,0));
+ let worst=0,probes=0;
+ for(let i=0;i<mapData.track.length;i++){
+  const [x,y]=mapData.track[i],[u,v]=mapData.track[(i+1)%mapData.track.length];
+  const steps=Math.ceil(Math.hypot(u-x,v-y)/.32);
+  for(let j=0;j<steps;j++){
+   const e=x+(u-x)*j/steps,n=y+(v-y)*j/steps;
+   ray.ray.origin.set(-e,6,n);
+   const hit=ray.intersectObject(mesh)[0];
+   assert(hit,'Missing asphalt at '+[e,n]);
+   worst=Math.max(worst,Math.abs(hit.point.y-.1-roadHeight(e,n)));probes++
+  }
+ }
+ assert(worst<.01,'Track profile mismatch '+worst);
+ console.log('Kart track',probes,'height samples, max error',worst.toFixed(5),'m')
+}
 // Check the actual world-space batches, including both stair approaches.
 function campusSurface(material) {
  const draw=allDraws.find(({o})=>o.material===material&&!o.isInstancedMesh);
@@ -247,7 +315,7 @@ const premiumZone=slots.filter(v=>v.premiumZone);
 assert.equal(premiumZone.filter(v=>dhakaCatalog[v.asset].premium).length,Math.round(premiumZone.length*.2));
 assert.equal(slots.filter(v=>dhakaCatalog[v.asset].premium&&!v.premiumZone).length,0);
 assert.equal(new Set(drivers.filter(v=>v.type===7).map(v=>v.asset)).size,36);
-assert.equal(Object.values(dhakaCatalog).filter(v=>v.alt).length,76);
+assert.equal(Object.values(dhakaCatalog).filter(v=>v.alt).length,72);
 assert(slots.some(v=>v.asset==='m36'));
 for(const v of slots){
  assert(dhakaCatalog[v.asset]);
@@ -303,8 +371,8 @@ if(!useGL){
  assert.equal(pack.toString('ascii',startOfSheet+8,startOfSheet+12),'WEBP');
  assert(pack.length<3500000);
  for(const [id,spec] of Object.entries(dhakaCatalog)){
-  for(const [x,y,n] of [spec.map,spec.alt].filter(Boolean)){
-   assert(n<=384&&x>=4&&y>=4&&x+n<=4096&&y+n<=2048,id);
+  for(const [x,y,n,h=n] of [spec.map,spec.alt].filter(Boolean)){
+   assert(n<=(spec.service?1016:392)&&x>=4&&y>=4&&x+n<=4096&&y+h<=4096,id);
    assert(!tiles.has(x+','+y));tiles.add(x+','+y)
   }
   {
@@ -327,7 +395,13 @@ if(!useGL){
    if(id==='cng')assert(size.x<vehicleWidths[5]*2+.03&&size.z<=2.8);
   }
  }
- assert.equal(tiles.size,154);console.log('Checked 78 traffic models, 154 atlas tiles and',slots.length,'vehicle slots');
+ assert.equal(tiles.size,150);
+ const campusBuses=parking.filter(v=>dhakaCatalog[v.asset].service);
+ assert.equal(campusBuses.length,mapData.opposite.length+3);
+ assert(campusBuses.every(v=>dhakaCatalog[v.asset].service==='UIU'&&!v.coat));
+ assert(busDepot.every(v=>dhakaCatalog[v.asset].service===(v.coach===2?'BRTC':'UIU')));
+ assert(slots.filter(v=>v.asset==='bus').every(v=>!v.coat));
+ console.log('Checked 78 traffic models, 150 atlas tiles and',slots.length,'vehicle slots');
  for(const item of allDraws)if(item.raw){
   const o=item.o;
   for(let i=0;i<o.count;i++){
@@ -343,8 +417,9 @@ if(!useGL){
   const q=vec(views[k][0]),dest=safePose(q);assert(impact(dest,dest)===1,k);
  }
  for(let j=0;j<1000;j++){
-  let b=solids[j%solids.length],p=new THREE.Vector3(-b.x+2*b.w+120,2,b.y),q=new THREE.Vector3(-b.x,2,b.y);
-  if(!b.base)assert(impact(p,q)<1,'entry detected');
+  const b=solids[j%solids.length],height=Math.min(2,b.h-.05);
+  const p=new THREE.Vector3(-b.x+2*b.w+120,height,b.y),q=new THREE.Vector3(-b.x,height,b.y);
+  if(!b.base)assert(impact(p,q)<1,'Missed collision at '+[b.x,b.y,height]);
  }
  console.log('verified movement, 1000 collision probes, time blend and location search')
 }

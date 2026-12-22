@@ -1,16 +1,16 @@
 'use strict';
 const $=k=>document.getElementById(k),canvas=$('c'),statusEl=$('status');
 window.addEventListener('error',e=>{statusEl.hidden=false;statusEl.textContent=e.message||'This scene requires WebGL.'});
-// Mobile browsers can report many cores but omit a memory hint.
-const handheld=(globalThis.navigator?.maxTouchPoints||0)>0&&Math.min(innerWidth,innerHeight)<=600;
-const constrained=handheld||(globalThis.navigator?.hardwareConcurrency||8)<=4||(globalThis.navigator?.deviceMemory||8)<=4;
-const driveRange=638;
+const driveRange=677;
 const R=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false});
+// Only WebGL 1 needs the compatibility path. Device hints and frame
+// timings never change a running game's rendering settings.
+const constrained=R.capabilities.isWebGL2===false;
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;
 const root=new THREE.Scene(),S=new THREE.Group(),cam=new THREE.PerspectiveCamera(46,1,.38,6500),ctl={target:new THREE.Vector3()};
 const hemi=new THREE.HemisphereLight(0xfffaff,0xc2b6a2,.67),sun=new THREE.DirectionalLight(0xffedd1,1.01);root.add(hemi,sun,sun.target);
 sun.castShadow=true;sun.shadow.mapSize.setScalar(constrained?1024:2048);sun.shadow.bias=-.00012;sun.shadow.normalBias=.047;
-// On smaller GPUs interpolate the four adjacent depth comparisons.
+// Interpolate the four adjacent depth comparisons on WebGL 1.
 // This keeps a filtered edge without r128's sixteen-tap PCF kernel.
 if(constrained){
  const source=THREE.ShaderChunk.shadowmap_pars_fragment;
@@ -91,15 +91,9 @@ workRoad.aoMap=tex(constrained?1024:2048,constrained?512:1024,(g,w,h)=>{
  seed=saved
 });
 workRoad.aoMap.flipY=true;
-const waterTex=tex(512,512,(g,w,h)=>{
- g.fillStyle='#adbab3';g.fillRect(0,0,w,h);
- for(let j=0;j<12500;j++){
-  let v=rand();g.fillStyle=v<.28?'rgba(33,60,45,.22)':'rgba(230,246,238,.23)';
-  g.fillRect(rand()*w,rand()*h,rr(1,23),rand()*1.9)
- }
-});
-waterTex.repeat.set(.73,1.36);waterM.map=waterTex;waterM.color.set(0x416b69);waterM.roughness=.37;
-
+// The canal now shares the sky and current field. Preserve the original
+// seeded street and sky patterns without drawing a second unused water map.
+for(let i=0;i<50000;i++)rand();
 for(const m of new Set(world.children.map(o=>o.material)))if(['Earth track','Tyre tracks','Worn edge','Worn park path'].includes(m.name)){m.map=gritTex;m.bumpMap=gritTex;m.bumpScale=.047}
 root.traverse(o=>{const t=o.material?.map;if(t?.isCanvasTexture&&(!THREE.MathUtils.isPowerOfTwo(t.image.width)||!THREE.MathUtils.isPowerOfTwo(t.image.height))){t.generateMipmaps=false;t.minFilter=THREE.LinearFilter}});
 for(const o of world.children){
@@ -194,7 +188,6 @@ practiceRoad.map=tex(512,512,(g,n)=>{
 practiceRoad.map.repeat.setScalar(12/88);
 practiceRoad.map.offset.set(.5-358.817/88,.5-178.287/88);
 practiceRoad.bumpMap=gritTex;practiceRoad.bumpScale=.065;
-waterM.bumpMap=gritTex;waterM.bumpScale=.034;
 const foliageTex=grain(1);
 for(const m of leaves){m.flatShading=false;m.side=THREE.DoubleSide}
 C.lawn.map=foliageTex;C.grass.map=foliageTex;
@@ -202,7 +195,7 @@ const pm=new THREE.PMREMGenerator(R),envScene=new THREE.Scene();envScene.backgro
 const envFloor=new THREE.Mesh(new THREE.PlaneGeometry(90,90),new THREE.MeshBasicMaterial({color:0x575540}));envFloor.rotation.x=-Math.PI/2;envFloor.position.y=-2;envScene.add(envFloor);
 const reflector=new THREE.Mesh(new THREE.SphereGeometry(1,16,8),new THREE.MeshBasicMaterial({color:0xffffff}));reflector.position.set(-4,3,-3);reflector.material.color.multiplyScalar(2.56);envScene.add(reflector);
 const env=pm.fromScene(envScene).texture;pm.dispose();
-for(const m of [pane,pane2,lobby,mosqueGlass,gold,brass,bronze,glass,lit,waterM,C.win,C.darkGlass,C.glass,C.galWin,C.entranceMetal]){m.envMap=env;m.envMapIntensity=m===gold?.406:m===C.entranceMetal?.44:.19}
+for(const m of [pane,pane2,lobby,mosqueGlass,gold,brass,bronze,glass,lit,C.win,C.darkGlass,C.glass,C.galWin,C.entranceMetal]){m.envMap=env;m.envMapIntensity=m===gold?.406:m===C.entranceMetal?.44:.19}
 /*sky*/
 /*bloom*/
 const sky=new THREE.ShaderMaterial({depthWrite:false,uniforms:skyU,vertexShader:screenVertex,fragmentShader:`
@@ -225,7 +218,7 @@ void main(){
  gl_FragColor=vec4(sky,1.);
 }`});
 // Only the unmodeled ground outside the district curves away into haze.
-const rim=new THREE.RingGeometry(1490,8500,144,48).rotateX(-Math.PI/2);
+const rim=new THREE.RingGeometry(1490,8500,96,18).rotateX(-Math.PI/2);
 const rimPos=rim.attributes.position;
 for(let i=0;i<rimPos.count;i++){
  const x=rimPos.getX(i),z=rimPos.getZ(i),r=Math.hypot(x,z);
@@ -270,7 +263,7 @@ THREE.ShaderChunk.tonemapping_fragment+=`
  float baseY=dot(diffuseColor.rgb,vec3(.28,.59,.13));
  float sunlit=smoothstep(.044,.682,directY/max(.035,baseY));
  vec3 cDay=mix(vec3(lum),rgb,.961);
- cDay*=mix(vec3(.972,.992,1.038),vec3(1.105,1.027,.912),sunlit);
+ cDay*=mix(vec3(.929,.994,1.107),vec3(1.087,1.027,.935),sunlit);
  // Soft glints also run on the single-pass path for phones.
  float bright=smoothstep(.37,.84,lum);
  cDay+=sunlit*(vec3(.025,.013,.004)+vec3(.068,.037,.009)*bright);
@@ -278,7 +271,11 @@ THREE.ShaderChunk.tonemapping_fragment+=`
  cDay+=vec3(.067,.039,.012)*smoothstep(.78,1.,toSun)*(.28+.72*sunlit);
  vec3 excess=max(cDay-.705,vec3(0.));
  cDay-=excess*excess/(excess+.299);
- cDay=cDay*.986+vec3(.009,.012,.021);
+ cDay=cDay*.981+vec3(.008,.012,.021);
+ // A small amount of cool skylight between buildings separates distant
+ // tiers long before the skyline blends into the full fog colour.
+ float airDepth=smoothstep(32.,490.,length(vViewPosition));
+ cDay=mix(cDay,vec3(.572,.744,.871),.116*airDepth);
  ${constrained?'':`
  #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
   float woods=(1.-smoothstep(43.,63.,abs(cameraPosition.z+270.)))*
@@ -365,7 +362,7 @@ const views={
  'UIU':[[-14,69,28],[16,-95,23],29],
  'Prayer hall entrance':[[-96,88,4],[-156,95,13],43],
  'Mosque':[[-67,38,11],[-156,95,23],43],
- 'Drop-off':[hospitalPoint(-5,-54,5.22),hospitalPoint(-19,-33,5.93),59],
+ 'Drop-off':[hospitalPoint(-18.6,-65,10.6),hospitalPoint(-18.6,-43,5.47),56],
  'Hospital':[hospitalPoint(-69,-132,44),hospitalPoint(0,-33,16),43],
  'Hospital parking':[hospitalPoint(-56,-100,13),hospitalPoint(-29,-52,2.7),47],
  'Garage ramp':[hospitalPoint(-42.5,-69,2.72),hospitalPoint(-42.5,-37,-.27),55],
@@ -374,7 +371,21 @@ const views={
  'Canteen kitchen':[canteenPoint(-4.44,1.49,2.16),canteenPoint(-2.19,6.74,1.55),57],
  'Hospital exit':[hospitalPoint(59,-94,19),hospitalPoint(26,-52,3.1),57],
  'Signage':[[-13,-30,38],[-13.5,-70,36.8],31],
- 'Unimart HQ':[[-60,-135,17],[-89,-175,4.5],49],
+ 'Unimart HQ':[[-35,-165,6.5],[-72,-146,4.5],49],
+ 'A.K. Palace':[[566,289,8],[557,355,12.75],43],
+ 'United Group':[[765,357,6.8],[848,354,10.4],36],
+ 'United House courtyard':[[871,347,3],[873,373,7],68],
+ 'United House from Madani':[[821,262,34],[872,352,9],39],
+ 'Canal junction':[[180,248,82],[41,224,0],53],
+ 'Chef’s Table entrance':[[501,231,21],[518,165,4],38],
+ 'United City east':[[655,-193,694],[663,242,0],64],
+ 'Palace canal':[[395,307,192],[560,535,0],54],
+ 'Bashundhara LPG':[[-138,179.2,3.35],[-125.6,193.6,2.34],57],
+ 'Executive apartments':[[-173,-183,73],[-220,-289,18],49],
+ 'Therap BD Ltd Playground':[[78,-260,39],[51,-198,1],58],
+ 'Construction site':[[-41,-97,54],[-166,-40,0],57],
+ 'Bridge workers’ quarters':[[-407,142,40],[-369,61,1.6],45],
+ 'GoKart entrance':[[204.31,209.5,2.14],[206,194.3,2.57],42],
  'South field':[[42,-308,55],[33,-190,5],50],
  'Café Neptune': [[-10.4,-251.7,3.25],[9,-248,1.62],45],
  'Java area':[[2,-313,49],[69,-278,2],50],
@@ -406,6 +417,8 @@ const views={
  'Village':[[-260,-369,85],[-286,-534,5],46],
  'Courtside':[[397,281,116],[474,148,4],52],
  'Dining terrace':[[511.8,206.5,2.25],[516.5,172,4.85],50],
+ 'Playard':[[508,82,16],[530,21,3],49],
+ 'Meghbon wetland':[[740,-96,157],[925,18,0],53],
  'Sports plaza':[[404,106,13],[463,127,2.3],53],
  'Madani U-turn':[[492,290,34],[471,250,.8],47],
  'Practice loop':[[342,283,121],[358,178,0],42],
@@ -426,6 +439,7 @@ const views={
  'Road view':[[-84,110,5.1],[-96,153,1.8],55],
  'Traffic':[[-90,137,10],[-69,24,2],34],
  'CNG traffic':[[17.248,187.771,4.4],[14.173,183.832,2.75],40],
+ 'Madani Day':[[-115.7,196,9.35],[-74,0,12.32],53.5],
  'Madani Avenue':[[-58,170.34,4.12],[12,190.45,12.72],48],
  'Madani': [[-192,254,62],[-99,170,3],50],
  'Start line':[[240,193,1.56],[226,190,1.24],56],
@@ -433,7 +447,7 @@ const views={
  'Canal':[[87,55,25],[51,-70,12],45],
  'Waterfront':[[67,18,1.63],[71,-31,3.4],59],
  'Horizon':[[165,-547,579],[-40,60,59],68],
- 'Map':[[84,-86,730],[84,-85,0],64]
+ 'Map':[[291,83,832],[291,84,0],74]
 };
 // Oriented solid building envelopes in local metres. A single swept test covers all inputs.
 const solids=[];
@@ -476,11 +490,12 @@ for(const [x,a,b] of [[10,westStair.landing,westStair.bridge],[10,westStair.edge
 for(let [x,y,w,d,h] of [[0,0,57.9,53,28],[-3,0,28,28,54],[-30,0,11.8,26,20],[22,31,7.8,7.7,61.8]])localSolid(-156,95,-6.67,x,y,w,d,h);
 for(let [x,y,w,d,h,base] of [[0,0,87,64,46.3,1.23],[-19,-37,22,14,8.4,6.58],[22,-34.4,38,4.4,4.35,3.43]]){
  localSolid(-283,-75,10,x,y,w,d,h+hospitalDeck);
- solids[solids.length-1].base=base+(base>2?hospitalDeck:0)
+ solids[solids.length-1].base=base+(base>2?hospitalDeck:0);
+ solids[solids.length-1].hospital=true
 }
-solid(-89,-181.5,49,20,10.9,11.5);localSolid(-89,-181.5,11.5,-15,20,17.3,18,10);
+
 solid(hallSite[0],hallSite[1],31.56,43.94,14.91,hallSite[2]);solid(9,-248,17.9,23.4,4.41,12);solid(32,-285,23,14.5,4.48,12);
-solid(256,184,26,7.8,6.5,2);solid(228,190,3,8.5,5.9,6);
+solid(256,184,26,7.8,6.5,2);for(const side of [-1,1])localSolid(228,190,6,0,side*3.81,.24,.69,5.9);
 for(let [x,y] of [[516.5,172],[519,123]]){
  solid(x,y,36,36,11.1,8);
  for(let a of [40,140,215,320])localSolid(x,y,8,20*Math.cos(a*rad),20*Math.sin(a*rad),14.4,14.5,4.52)
@@ -593,21 +608,10 @@ function approachHeight(p){
    return .395*clamp((54.75-z)/1.74,0,1)+.88*clamp((53.01-z)/1.7,0,1)+2.3*clamp((51.31-z)/5.7,0,1)+.785*clamp((45.61-z)/2.05,0,1)
   }
  }
- if(p.x<211||p.x>348||p.z> -88||p.z< -170)return roadHeight(-p.x,p.z);
- const a=10*rad,e=283-p.x,n=p.z+75;
- const x=e*Math.cos(a)+n*Math.sin(a),z=n*Math.cos(a)-e*Math.sin(a);
- if(x>-45.75&&x< -39.25&&z>=-68&&z< -39)return .112+(garageLevel-.112)*(z+68)/29;
- if(x>40.5&&x<47.7&&z>=-61&&z< -39)return .12+(garageLevel-.12)*clamp((z+57)/18,0,1);
- if(x>=-45.75&&x<=47.7&&z>=-39&&z<=-26&&p.y<1.2)return garageLevel;
- const court=hospitalDeck+.158;
- if(x>=-35.6&&x<=-29&&z>=-68&&z< -58)return .11+(court-.11)*(z+68)/10;
- if(x>=35&&x<=41&&z>=-66&&z< -58)return .13+(court-.13)*(z+66)/8;
- if(z>=-76.8&&z< -58&&Math.abs(x+2.1-5.7*(z+58)/18.8)<3.5)return .11+(court-.11)*(z+76.8)/18.8;
- if(z>=-58&&z<=-31&&x>=-39.25&&x<40.5)return court;
- return 0
+ return hospitalSurface(-p.x,p.z,p.y<1.2)??roadHeight(-p.x,p.z)
 }
 function safePose(p){
- const t=p.clone();t.x=THREE.MathUtils.clamp(t.x,-530,960);t.z=THREE.MathUtils.clamp(t.z,-681,3575);t.y=THREE.MathUtils.clamp(t.y,1.12+approachHeight(t),835);
+ const t=p.clone();t.x=THREE.MathUtils.clamp(t.x,-1195,960);t.z=THREE.MathUtils.clamp(t.z,-681,3575);t.y=THREE.MathUtils.clamp(t.y,1.12+approachHeight(t),835);
  while(t.y<=77&&impact(t,t)<1)t.y+=.8;
  return t
 }
@@ -627,7 +631,7 @@ function protectCamera(isTour){
   }
   if(previous.y-before<2.6&&Math.abs(floor-before)<.6)q.y+=floor-before
  }
- q.y=THREE.MathUtils.clamp(q.y,1.12+floor,835);q.x=THREE.MathUtils.clamp(q.x,-530,960);q.z=THREE.MathUtils.clamp(q.z,-681,3575);
+ q.y=THREE.MathUtils.clamp(q.y,1.12+floor,835);q.x=THREE.MathUtils.clamp(q.x,-1195,960);q.z=THREE.MathUtils.clamp(q.z,-681,3575);
  if(!isTour)ctl.target.add(proposal.sub(q).negate());
  const f=impact(previous,q,contact);
  if(f<1){
@@ -659,7 +663,7 @@ function jump(key,instant=false){
  const high=Math.max(86,cam.position.y,dest.y);
  tween={a:cam.position.clone(),b:dest,detour,high,c:ctl.target.clone(),d:vec(at),f:cam.fov,g:fov,start:performance.now(),ms:instant||matchMedia('(prefers-reduced-motion: reduce)').matches?0:1050};
  $('current').textContent=key==='Campus'?'Campus overview':names[key]||key;
- for(const b of $('shortcuts').children)b.setAttribute('aria-pressed',String(b.textContent===(names[key]||key)));
+ for(const b of $('shortcuts').children)b.setAttribute('aria-pressed',String(b.getAttribute('data-place')===key));
  for(const [,entries]of listRows)for(const [b,k]of entries)b.setAttribute('aria-pressed',String(k===key));
  dirty=true
 }
@@ -682,10 +686,17 @@ canvas.addEventListener('pointerup',e=>{
  if(e.timeStamp-lastTap<370)frameOnly(false);
  lastTap=e.timeStamp
 });
-const placeGroups={'University':['Campus','Campus portrait','Main gate','Campus parking','Entrance','Canopy','Entrance sign','Lower entrance','UIU','Field entrance','Ground hall','Lift lobby','Field gallery','Stair courts','West sky bridges','Connecting bridge','East stairwell','Gallery stairs','Inside landing','Side corridor','Field approach','Roof gardens','Rooftop','Roof plan','Signage','Canal wing','Brick wing','West gate','Main entry lane','East exit','Drop-off loop','Bike entry','Bike parking','Flower garden','Basement','South field','Sports hall','UIU Road','Shuttles','AC shuttle','Shuttle bays','Bus stand'],'Neighbourhood':['Mosque','Prayer hall entrance','Hospital','Drop-off','Hospital parking','Garage ramp','Hospital exit','Hospital canteen','Canteen courtyard','Canteen kitchen','Residence','Unimart HQ','Café Neptune','Java area','Java shop','Grove walk','Sunlit trail','Canal bank','Canal clearing','Canal singalong','Grove bend','Inside the grove','Rickshaws','Village'],'Sports & roads':['Karting','Practice loop','Pit lane','Start line','From the track','Courtside','Dining terrace','Sports plaza','West bridge','Madani bridge','Canal bridge','Bitumin Gate','L Block entrance','L Block Gate','North canal','North road','UIU junction','Madani U-turn','Road view','Traffic','CNG traffic','Madani Avenue','Madani','Divider','Earth lane','Canal','Waterfront','Horizon','Map']};
+const placeGroups={'University':['Campus','Campus portrait','Main gate','Campus parking','Entrance','Canopy','Entrance sign','Lower entrance','UIU','Field entrance','Ground hall','Lift lobby','Field gallery','Stair courts','West sky bridges','Connecting bridge','East stairwell','Gallery stairs','Inside landing','Side corridor','Field approach','Roof gardens','Rooftop','Roof plan','Signage','Canal wing','Brick wing','West gate','Main entry lane','East exit','Drop-off loop','Bike entry','Bike parking','Flower garden','Basement','South field','Sports hall','UIU Road','Shuttles','AC shuttle','Shuttle bays','Bus stand'],'United City':['A.K. Palace','United Group','United House courtyard','United House from Madani','United City east','Palace canal','Canal junction','Meghbon wetland','Executive apartments','Bashundhara LPG','Construction site','Bridge workers’ quarters'],'Neighbourhood':['Mosque','Prayer hall entrance','Hospital','Drop-off','Hospital parking','Garage ramp','Hospital exit','Hospital canteen','Canteen courtyard','Canteen kitchen','Residence','Unimart HQ','Café Neptune','Java area','Java shop','Grove walk','Sunlit trail','Canal bank','Canal clearing','Canal singalong','Grove bend','Inside the grove','Rickshaws','Village'],'Sports & roads':['Karting','GoKart entrance','Therap BD Ltd Playground','Practice loop','Pit lane','Start line','From the track','Courtside','Chef’s Table entrance','Dining terrace','Sports plaza','Playard','West bridge','Madani bridge','Canal bridge','Bitumin Gate','L Block entrance','L Block Gate','North canal','North road','UIU junction','Madani U-turn','Road view','Traffic','CNG traffic','Madani Day','Madani Avenue','Madani','Divider','Earth lane','Canal','Waterfront','Horizon','Map']};
 const compact=matchMedia('(max-width: 880px)'),motionOff=matchMedia('(prefers-reduced-motion: reduce)');
 const listRows=[],places=$('nav'),drawer=$('drawer'),search=$('search');
-const names={'Hospital canteen':'United Medical College Hospital Canteen','Practice loop':'Dirt loop',Karting:'Go Kart',UIU:'Academic building','Brick wing':'West wing','Residence':'Residential area','Java area':'Jhao Bon','Divider':'Mosque junction','Earth lane':'Lane behind Neptune','Campus':'Campus overview'};
+const aliases={
+ 'A.K. Palace':'ak palace a k palace',
+ 'Courtside':"chef's table chef’s table chefs table",
+ 'Unimart HQ':'indulge food beverage ifbl city bank atm',
+ 'GoKart entrance':'karting entrance kart gate',
+ 'Therap BD Ltd Playground':'therapy bd playground'
+};
+const names={'Unimart HQ':'Unimart Metro','United Group':'United Group · United House','Executive apartments':'United Group Executive Apartments','Hospital canteen':'United Medical College Hospital Canteen','Practice loop':'Dirt loop',Karting:'Go Kart',UIU:'Academic building','Brick wing':'West wing','Residence':'Residential area','Java area':'Jhao Bon','Divider':'Mosque junction','Earth lane':'Lane behind Neptune','Campus':'Campus overview'};
 function setOpen(open){
  drawer.hidden=!open;dirty=true;
  $('choose').setAttribute('aria-expanded',String(open));
@@ -699,12 +710,12 @@ for(const [group,keys] of Object.entries(placeGroups)){
   const label=names[key]||key;
   const b=document.createElement('button');b.textContent=label;b.setAttribute('data-view',key);b.setAttribute('data-number',String(++placeNumber).padStart(2,'0'));b.setAttribute('aria-pressed','false');
   b.onclick=()=>{jump(key);setOpen(false);canvas.focus?.({preventScroll:true})};
-  places.appendChild(b);entries.push([b,key,(label+' '+key+' '+group).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()]);
+  places.appendChild(b);entries.push([b,key,(label+' '+key+' '+group+' '+(aliases[key]||'')).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()]);
  }
  listRows.push([title,entries])
 }
-for(const key of ['Map','Karting','Courtside','UIU Road','AC shuttle','Shuttles']){
- const b=document.createElement('button');b.textContent=names[key]||key;
+for(const key of ['Map','Karting','Courtside','A.K. Palace','United Group','UIU Road']){
+ const b=document.createElement('button');b.textContent=key==='United Group'?key:names[key]||key;b.setAttribute('data-place',key);
  b.onclick=()=>{jump(key);setOpen(false)};
  $('shortcuts').appendChild(b)
 }
@@ -759,39 +770,19 @@ window.addEventListener('keyup',e=>keys.delete(e.code));
 let tickTime=0;
 function fitFov(fov){
  const a=innerWidth/innerHeight;
- if(currentView==='Map')return Math.min(145,2*Math.atan(Math.max(.65,.76/a))/rad);
+ if(currentView==='Map')return Math.min(145,2*Math.atan(Math.max(.71,.93/a))/rad);
  return Math.min(132,Math.atan(Math.tan(fov*rad/2)*Math.max(1,1.42/a))*2/rad)
 }
-// Wait for sustained pressure. A shader compile, pause or a single
-// dropped frame must never trigger resizing. UI stays at native resolution.
-let pixelRatio=1,scaleStep=0,historyMs=0,historyCount=0,headroom=0;
-function setRenderScale(step){
- scaleStep=step;headroom=historyMs=historyCount=0;
- const ratio=pixelRatio*[1,.885,.78][step];
- if(R.setDrawingBufferSize)R.setDrawingBufferSize(innerWidth,innerHeight,ratio);
- else{R.setPixelRatio(ratio);R.setSize(innerWidth,innerHeight,false)}
- selectedLens=0;dirty=true
-}
-function paceRenderer(dt){
- if(!dt||dt>.12||document.hidden||drivePaused||twilight||tween)return;
- if(!driving&&!live&&!dirty){
-  if(scaleStep)setRenderScale(0);
-  historyMs=historyCount=headroom=0;return
- }
- historyMs+=dt*1000;historyCount++;
- if(historyMs<1250)return;
- const average=historyMs/historyCount;
- historyMs=historyCount=0;
- // Long hysteresis prevents oscillation between two sizes on a 60 Hz panel.
- if(average>19.8&&scaleStep<2)setRenderScale(scaleStep+1);
- else if(average<15.3&&scaleStep&&++headroom>=4)setRenderScale(scaleStep-1);
- else if(average>=15.3)headroom=0
-}
+// One fixed image for a given viewport, up to 2560 x 1440. No
+// resizes, material swaps or postprocessing changes under frame pressure.
+let pixelRatio=1;
 function resize(){
  const w=innerWidth,h=innerHeight;
  cam.aspect=w/h;if(currentView)cam.fov=fitFov(views[currentView][2]);cam.updateProjectionMatrix();
- pixelRatio=Math.min(devicePixelRatio,constrained?1.4:1.8,Math.sqrt((constrained?900000:2073600)/(w*h)));
- setRenderScale(0);
+ pixelRatio=Math.min(devicePixelRatio,1.8,Math.sqrt(3686400/(w*h)));
+ if(R.setDrawingBufferSize)R.setDrawingBufferSize(w,h,pixelRatio);
+ else{R.setPixelRatio(pixelRatio);R.setSize(w,h,false)}
+ selectedLens=0;dirty=true
 }
 window.addEventListener('resize',resize);
 document.addEventListener('fullscreenchange',()=>{
@@ -804,6 +795,7 @@ for(const m of uiuNight){m.emissiveMap=winNight;m.emissiveIntensity=0;m.needsUpd
 
 const litSurfaces=new Map([[stairLight,.74],[C.lamp,1.08],[mosqueGlass,.22],[lit,.176],[glass,.017],[light,1.32],[brass,.074],[gold,.252],[limestone,.019],[signM,.89],[C.darkGlass,.061],[lobby,.296],[lantern,1.26],[amber,.685],[pane,.105],[pane2,.042]]);
 for(let m of litSurfaces.keys())if(m!==signM)m.emissive.set(0xffdfb8);
+for(const [material,strength] of landmarkLights)litSurfaces.set(material,strength);
 for(const obj of world.children)if(obj.material.name.startsWith('Sign '))litSurfaces.set(obj.material,.81);
 // Short interior lights are confined to the landings.
 const lampTexture=tex(128,128,g=>{
@@ -823,6 +815,7 @@ for(let i=0;i<mapData.track.length;i+=8){
 for(let [x,y]of [[427,204],[431,171],[461,190],[436,53],[440,19]])poolsAt.push([x,y,.22,38]);
 for(let [x,y]of [[516,170],[516,122],[-19,-250],[12,-162],[34,-165],[54,-157],[-15,-237],[-21,-265],[-100,103],[-76,98],[-69,67],[-62,35],[-54,4],[-47,-26],[-40,-60],[-33,-91],[-26,-122],[-19,-153]])poolsAt.push([x,y,.148,25]);
 poolsAt.push([32,-278,.164,18]);
+for(const [x,y] of [[558,330],[206,201],[827,358],[790,369],[-123,192],[-55,-143],[-227,-272],[540,191],[481,156],[748,302]])poolsAt.push([x,y,.16,26]);
 // Bake street illumination in map space. Evaluate it on the actual
 // pavement, deck, kerb and vehicle surfaces, including slopes. Pair the
 // heads on each median with a spread along the street rather than across it.
@@ -887,7 +880,7 @@ const lampBloom=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new THREE.S
 }),avenueHeads.length);
 avenueHeads.forEach(([x,h,n],i)=>lampBloom.setMatrixAt(i,new THREE.Matrix4().makeTranslation(x,h+roadHeight(-x,n),n)));
 lampBloom.frustumCulled=false;lampBloom.renderOrder=3;root.add(lampBloom);
-const tones=[0xffdeac,0xadbff1,0xb8d5fb,0x899dc7,0xd8e4ef,0x1c2942,0xff914e,0xfac0ad,0xf2d9b6,0x6c7894,0xe49473,0xb0766b].map(v=>new THREE.Color(v));
+const tones=[0xffe6bc,0xadbff1,0xbad7ff,0x899dc7,0xd8e4ef,0x1c2942,0xff914e,0xfac0ad,0xd3d5cf,0x6c7894,0xe49473,0xb0766b].map(v=>new THREE.Color(v));
 let twilight=null;
 function lightAt(f){
  skyU.night.value=f;
@@ -906,8 +899,8 @@ function lightAt(f){
  sun.intensity=1.32*day+.208*moon;
  hemi.color.copy(tones[2]).lerp(tones[7],dusk*.52).lerp(tones[3],glow);
  hemi.groundColor.copy(tones[8]).lerp(tones[11],dusk*.49).lerp(tones[9],glow);
- hemi.intensity=.914-.149*day-.483*smooth(f,.22,.89);
- root.fog.color.setHex(0xd4e6ef).lerp(tones[5],f).lerp(tones[10],dusk*.75);
+ hemi.intensity=.914-.098*day-.483*smooth(f,.22,.89);
+ root.fog.color.setHex(0xd3e2eb).lerp(tones[5],f).lerp(tones[10],dusk*.75);
  distantWalls.uniforms.night.value=f;distantWalls.uniforms.dusk.value=dusk;
  groundLights.visible=lampBloom.visible=glow>0;
  badge.color.setScalar(1-.35*glow);
@@ -916,7 +909,7 @@ function lightAt(f){
  poolLight.opacity=glow*.195;
  for(const m of uiuNight){m.color.setScalar(1-f*.82);m.emissiveIntensity=.407*glow}
  for(const [m,v] of litSurfaces)m.emissiveIntensity=v*glow;
- signM.emissiveIntensity+=.17*(1-glow);
+ signM.emissiveIntensity+=.38*(1-glow);
  for(let i=0;i<illumination.length;i++){
   const p=illumination[i],c=p.color;
   p.intensity=p.userData.power*glow*.706;
@@ -989,27 +982,44 @@ function changeLight(t){
  lightAt(THREE.MathUtils.lerp(twilight.from,twilight.to,f));if(f===1)twilight=null
 }
 
-const pins=['Courtside','Karting','UIU','Hospital','Mosque','Unimart HQ','Café Neptune','Java area','Village'].map(k=>{
- const b=document.createElement('button');b.className='pin';b.hidden=true;b.textContent=k==='Karting'?'Go Kart':k==='Java area'?'Jhao Bon':k;b.onclick=()=>{jump(k);if(compact.matches)setOpen(false)};document.body.appendChild(b);return [b,vec(views[k][1])]
+const pins=['Courtside','Karting','UIU','A.K. Palace','United Group','Bashundhara LPG','Unimart HQ','Hospital','Mosque','Executive apartments','Café Neptune','Java area','Village'].map(k=>{
+ const b=document.createElement('button');b.className='pin';b.hidden=true;b.textContent=k==='Executive apartments'?'Apartments':k==='Bashundhara LPG'?'LPG':k==='Unimart HQ'?'Unimart Metro':k==='Karting'?'Go Kart':k==='Java area'?'Jhao Bon':k;b.onclick=()=>{jump(k);if(compact.matches)setOpen(false)};document.body.appendChild(b);return [b,vec(views[k][1])]
 });
 function placePins(){
  const rects=[];
  for(const [b,anchor] of pins){
   if(currentView!=='Map'||tween||compact.matches&&!drawer.hidden){if(!b.hidden)b.hidden=true;continue}
   const pos=anchor.clone().project(cam),x=(1+pos.x)*innerWidth/2,y=(1-pos.y)*innerHeight/2;
-  const hide=pos.z>1||pos.z< -1||x<panelWidth+42||x>innerWidth-42||y<101||y>innerHeight-40||compact.matches&&(y<(innerHeight<450?228:262)&&x>innerWidth-96||y>innerHeight-166&&(x<142||x>innerWidth-142))||rects.some(([u,v])=>Math.abs(u-x)<(innerWidth<360?69:82)&&Math.abs(v-y)<32);
-  if(b.hidden!==hide)b.hidden=hide;
-  if(!hide){
-   const left=Math.round(x),top=Math.round(y);
-   if(b.px!==left||b.py!==top){b.px=left;b.py=top;b.style.transform='translate3d('+left+'px,'+top+'px,0) translate(-50%,-118%)'}
-   rects.push([x,y])
+  // Clamp the label, keeping its dot at the projection of the building.
+  const w=24+b.textContent.length*(innerWidth<370?6.2:6.9);
+  const u=THREE.MathUtils.clamp(x,panelWidth+w/2+5,innerWidth-w/2-5);
+  let top=0;
+  if(pos.z<=1&&pos.z>=-1&&x>panelWidth+8&&x<innerWidth-8&&y>94&&y<innerHeight-37){
+   for(const offset of [0,-36,48]){
+    const v=y+offset;
+    if(v<100||v>innerHeight-29)continue;
+    if(compact.matches&&(v<(innerHeight<450?228:253)&&u>innerWidth-96||v>innerHeight-166&&(u<142||u>innerWidth-142)))continue;
+    if(rects.some(([X,Y,W])=>Math.abs(u-X)<(w+W)/2+3&&Math.abs(v-Y)<34))continue;
+    top=Math.round(v);break
+   }
   }
+  const hide=!top;
+  if(b.hidden!==hide)b.hidden=hide;
+  if(hide)continue;
+  const left=Math.round(u),dx=Math.round(x)-left,dy=Math.round(y)-top;
+  if(b.px!==left||b.py!==top||b.dx!==dx||b.dy!==dy){
+   b.px=left;b.py=top;b.dx=dx;b.dy=dy;
+   b.style.transform='translate3d('+left+'px,'+top+'px,0) translate(-50%,-118%)';
+   b.style.setProperty?.('--dx',dx+'px');b.style.setProperty?.('--dy',dy+'px');
+   b.style.setProperty?.('--lead',Math.max(0,dy<0?-dy-34:dy+5)+'px');
+   b.style.setProperty?.('--end',dy<0?'100%':'calc(-1 * var(--lead))')
+  }
+  rects.push([left,top,w]);
  }
 }
-/*optimize*/
 /*foliage*/
+/*optimize*/
 /*motor*/
-/*distant*/
 /*fleet*/
 /*activity*/
 /*grove*/
@@ -1026,10 +1036,9 @@ function frame(t){
  const active=(live||driving)&&!drivePaused;
  const elapsed=active&&lastActiveFrame?Math.max(0,t-lastActiveFrame)*.001:0;
  lastActiveFrame=active?t:0;
- if(driving&&drivePaused&&!dirty&&!twilight){tickTime=t;lastSky=t;return}
+ if((driving&&drivePaused||starts.open)&&!dirty&&!twilight&&!tween){tickTime=t;lastSky=t;return}
  cityClock.advance(elapsed);
  const dt=tickTime?Math.min(.067,Math.max(0,(t-tickTime)*.001)):0;
- if(tickTime)paceRenderer((t-tickTime)*.001);
  tickTime=t;changeLight(t);if(!driving)walkCamera(dt);
  if(active)weatherTime+=dt;
  const touring=!!tween;
@@ -1046,7 +1055,11 @@ function frame(t){
  }
 
  const cadence=1000/(constrained?30:60);
- if(!driving&&!dirty&&!twilight&&(!live||t-lastSky<cadence-1))return;
+ // Idle canal and foliage motion share the same clock as Lively. Leave
+ // traffic and the day cycle frozen until the player starts them.
+ const breeze=!driving&&!live&&!motionOff.matches&&!starts.open;
+ if(!driving&&!dirty&&!twilight&&(!live&&!breeze||t-lastSky<(live?cadence:1000/30)-1))return;
+ if(breeze)weatherTime+=Math.min(.1,(t-lastSky)*.001);
  playerObstacle=driving&&!waitingForGap?player.c:null;
  if(live&&!drivePaused&&!driving){
   // Keep merge order and gap checks independent of monitor refresh rate.
@@ -1057,15 +1070,16 @@ function frame(t){
  const distance=cam.position.distanceTo(ctl.target);
 
  const broad=distance>250;
- // A fixed horizontal viewing radius keeps the field and the UIU façade
- // clear across the bridge. Climbing no longer reveals kilometres of lots.
+ // Open up the horizon continuously during takeoff, including free flight.
+ // Distances are horizontal radii, converted to slant range for radial fog.
  const altitude=Math.max(0,cam.position.y);
- const mapView=currentView==='Map'&&!fly&&!driving;
- const clear=driving?331:Math.hypot(mapView?1190:510,altitude);
- const opaque=driving?619:Math.hypot(mapView?1630:730,altitude);
+ const aerial=THREE.MathUtils.smoothstep(altitude,12,385);
+ const clarity=driving?397:570+822*Math.sqrt(aerial);
+ const reach=driving?658:795+1170*Math.sqrt(aerial);
+ const clear=Math.hypot(clarity,altitude),opaque=Math.hypot(reach,altitude);
  cam.far=driving?driveRange:opaque+18;
  root.fog.near=clear;root.fog.far=opaque;haze.value.set(clear,opaque);
- outskirts.visible=mapView||Math.hypot(cam.position.x,cam.position.z)+730>1490;
+ outskirts.visible=Math.abs(cam.position.x)+reach>1480||cam.position.z-reach< -1480||cam.position.z+reach>4690;
  cam.near=Math.min(6,Math.max(.12,cam.position.y*.019),distance*.14);
  const inset=driving||drawer.hidden||compact.matches?0:Math.min(308,Math.max(241,innerWidth*.205));
  if(inset!==panelWidth)selectedLens=0;
@@ -1101,7 +1115,7 @@ function frame(t){
  skyU.basis.value.setFromMatrix4(cam.matrixWorld);
  skyU.offset.value=panelWidth/innerWidth;
  skyU.clock.value=weatherTime;cumulus.update(weatherTime);
- R.render(root,cam);dayBloom();
+ updateCanalSky();R.render(root,cam);dayBloom();
 
  statusEl.hidden=true;dirty=false;lastSky=t
 }
@@ -1125,7 +1139,8 @@ root.traverse(o=>{
 });
 setOpen(false);lightAt(0);resize();
 const requested=typeof location==='undefined'?'':new URLSearchParams(location.search).get('view');
-const initialView=requested==='hospital-canteen'?'Hospital canteen':requested==='practice-loop'?'Practice loop':(requested==='jiaowan'||requested?.startsWith('java-area'))?'Java area':Object.keys(views).find(k=>(names[k]||k).toLowerCase().replaceAll(' ','-')===requested);
+const namedEntries={'ak-palace':'A.K. Palace','united-house':'United Group','united-group':'United Group','kart-gate':'GoKart entrance','unimart-metro':'Unimart HQ','canal-east':'Palace canal','executive-apartments':'Executive apartments','therap':'Therap BD Ltd Playground','lpg':'Bashundhara LPG','chefs-table':'Chef’s Table entrance','united-courtyard':'United House courtyard'};
+const initialView=Object.hasOwn(namedEntries,requested)?namedEntries[requested]:requested==='hospital-canteen'?'Hospital canteen':requested==='practice-loop'?'Practice loop':(requested==='jiaowan'||requested?.startsWith('java-area'))?'Java area':Object.keys(views).find(k=>(names[k]||k).toLowerCase().replaceAll(' ','-')===requested);
 jump(initialView||'Campus',true);
 if(typeof location!=='undefined'&&['live','lively'].some(k=>new URLSearchParams(location.search).get(k)==='1'))$('live').onclick();
 if(typeof location!=='undefined'&&['127.0.0.1','localhost'].includes(location.hostname)){
@@ -1134,8 +1149,9 @@ if(typeof location!=='undefined'&&['127.0.0.1','localhost'].includes(location.ho
  window.getCampusPose=()=>({key:currentView,eye:cam.position.toArray(),at:ctl.target.toArray(),night,live,fov:cam.fov})
 }
 function startScene(){
- if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('ride')==='bike'){
-  selectRide('bike');$('driveToggle').click()
+ const ride=typeof location!=='undefined'&&new URLSearchParams(location.search).get('ride');
+ if(ride==='car'||ride==='bike'){
+  selectRide(ride);$('driveToggle').click()
  }
 
  // Upload the bus atlas and signs before the first flight into the gate.

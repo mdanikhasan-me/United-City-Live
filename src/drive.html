@@ -1,263 +1,284 @@
 <style>
 @font-face{font-family:Road;src:url(data:font/ttf;base64,DRIVE_TYPE) format('truetype');font-display:swap}
 /* DRIVE_LICENSE */
-body.racing :is(header,.links,.pin,.sticks,footer,#tools,#driveBar){display:none!important}
-#dash{--accent:#ccd1d8;--edge:clamp(19px,2.95vw,64px);position:fixed;inset:0;z-index:2;pointer-events:none;color:white;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;background:linear-gradient(transparent 65%,#05091912 77%,#06111e42);font-variant-numeric:tabular-nums}
-#dash button{pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center;color:inherit}
-#driveOptions,#radar,#pads{position:absolute}
-#driveOptions{left:max(var(--space),env(safe-area-inset-left));top:max(var(--space),env(safe-area-inset-top))}
-#driveOptions[inert]{visibility:hidden}
-#pauseDrive{width:48px;height:48px;padding:0;border:0;background:transparent;box-shadow:none}
-#pauseDrive svg{width:27px;height:27px;stroke-width:2.1;filter:drop-shadow(0 1px 2px #070e17) drop-shadow(0 0 1px #070e17)}
-#pauseDrive:hover svg{transform:scale(1.08)}
-#radar{left:max(var(--edge),env(safe-area-inset-left));bottom:max(var(--edge),env(safe-area-inset-bottom));width:clamp(194px,min(15.25vw,28vh),324px);aspect-ratio:7/4;container-type:inline-size;isolation:isolate}
-#mapWindow{position:absolute;inset:0;overflow:hidden;border-radius:clamp(7px,.68vw,14px);background:#253f77;box-shadow:0 2px 8px #09101a33;opacity:.93}
-#mapGround{position:absolute;left:50%;top:76%;width:274.285714%;height:auto;transform-origin:0 0;will-change:transform}
-#mini{position:absolute;inset:0;width:100%;height:100%}
-#mapWindow:after{content:"";position:absolute;inset:0;border-radius:inherit;border:1px solid #ffffff8c;background:linear-gradient(#d9dce52b,transparent 38%);pointer-events:none}
-#north{position:absolute;z-index:1;transform:translate(-50%,-50%);border-radius:50%;width:1.56em;height:1.56em;box-shadow:0 1px 2px #0005;color:white;background:#121212;display:grid;place-items:center;font:750 clamp(8px,4.2cqw,14px)/1 Arial,sans-serif}
-.mapCredit a{color:inherit}
-.mapCredit{grid-column:1/-1;margin:14px 0 0 5px;font-size:12px;color:#c5d5e6;text-underline-offset:3px}
-.pauseMeta{display:flex;gap:12px;align-items:baseline}
-#driveClock{font:600 13px "Segoe UI",sans-serif;color:#e8edf2}
-#muteDrive[aria-pressed=true] .waves,#muteDrive[aria-pressed=false] .cross{display:none}
-#driveMenu{position:absolute;pointer-events:auto;inset:0;display:flex;align-items:center;justify-content:flex-start;padding:3vw 8vw;background:linear-gradient(90deg,#06101bef,#061323b3 35%,#06132340 80%);backdrop-filter:blur(2px);z-index:7;overflow:auto}
-#menuInner{margin-block:auto;width:clamp(302px,26vw,400px);color:#fff;text-shadow:0 1px 5px #06081357}
-.pauseTitle{margin:0 0 22px 5px}
-.pauseTitle small{display:block;font:650 11px/1.3 "Segoe UI",sans-serif;letter-spacing:.23em;text-transform:uppercase;color:var(--accent)}
-.pauseTitle strong{display:block;font:clamp(46px,4.3vw,68px)/1.12 Road,sans-serif;letter-spacing:-.02em}
-#menuInner button,#volumeRow{gap:16px;text-align:left;height:clamp(46px,6.1vh,61px);font:600 16px/1 "Segoe UI",sans-serif;justify-content:flex-start;min-width:0;padding:0 16px;width:100%;border-bottom:1px solid #fff2;align-items:center}
-#menuInner button svg{width:21px;height:21px}
-#menuInner #continueDrive{background:#ccd1d8;color:#17191b;margin:0 0 9px;border-radius:4px}
-#menuInner button:hover{background:#ffffff1e}
-#menuInner #continueDrive:hover{background:#e2e5e8}
-#menuInner kbd{margin-left:auto;font:600 12px "Segoe UI",sans-serif;opacity:.82}
-#volumeRow{display:flex;font:600 14px "Segoe UI",sans-serif;gap:10px}
-#volumeRow #muteDrive{border:0;padding:0;width:34px;height:42px;justify-content:center}
-#motorVolume{flex:1;min-width:0;accent-color:var(--accent);height:24px}
-#volumePercent{font-size:12px;width:34px}
-#pads,#dash .touchOption{display:none}
-#carCredit{font-size:12px;color:var(--muted);line-height:1.5}
-@media(max-width:650px){
- #driveMenu{padding:18px;justify-content:center;background:#071424bd}
- #menuInner{width:min(385px,96%)}
-}
-@media(pointer:coarse),(max-width:880px){
- #dash{--edge:clamp(12px,3vw,22px);background:linear-gradient(#05132961,transparent 26%,transparent 68%,#0313278c)}
- #radar{width:clamp(123px,36vw,190px);bottom:calc(max(26px,10px + env(safe-area-inset-bottom)) + clamp(121px,35vw,173px) + 12px)}
- #dash .touchOption{display:flex;width:44px;height:44px;margin:3px 2px;border:1px solid #fff6;border-radius:50%;background:#0b17247d;backdrop-filter:blur(3px);padding:10px}
- #dash .touchOption svg{width:24px;height:24px;pointer-events:none}
- #dash .touchOption.down,#dash .touchOption:active{background:#ffffff61}
- #menuInner kbd{display:none}
- #pads{display:flex;left:max(var(--edge),env(safe-area-inset-left));right:max(var(--edge),env(safe-area-inset-right));bottom:max(26px,calc(10px + env(safe-area-inset-bottom)));align-items:flex-end;justify-content:space-between}
-
- #pads button{padding:0;touch-action:none;outline-offset:3px;-webkit-user-select:none}
- #pads button:active{transform:none}
- #wheelPad{position:relative;width:clamp(121px,35vw,173px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#08131d40 0 52%,#06132291 54% 67%,transparent 68%);filter:drop-shadow(0 3px 8px #04121a77)}
- #wheelPad svg{width:100%;height:100%;pointer-events:none}
- #wheelFace{transform-origin:90px 90px;will-change:transform}
- #pedals{display:flex;align-items:flex-end;gap:clamp(9px,2.6vw,17px);position:relative}
- #pads .foot{width:clamp(53px,14vw,73px);height:clamp(90px,22vw,112px);border-radius:6px;overflow:hidden;position:relative;border:1.4px solid #f4faff9c;background:linear-gradient(150deg,#253445cb,#0a1621cc);box-shadow:inset 0 -5px 0 #0005,inset 0 2px #fff4,0 4px 11px #0003}
- #pads #gasPedal{height:clamp(115px,30vw,145px)}
- #pads .foot svg{width:58%;height:74%;pointer-events:none;color:#fff;opacity:.86;transition:transform .1s}
- #pads #handPedal{position:absolute;left:0;bottom:calc(clamp(90px,22vw,112px) + 10px);width:clamp(50px,14vw,70px);height:45px;border-radius:11px;background:#0b1724ac;border:1px solid #fff8}
- #pads #handPedal svg{width:27px;height:27px}
- #pads #handPedal.down,#pads #brakePedal.down{background:#cf402ddd}
- #pads #gasPedal.down{background:#535d69ef}
- #pads .foot.down svg{transform:translateY(3px) scale(.95)}
- #pads .foot.down{border-color:white;box-shadow:inset 0 4px 8px #0004}
- #pads #wheelPad.down .rim{stroke:#fff}
-}
-
-#wheelFace{transition:transform .16s cubic-bezier(.16,.75,.28,1)}
-#wheelPad.down #wheelFace{transition:none}
-@media(max-height:480px) and (orientation:landscape){
- #dash{--edge:14px}
- #wheelPad{width:clamp(112px,38dvh,161px)}
- #radar{width:clamp(112px,33dvh,156px);bottom:calc(max(20px,env(safe-area-inset-bottom)) + clamp(112px,38dvh,161px) + 9px)}
- #driveOptions{display:flex;align-items:center}
- #pads{bottom:max(20px,env(safe-area-inset-bottom))}
- #pads #gasPedal{height:115px}
- #pads #brakePedal{height:74px}
- #pads #handPedal{bottom:81px;width:58px;height:44px}
- #pads .foot{width:58px}
- #driveMenu{padding:8px 8vw;justify-content:center;background:#06111db3}
- #menuInner{width:min(580px,95%);display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;margin:auto}
- .pauseTitle{grid-column:1/-1;margin:0 0 12px}
- .pauseTitle strong{font-size:34px}
- #menuInner button,#menuInner #continueDrive{height:43px;font-size:15px;margin:0}
- #volumeRow{grid-column:1/-1;grid-row:3;height:43px}
-}
-@media(max-height:530px) and (orientation:portrait){#menuInner{margin:auto}}
-#driveStarts,#driveLoad{--ice:#61f4d5;--gut:clamp(17px,4.35vw,100px);--pad:clamp(52px,10vh,110px);width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;inset:0;overflow:auto;color:#f9fbff;border:0;border-radius:0;background:#0a0f13;font-family:"Segoe UI",Arial,sans-serif;isolation:isolate}
-#driveStarts::backdrop,#driveLoad::backdrop{background:#080d10}
-#driveStarts,#driveLoad{--showroom:url(data:image/webp;base64,GARAGE_SCENE)}
-#driveStarts:before,#driveLoad:after{content:"";position:absolute;z-index:-2;inset:0;background:linear-gradient(180deg,#030910c9,#1017215c 26%,#20334452 48%,#111c238f 66%,#080e13ef 81%,#070c10 100%),var(--showroom) center 82% / cover;filter:saturate(.68)}
-#driveStarts button,#driveLoad button{color:inherit;background:none;border:none;border-radius:0;padding:0;margin:0;font:inherit}
-#driveStarts button:focus-visible,#driveLoad button:focus-visible,#riderCam:focus-visible{outline:2px solid white;outline-offset:3px}
-.garageTop,.garageActions{height:var(--pad);display:flex;align-items:center;justify-content:space-between;margin-inline:var(--gut)}
-.garageTop h2{display:flex;align-items:center;gap:19px;font:700 13px "Segoe UI",sans-serif;letter-spacing:.21em;text-transform:uppercase}
-.garageTop h2 svg{stroke:none;fill:white;height:auto;width:clamp(54px,5vw,86px)}
-#driveStarts #cancelStart{width:42px;height:42px;display:grid;place-items:center}
-#cancelStart svg{width:23px;height:23px;stroke-width:1.6}
-.machines{display:flex;height:calc(100% - var(--pad)*2.18);min-height:245px}
-.machine{position:relative;min-width:0;flex:1;isolation:isolate}
-#driveStarts .machine:focus-visible{outline:none}
-.platform{position:absolute;inset:8% 0 18%;display:flex;justify-content:center;align-items:flex-end;transition:transform .36s cubic-bezier(.2,.76,.3,1),filter .34s;transform-origin:50% 88%}
-.platform:before{content:none;position:absolute;inset:74% 6% 1%;transform:rotate(10deg);background:radial-gradient(ellipse,#020408e8 3%,#06090c80 40%,transparent 71%)}
-.platform:after{content:"";position:absolute;z-index:-1;inset:0 -6% -6%;background:radial-gradient(ellipse at 50% 62%,#d0fbff45,transparent 65%);transition:opacity .26s}
-#pickBike .platform:before{inset:74% 11% 0;transform:rotate(-11deg)}
-.platform img{position:relative;display:block;width:100%;height:100%;object-position:center bottom;object-fit:contain;pointer-events:none;filter:drop-shadow(0 4px 5px #0005)}
-#pickBike .platform img{width:91%}
-.machine[aria-pressed=false] .platform{transform:scale(.9);filter:saturate(.63) brightness(.84)}
-.machine[aria-pressed=false]:hover .platform{filter:saturate(.87) brightness(.88);transform:scale(.94)}
-.machine[aria-pressed=false] .platform:after{opacity:0}
-.label{position:absolute;display:flex;flex-direction:column;align-items:center;top:80%;left:0;right:0;text-transform:uppercase;color:white}
-.make{font:700 clamp(10px,1vw,15px) "Segoe UI",sans-serif;letter-spacing:.22em;display:flex;align-items:center;gap:12px}
-.make small{font-size:inherit;font-weight:500;letter-spacing:.1em;opacity:.69;border-left:1px solid;padding-left:12px}
-.machine strong,.loadName strong{font:900 clamp(19px,min(3.18vw,5.7vh),100px)/1.06 "Segoe UI Black","Arial Black",sans-serif;letter-spacing:-.055em;transform:skew(-9deg) scaleX(1.04);white-space:nowrap}
-.machine strong{margin-top:.65vh}
-.label:after{content:"";position:absolute;top:calc(100% + 1.5vh);width:clamp(44px,6.5vw,135px);height:3px;background:var(--ice);box-shadow:0 1px 14px #65f4da9c;transition:transform .32s}
-.machine[aria-pressed=false] .label{color:#bac2ca}
-.machine[aria-pressed=false] .label:after{transform:scaleX(0)}
-.machine[aria-pressed=true] .make{color:var(--ice)}
-.machine:focus-visible .make:before{content:"";height:6px;width:6px;transform:rotate(45deg);background:currentColor}
-.garageActions{height:calc(var(--pad)*1.18);border-top:1px solid #d0eaff26}
-.keyHelp,#driveStarts #advanceRide{display:flex;align-items:center}
-.paths{gap:clamp(22px,3vw,66px)}
-.keyHelp{font-size:clamp(12px,1vw,18px);font-weight:600}
-.keyHelp{color:#d6dfe6;gap:6px}
-.garageActions kbd{padding:.13em .47em;font:600 1em "Segoe UI",sans-serif;border:1px solid #ffffff4f;border-radius:4px}
-.keyHelp kbd{font:16px Arial,sans-serif}.keyHelp kbd+ kbd{margin-right:.55em}
-#driveStarts #advanceRide{background:var(--ice);color:#061513;gap:1.35em;font-size:1.06em;text-align:start;font-weight:700;min-height:44px;padding:.75em 1.6em;transform:skew(-8deg)}
-#advanceRide>*{transform:skew(8deg)}
-#advanceRide kbd{border-color:#0004;font-size:.89em}
-#driveStarts #advanceRide:hover{background:#aeffed}
-#driveLoad:after{filter:brightness(.64) saturate(.6)}
-#driveLoad:before{content:"";position:absolute;inset:6% 0 18% 31%;background:var(--carPoster) center / contain no-repeat;filter:drop-shadow(0 18px 8px #0009);animation:arrival 3.4s cubic-bezier(.1,.68,.36,1) both}
-@keyframes arrival{from{transform:translateX(4%) scale(.93)}to{transform:scale(1.03)}}
-#driveLoad.bikeLoad:before{background-image:var(--bikePoster);inset:9% -3% 19% 32%}
-.loadName{position:absolute;top:43%;left:var(--gut);transform:translateY(-50%);display:grid;gap:12px;text-transform:uppercase;text-shadow:0 3px 11px #000a}
-.loadName small,.loadName span{font-size:clamp(11px,1.08vw,19px);letter-spacing:.18em;color:var(--ice);font-weight:700}
-.loadName strong{font-size:clamp(39px,6.8vw,160px);white-space:normal;transform-origin:left;max-width:43vw;line-height:.96}
-.loadName span{color:white;letter-spacing:.06em;font-weight:500}
-#loadingControls{position:absolute;bottom:8%;left:var(--gut);right:var(--gut);display:flex;align-items:center;gap:32px;font-size:15px}
+@font-face{font-family:City;src:url(data:font/woff2;base64,CITY_FACE) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:Marker;src:url(data:font/woff2;base64,BRUSH_FACE) format('woff2');font-display:swap}
+:root{--city:City,"Segoe UI",system-ui,sans-serif;--signal:#e4ff47}
+body.racing :is(header,.links,.pin,.sticks,#tools,#driveBar){display:none!important}
+#driveStarts,#driveLoad,#status,#dash{color:#fff;font-family:var(--city);-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
+#driveStarts,#driveLoad,#status{--gut:max(5.2vw,env(safe-area-inset-left),22px);--right:max(3.1vw,env(safe-area-inset-right),18px);width:100%;height:100dvh;max-width:none;max-height:none;overflow:hidden;overscroll-behavior:contain;background:#0a111c;inset:0;margin:0;padding:0;border:0;border-radius:0;isolation:isolate}
+#driveStarts::backdrop,#driveLoad::backdrop{background:#0a101b}
+#driveStarts[open],#driveLoad[open]{display:flex;flex-direction:column;justify-content:space-between;padding:max(4.2dvh,env(safe-area-inset-top),15px) var(--right) max(7.3dvh,env(safe-area-inset-bottom),16px) var(--gut)}
+#driveStarts button,#driveLoad button,#dash button{color:inherit;background:none;border:none;border-radius:6px;padding:0;margin:0;touch-action:manipulation;cursor:pointer;box-shadow:none}
+:is(#driveStarts,#driveLoad,#dash) button:focus-visible{outline:2px solid #fff;outline-offset:4px}
+#driveStarts .switch:focus-visible{outline:none}
+#driveStarts .switch:focus-visible span{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.32em}
+#driveStarts .switch:active{transform:scale(.98)}
+#startTitle{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.titleMark{display:inline-block;font:400 clamp(27px,2.83vw,74px)/1 Marker,cursive;text-transform:uppercase;letter-spacing:-.075em;transform:rotate(-5deg) skew(-6deg);text-shadow:1px 2px #080d1a;white-space:nowrap}
+.titleMark em{font-style:normal;color:var(--signal)}
+.titleMark:after{content:"";position:absolute;top:94%;height:.24em;left:14%;right:-4%;background:currentColor;clip-path:polygon(0 68%,32% 12%,91% 0,100% 16%,71% 33%,91% 51%,42% 58%,15% 100%,24% 65%)}
+.gallery,.shot,.gallery:after,#driveLoad:after{position:absolute;inset:0;pointer-events:none}
+.gallery{z-index:-1;overflow:hidden}
+.shot{opacity:0;display:block;width:100%;height:100%;object-fit:cover;object-position:69% 49%;filter:brightness(1.13) contrast(1.055) saturate(1.1)}
+.shot.turbo{left:2.4%;width:97.6%;object-position:77% 41%}
+.shot.duke{filter:brightness(1.27) contrast(1.05) saturate(1.08);object-position:71% 95%}
+.shot.active{opacity:1;z-index:1}
+.gallery:after,#driveLoad:after{content:"";z-index:2;background:linear-gradient(90deg,#070e16fa 0%,#070f18eb 12%,#09101aaa 25%,transparent 54%),linear-gradient(0deg,#0b111ee8,transparent 34%,transparent 83%,#080e1a61)}
+#driveStarts[data-stage=route] .gallery:after{background:linear-gradient(90deg,#070e1af7 0%,#0a1221d9 15%,#0a12216b 31%,transparent 53%),linear-gradient(0deg,#0a1120e8,transparent 36%,transparent 83%,#080d174d)}
+.garageTop,.garageActions,.prompt,#machines,#origins,.switch{display:flex;align-items:center}
+.garageTop,.garageActions{justify-content:space-between}
+.garageTop{flex:none}
+#driveStarts #cancelStart{width:46px;height:46px;display:grid;place-items:center;margin:-10px -10px 0 0;filter:drop-shadow(0 1px 3px #0b10196e)}
+#cancelStart svg{width:clamp(24px,1.96vw,42px);height:auto;stroke-width:1.35}
+.pickPanel,.loadName{position:absolute;left:var(--gut);top:29.1%;white-space:nowrap}
+.heroLabel,.loadName{display:flex;flex-direction:column;align-items:flex-start;text-shadow:0 2px 14px #0308104a}
+#previewMake,.loadName small{font-size:clamp(16px,min(2.94vw,6.6dvh),88px);line-height:1.24;letter-spacing:-.042em;font-weight:465}
+#previewName,.loadName strong{font-size:min(6.13vw,13dvh);line-height:1.12;letter-spacing:-.05em;font-weight:490}
+#driveStarts:not([data-preview=car]) #previewName,.bikeLoad .loadName strong{font-size:min(5.14vw,11.6dvh)}
+#driveStarts:not([data-preview=car]) #previewMake,.bikeLoad .loadName small{font-size:min(2.78vw,6.2dvh)}
+#machines,#origins{position:absolute;left:0;top:30dvh;gap:1.15vw;align-items:flex-end}
+#origins{top:27.2dvh;gap:1vw}
+#driveStarts .switch{display:flex;flex-direction:column;flex:none;justify-content:flex-end;gap:clamp(6px,1.22dvh,18px);line-height:1.25;white-space:nowrap;font-size:clamp(13px,min(1.44vw,3.35dvh),50px);font-weight:530;letter-spacing:-.035em;opacity:.58;text-shadow:0 2px 4px #05091388}
+#driveStarts .switch[aria-pressed=true]{opacity:1}
+.switch img{display:block;pointer-events:none;object-fit:contain;max-width:100%}
+#machines .switch{width:15.3vw;font-size:clamp(13px,min(1.34vw,3.3dvh),48px);font-weight:585;gap:0}
+#machines #pickBike{width:10.8vw}
+#machines img{width:100%;height:min(16.5dvh,8.8vw);filter:drop-shadow(0 4px 5px #03091561) brightness(1.22);transform-origin:50% 88%}
+#machines #pickBike img{filter:drop-shadow(0 4px 5px #040b1761) brightness(1.46)}
+#origins .switch{width:16.35vw}
+#driveStarts #origins [aria-pressed=false]{opacity:1;color:#ffffffb0}
+#origins .switch[aria-pressed=false] img{filter:brightness(.7) saturate(.72)}
+#origins img{aspect-ratio:2.29;width:100%;object-fit:cover;object-position:50% 43%;filter:brightness(1.24) saturate(1.06);border-radius:2px}
+#origins .switch[aria-pressed=true] img{box-shadow:0 0 0 1px #fff8,0 6px 20px #02071a40}
+.garageActions{margin:0 .9vw 0 -1.1vw;flex-wrap:nowrap}
+#driveStarts .prompt,#driveLoad #cancelLoad{gap:.59em;min-height:46px;font-size:clamp(16px,1.69vw,50px);font-weight:475;letter-spacing:-.03em;text-shadow:0 2px 5px #0509179e}
+#driveStarts .prompt svg{width:1.42em;height:auto;stroke-width:1.3}
+#driveStarts #advanceRide{gap:.57em;font-size:clamp(18px,1.91vw,54px)}
+#driveStarts #advanceRide svg{width:1.52em}
+#driveLoad:after{z-index:-1;background:linear-gradient(90deg,#070d19f5,transparent 57%),linear-gradient(0deg,#050c18dc,transparent 40%),var(--loadScene) 71% center/cover}
+.loadName>span{margin-top:1.35em;font-size:clamp(13px,1.37vw,28px);letter-spacing:-.02em}
+#loadingControls{display:flex;gap:4vw;align-items:center;font-size:clamp(13px,1.25vw,24px);margin-right:1vw}
 #loadingControls>div{flex:1}
-#loadTrack{height:3px;background:#ffffff38;margin-top:12px}
-#loadBar{width:0;height:100%;background:var(--ice)}
-#loadPercent{float:right;margin-left:12px}#driveLoad.failed #loadTrack{display:none}
-#driveLoad #cancelLoad{padding:10px 0}
-#dash #riderCam[hidden]{display:none!important}
-#riderCam[aria-pressed=true] svg{color:#61f4d5}
+#driveClock,#loadPercent{font-variant-numeric:tabular-nums}
+#loadPercent{float:right;margin-left:8px}
+#loadTrack{height:3px;background:#ffffff3d;margin-top:12px;overflow:hidden}
+#loadBar{height:100%;background:#fff}
+#driveLoad.failed #loadTrack{display:none}
+#status{display:flex;align-items:center;justify-content:flex-end;flex-direction:column;z-index:20;transform:none;gap:2.5dvh;padding:0 5vw max(10dvh,env(safe-area-inset-bottom));background:linear-gradient(0deg,#090d1c 0%,#0d1322c9 24%,#131b3321 68%),url(data:image/webp;base64,ENTRY_SCENE) 40% center/cover}
+#status .titleMark{font-size:clamp(48px,min(14vw,16dvh),164px);text-shadow:.045em .065em #0a1021}
+#status small{margin-top:1.25em;font-size:clamp(14px,2dvh,22px);text-shadow:0 1px 4px #030715}
+#status:after{content:"";width:clamp(150px,29vw,480px);height:3px}
+#status:after,#loadTrack:not([aria-valuenow]) #loadBar{background:linear-gradient(100deg,#fff2 30%,#fff 30% 58%,#fff2 58%) center/250% 100%}
+@media(hover:hover){
+ #driveStarts .prompt:hover,#driveStarts #cancelStart:hover,#driveLoad button:hover{color:var(--signal)}
+ #advanceRide:hover svg{transform:translateX(4px)}
+ #backVehicle:hover svg{transform:translateX(-4px)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .prompt svg,.switch,.switch img{transition:opacity .19s ease,transform .23s ease-out}
+ .shot{transition:opacity .23s ease-out,transform .67s cubic-bezier(.14,.69,.19,1);transform:scale(1.018)}
+ .gallery .shot.active{transform:none}
+ #machines .switch[aria-pressed=true] img{transform:scale(1.035)}
+ #status:after,#loadTrack:not([aria-valuenow]) #loadBar{animation:sweep 1.5s ease-in-out infinite}
+ @keyframes sweep{from{background-position:right}to{background-position:left}}
+}
+@media(min-aspect-ratio:21/10){
+ .gallery .shot{width:90%;left:10%;right:0;mask:linear-gradient(90deg,transparent,#000 16%);object-position:69% 50%}
+ .gallery .shot.duke{width:min(88%,187dvh);left:auto;object-position:69% 91%}
+ #origins .switch{width:min(16.35vw,35dvh)}
+}
+@media(max-aspect-ratio:8/5){
+ .gallery .shot{height:67vw;top:calc(50% - 33.5vw);mask:linear-gradient(transparent,#000 14%,#000 81%,transparent)}
+ #machines img{height:10vw}
+}
+@media(max-height:500px) and (min-aspect-ratio:5/4){
+ #driveStarts[open],#driveLoad[open]{padding-top:max(15px,env(safe-area-inset-top));padding-bottom:max(7px,env(safe-area-inset-bottom))}
+ .titleMark{font-size:clamp(21px,3.25vw,29px)}
+ .pickPanel,.loadName{top:24%}
+ #machines,#origins{top:28dvh}
+ #machines img{height:21dvh}
+ #driveStarts #origins .switch{font-size:clamp(12px,1.9vw,15px)}
+ #machines .switch,#origins .switch{min-width:80px;min-height:44px}
+ #origins .switch{width:min(19vw,39dvh)}
+ #origins img{height:16dvh}
+ #driveLoad #loadingControls{font-size:12px}
+}
+@media(max-aspect-ratio:5/4){
+ #driveStarts,#driveLoad{--gut:max(6vw,env(safe-area-inset-left));--right:max(6vw,env(safe-area-inset-right))}
+ #driveStarts[open],#driveLoad[open]{padding-block:max(3dvh,env(safe-area-inset-top)) max(3.3dvh,env(safe-area-inset-bottom))}
+ .pickPanel{position:static}
+ .heroLabel,.loadName{position:absolute;top:max(12.5dvh,env(safe-area-inset-top) + 55px);left:var(--gut)}
+ #driveStarts .heroLabel #previewName,#driveLoad .loadName strong{font-size:min(11.25vw,6.3dvh)}
+ #driveStarts[data-preview=car] #previewName{font-size:min(13.4vw,7.5dvh)}
+ #driveStarts .heroLabel #previewMake,#driveLoad .loadName small{font-size:clamp(16px,min(5.7vw,3.45dvh),42px)}
+ #machines,#origins{top:auto;bottom:max(13.4dvh,env(safe-area-inset-bottom) + 64px);left:var(--gut);right:var(--right);gap:4vw;justify-content:center}
+ #machines .switch,#machines #pickBike,#origins .switch{width:min(42vw,23dvh);font-size:clamp(14px,2dvh,23px)}
+ #machines img{height:min(12dvh,23vw)}
+ #origins img{height:min(9dvh,19vw)}
+ .gallery .shot,.gallery .shot.turbo,#driveLoad:after{width:100%;height:min(51dvh,98vw);left:0;top:calc(47% - min(25.5dvh,49vw));object-position:94% 54%;mask:linear-gradient(transparent,#000 20%,#000 76%,transparent)}
+ .gallery .shot.duke{object-position:90% 58%}
+ .gallery .shot.bitumin,.gallery .shot.block{object-position:84% 50%}
+ .gallery:after,#driveStarts[data-stage=route] .gallery:after{background:linear-gradient(0deg,#0a111c 12%,transparent 36%,transparent 57%,#0a111c 82%)}
+ .garageActions{margin:0}
+ #driveLoad:after{background:var(--loadScene) 93% center/cover no-repeat}
+ #driveLoad .loadName>span{margin-top:.65em}
+}
+@media(min-aspect-ratio:2/3) and (max-aspect-ratio:5/4){
+ .gallery .shot,.gallery .shot.turbo,#driveLoad:after{width:110%;left:-10%;height:49dvh;top:23%;object-position:75% 56%}
+ .heroLabel,.loadName{top:12%}
+}
+
+
+/* The HUD is a separate input layer. Only the controls take pointer events. */
+#dash{--edge:clamp(18px,2.95vw,64px);position:fixed;inset:0;z-index:2;pointer-events:none;-webkit-touch-callout:none;--accent:#e4ff47}
+#dash button{pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center}
+#driveOptions,#radar,#pads{position:absolute}
+#driveOptions{display:flex;align-items:center;gap:9px;left:max(var(--space),env(safe-area-inset-left));top:max(var(--space),env(safe-area-inset-top))}
+#driveOptions[inert],#dash:has(#driveMenu:not([hidden])) :is(#radar,#pads){visibility:hidden}
+#driveOptions svg,#pads svg{width:100%;height:auto;pointer-events:none;overflow:visible;filter:drop-shadow(0 1px 2px #080e1c85)}
+#driveOptions button,#dash #pads button{position:relative;touch-action:none;color:#fffef7}
+#driveOptions #pauseDrive,#dash #hornPad{width:46px;height:46px}
+#driveOptions #pauseDrive svg{width:52%}
+#dash #rearPad{width:56px;height:46px}
+#dash #rearPad svg{width:94%}
+#dash #hornPad svg{width:74%}
+#dash #handPedal svg{width:75%}
+#dash .glyph{fill:currentColor;stroke:none}
+#dash[data-ride=bike] .skidCar,#dash[data-ride=car] .skidBike{display:none}
+#dash :is(.down,:active):not(#wheelPad)>svg{transform:scale(.93)}
+#dash :is(#rearPad,#pauseDrive,#handPedal,#hornPad):is(.down,:active){color:var(--accent)}
+#dash .pedalFace{fill:#12171e79;stroke:#ffffff36;stroke-width:.75}
+#dash .foot.down .pedalFace{fill:#fbf8eeed;stroke:white}
+#dash #pads .foot.down{color:#19202a}
+#dash #pads #brakePedal.down .pedalFace{fill:#ffdbcd}
+#dash #pads #wheelPad.left #leftKey,#dash #pads #wheelPad.right #rightKey{stroke:var(--accent)}
+#radar{left:max(var(--edge),env(safe-area-inset-left));bottom:max(var(--edge),env(safe-area-inset-bottom));width:clamp(194px,min(15.25vw,28vh),324px);aspect-ratio:7/4;container-type:inline-size;isolation:isolate}
+#mapWindow{position:absolute;inset:0;overflow:hidden;border-radius:clamp(8px,.86vw,16px);background:#132637;box-shadow:0 2px 8px #09101a33;opacity:.96}
+#mini{position:absolute;inset:0;width:100%;height:100%}
+#mapWindow:after{content:"";position:absolute;inset:0;border-radius:inherit;border:1px solid #f7f7f4f0;pointer-events:none}
+#north{position:absolute;z-index:1;transform:translate(-50%,-50%);border-radius:50%;width:1.56em;height:1.56em;box-shadow:0 1px 2px #0005;color:white;background:#121212;display:grid;place-items:center;font:750 clamp(8px,4.2cqw,14px)/1 Arial,sans-serif}
+#pads,#dash .touchOption{display:none}
+#dash #riderCam[hidden],#muteDrive[aria-pressed=true] .waves,#muteDrive[aria-pressed=false] .cross{display:none}
+#driveMenu{position:absolute;pointer-events:auto;touch-action:pan-y;inset:0;display:flex;align-items:center;justify-content:flex-start;padding:max(22px,env(safe-area-inset-top)) max(8vw,env(safe-area-inset-right)) max(22px,env(safe-area-inset-bottom)) max(8vw,env(safe-area-inset-left));background:linear-gradient(90deg,#060c17cc,#090f1a65);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:7;overflow:auto}
+#menuInner{margin-block:auto;width:clamp(350px,28vw,480px);max-width:100%;color:white;letter-spacing:-.025em}
+.pauseTitle{margin:0 4% clamp(19px,3.4dvh,38px)}
+.pauseMeta{display:flex;justify-content:space-between;align-items:baseline;color:#f1f5fa;font-size:clamp(15px,1.14vw,21px);font-weight:480}
+.pauseMeta small{font-size:inherit}
+.pauseTitle strong{display:block;font-size:clamp(40px,3.35vw,58px);line-height:1.15;font-weight:480;letter-spacing:-.042em;margin-top:.11em;white-space:nowrap}
+#menuInner button,#volumeRow{gap:.94em;text-align:left;height:clamp(47px,6.5dvh,64px);font:490 clamp(18px,1.35vw,24px)/1 var(--city);letter-spacing:-.03em;justify-content:flex-start;min-width:0;padding:0 .84em;width:100%;align-items:center;white-space:nowrap}
+#menuInner button svg{width:1.15em;height:1.15em;stroke-width:1.85}
+#menuInner #continueDrive{background:#faf5e9;color:#151a21;font-weight:570;margin-bottom:6px;border-radius:7px}
+#menuInner button:hover{background:#ffffff19}
+#menuInner #continueDrive:hover{background:white}
+#menuInner button:focus-visible{outline:2px solid #fff;outline-offset:1px}
+#menuInner kbd{margin-left:auto;text-align:center;font:500 .68em/1 var(--city);opacity:.8}
+#volumeRow{display:flex;gap:10px;font-size:16px}
+#volumeRow #muteDrive{padding:0;width:35px;height:42px;justify-content:center}
+#motorVolume{flex:1;min-width:0;accent-color:#faf5e9;height:22px;touch-action:none}
+#volumePercent{font-size:13px;width:36px}
+#carCredit,#mapCredit{font-size:13px;line-height:1.55;color:#d6dce4}
+#mapCredit{margin:18px 0 10px}
 @media(pointer:coarse),(max-width:880px){
- .keyHelp,#advanceRide kbd{display:none}.garageActions{justify-content:center}.paths{gap:22px}
- #driveStarts #advanceRide{padding:.55em 1em}.machines{min-height:202px}
+ #dash{--edge:clamp(12px,3vw,26px);background:linear-gradient(#07152429,transparent 19%,transparent 74%,#070e211f)}
+ #radar{top:max(20px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));bottom:auto;left:auto;width:clamp(126px,37.5vw,205px)}
+ #driveOptions{top:max(15px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left))}
+ #dash .touchOption{display:flex}
+ #volumeRow,#menuInner kbd{display:none}
+ #pads{--gas:clamp(62px,14.7vw,88px);--brake:clamp(58px,16.2vw,92px);display:flex;left:max(var(--edge),env(safe-area-inset-left));right:max(var(--edge),env(safe-area-inset-right));bottom:max(6dvh,env(safe-area-inset-bottom) + 16px);align-items:flex-end;justify-content:space-between}
+ #steering{position:relative;flex:none;width:min(44vw,234px)}
+ #wheelPad{width:100%;height:clamp(65px,16vw,90px)}
+ #dash #steering #hornPad{position:absolute;left:1%;bottom:calc(100% + 2px)}
+ #wheelFace{transition:transform .15s ease-out}
+ #wheelPad.down #wheelFace{transition:none}
+ #pedals{display:flex;align-items:flex-end;gap:clamp(9px,2.45vw,20px);position:relative}
+ #gasPedal{width:var(--gas);aspect-ratio:69/108}
+ #brakePedal{width:var(--brake);aspect-ratio:82/64}
+ #dash #pedals #handPedal{position:absolute;bottom:calc(var(--brake)*.84 + 8px);width:max(46px,var(--brake)*.81);aspect-ratio:1;left:8%}
+ #driveMenu{padding-inline:max(6.5vw,env(safe-area-inset-left)) max(6.5vw,env(safe-area-inset-right));justify-content:center;background:linear-gradient(115deg,#09121eab,#10131981)}
+ #menuInner{width:min(100%,412px)}
+ .pauseMeta{font-size:clamp(14px,4.1vw,19px)}
+ .pauseTitle strong{font-size:clamp(32px,10.1vw,48px)}
+ #menuInner button{height:clamp(46px,6.6dvh,60px);font-size:clamp(18px,4.72vw,22px)}
+ #menuInner #continueDrive{margin-bottom:4px}
 }
-@media(max-aspect-ratio:4/5){
- /* Leave the Porsche's rear lamps clear above the steering pad on short phones. */
- #driveStarts[data-choice=car] ~ #dash #radar{max-width:clamp(24vw,30dvh - 30vw,32vw)}
- .machines{flex-direction:column;min-height:380px}.garageTop h2{font-size:11px}
- .machines{background:linear-gradient(transparent,#050a11b8)}
- .machine{overflow:hidden}
- .machine:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#04090bc9,#0e172344 45%,#101a2399 69%,#060d14f7 96%),var(--showroom) 50% 51% / cover;z-index:-2}
- .machine .platform:before{inset:62% 5% 15%;transform:rotate(11deg)}
- #pickBike .platform:before{inset:64% 11% 15%}
- .machine .label{align-items:start}.platform,#pickBike .platform{inset:0 -2% 9% 15%}
- .platform img{object-position:center center}
- .machine .label{align-items:flex-start;left:6%;top:auto;bottom:7%;text-shadow:0 2px 8px #000}
- .machine strong{font-size:min(6.6vw,4.3vh)}
- .label:after{top:calc(100% + 6px);height:2px}
- .machine .make{font-size:10px}
- #driveStarts:before{background:#0b1016}
- #driveStarts{background:#050b11}
- #driveLoad:before,#driveLoad.bikeLoad:before{inset:21% -5% 15% 0}
- .loadName{top:10%;transform:none}.loadName strong{max-width:90vw;font-size:10vw}
- #loadingControls{font-size:13px;gap:12px}
+@media(orientation:landscape) and (pointer:coarse),(orientation:landscape) and (max-width:880px){
+ #dash{--edge:clamp(18px,4vw,42px)}
+ #radar{width:clamp(121px,33dvh,187px);top:max(11px,env(safe-area-inset-top))}
+ #driveOptions{top:max(7px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left))}
+ #pads{--gas:clamp(62px,18.5dvh,94px);--brake:clamp(59px,17dvh,87px);bottom:max(6dvh,env(safe-area-inset-bottom) + 6px)}
+ #steering{width:clamp(156px,24vw,236px)}
+ #wheelPad{height:clamp(60px,17dvh,90px)}
 }
-@media(max-height:520px){#driveStarts{--pad:45px}.platform{inset:0 2% 25%}.label{top:74%}.machine strong{font-size:min(3vw,5.5vh)}.make{font-size:9px}.label:after{top:calc(100% + 5px);height:2px}#driveStarts #advanceRide{min-height:35px}}
-@media(prefers-reduced-motion:reduce){#driveStarts *,#driveLoad:before{transition:none!important;animation:none!important}}
+@media(max-height:555px) and (min-aspect-ratio:5/4){
+ #driveMenu{padding-block:max(11px,env(safe-area-inset-top)) max(11px,env(safe-area-inset-bottom));justify-content:center}
+ #menuInner{width:min(650px,100%);display:grid;grid-template-columns:1fr 1fr;gap:3px 12px}
+ .pauseTitle{grid-column:1/-1;margin:0 .8em 11px}
+ .pauseMeta{font-size:15px}
+ .pauseTitle strong{font-size:clamp(28px,8dvh,42px)}
+ #menuInner button,#volumeRow{height:clamp(44px,11.6dvh,55px);font-size:clamp(16px,4.4dvh,21px)}
+ #menuInner #continueDrive{margin-bottom:0}
+}
+@media(max-height:500px) and (max-aspect-ratio:5/4){
+ #driveMenu{padding-block:10px}
+ .pauseTitle{margin-bottom:12px}
+ .pauseTitle strong{font-size:clamp(30px,9.6dvh,46px)}
+ #menuInner button{height:44px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #dash :is(#driveOptions,#pedals,#hornPad) svg{transition:transform .1s ease-out}
+}
+#wheelSpin{transform-origin:105px 37px}
+@media(prefers-reduced-motion:no-preference){
+ #wheelSpin{transition:transform .15s ease-out}
+ #wheelPad.down #wheelSpin{transition:none}
+}
 
-#driveStarts [hidden]{display:none!important}
-.garageTop{position:relative}
-.garageTop h2{font-size:clamp(12px,1.2vw,20px);letter-spacing:.1em;font-weight:750}
-.stageCount{display:flex;gap:6px;position:absolute;left:50%;transform:translateX(-50%) skew(-20deg)}
-.stageCount i{width:clamp(38px,4.8vw,90px);height:4px;background:#fff4}
-[data-stage=vehicle] .stageCount i:first-child,[data-stage=route] .stageCount i:last-child{background:var(--ice)}
-#driveStarts .machine:hover .make{color:var(--ice)}
-#driveStarts #advanceRide{font-size:clamp(14px,1.1vw,21px);padding-inline:1.85em}
-#driveStarts #advanceRide:hover{background:white}
-#driveStarts #backVehicle{font-weight:600;min-height:42px}
-#driveStarts #backVehicle:hover{color:var(--ice)}
-#rideName{font-weight:650;text-transform:uppercase;font-size:clamp(12px,1.1vw,19px);margin-left:2vw;border-left:1px solid #ffffff38;padding-left:2vw;color:var(--ice)}
-.garageActions .keyHelp{margin-right:auto}
-[data-stage=route] .keyHelp{margin-left:auto;margin-right:2.5em}
-#origins{display:flex;height:calc(100% - var(--pad)*2.18);min-height:210px;overflow:hidden}
-[data-stage=route]#driveStarts:before{background:linear-gradient(120deg,#101b26,#05080c)}
-#driveStarts .origin{position:relative;isolation:isolate;flex:1;min-width:0;overflow:hidden;text-align:left;transition:flex .34s cubic-bezier(.23,.71,.28,1)}
-.origin img,.origin:before{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;filter:saturate(.55) brightness(.5);transition:filter .28s,transform .4s}
-.origin img{object-position:43% center}
-#fromGate img{object-position:18% center}
-.origin:before{content:"";z-index:-1;background:linear-gradient(0deg,#080e14 1%,#09131dbd 17%,#08121a08 69%,#040c16aa);filter:none}
-.origin:after{content:"";position:absolute;bottom:0;left:var(--gut);width:0;height:4px;background:var(--ice);transition:width .25s}
-[data-route=gate] #fromGate:after,[data-route=north] #fromNorth:after{width:122px}
-.originLabel{position:absolute;bottom:9%;left:var(--gut);right:12px;display:grid;gap:12px;line-height:1;text-shadow:0 1px 8px #0006}
-.originLabel strong{font:900 clamp(28px,4.4vw,96px)/1.06 "Segoe UI Black",sans-serif;letter-spacing:-.065em;text-transform:uppercase;transform:skew(-9deg);transform-origin:left}
-.originLabel small{text-transform:uppercase;letter-spacing:.15em;font-weight:710;font-size:clamp(11px,1vw,16px)}
-.originLabel>span{font-size:clamp(13px,1.12vw,21px);font-weight:540}
-#driveStarts[data-route=gate] #fromGate,#driveStarts[data-route=north] #fromNorth{flex:1.17}
-[data-route=gate] #fromGate .originLabel small,[data-route=north] #fromNorth .originLabel small{color:var(--ice)}
-[data-route=gate] #fromGate img,[data-route=north] #fromNorth img,.origin:hover img{filter:saturate(.88) brightness(.94)}
-#driveStarts .origin:focus-visible{outline:none}
-#driveStarts .origin:focus-visible small:before{content:"◆";padding-right:.9em}
-#driveStarts .origin:hover img{transform:scale(1.025)}
-@media(max-width:880px),(pointer:coarse){
- .garageActions{justify-content:space-between}
- .garageActions .keyHelp{display:none}
- #driveStarts[data-stage=vehicle] .garageActions:before{content:"Tap a vehicle";font-weight:550;font-size:13px}
- #driveStarts #advanceRide{min-height:40px;padding-inline:1.25em}
- #rideName{display:none}
+@media(forced-colors:active){
+ #driveStarts .switch:focus-visible{outline:2px solid Highlight}
 }
-@media(max-width:620px){.stageCount{display:none}.garageTop h2{gap:12px}}
-@media(max-aspect-ratio:4/5){#origins{flex-direction:column;min-height:360px}.originLabel{gap:6px}.originLabel strong{font-size:clamp(25px,7.5vw,56px)}.originLabel>span{font-size:12px}.garageTop h2{gap:13px}.platform img{object-position:50% 75%}}
-@media(prefers-reduced-motion:reduce){.origin:after{transition:none}}
-
 </style>
 <dialog id="driveStarts" aria-labelledby="startTitle">
+ <div class="gallery" aria-hidden="true">
+  <img class="shot turbo" id="shot-car" src="data:image/webp;base64,CAR_SCENE" alt="">
+  <img class="shot duke" id="shot-bike" src="data:image/webp;base64,BIKE_SCENE" alt="">
+  <img class="shot bitumin" id="shot-gate" src="data:image/webp;base64,GATE_VIEW" alt="">
+  <img class="shot block" id="shot-north" src="data:image/webp;base64,NORTH_VIEW" alt="">
+ </div>
  <div class="garageTop">
-  <h2 id="startTitle"><svg viewBox="0 0 96 40" aria-hidden="true"><path d="M12 3h11l-9 24h14l9-24h11L37 32l-8 5H6l-5-6zM53 3h35l-4 10H58l-5 14h25l-4 10H45l-5-7 8-21z"/><path fill="#66f5db" d="M82 37h8l3-9h-8z"/></svg><span id="stepTitle">Select vehicle</span></h2>
-  <span class="stageCount"><i></i><i></i></span>
-  <button id="cancelStart" aria-label="Close" title="Back to map (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+  <span class="titleMark">United <em>City</em></span>
+  <h2 id="startTitle">Select vehicle</h2>
+  <button id="cancelStart" aria-label="Close garage" title="Back to map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
  </div>
- <div id="machines" class="machines">
-  <button id="pickCar" class="machine" aria-pressed="true">
-   <span class="platform"><img src="data:image/webp;base64,CAR_CUTOUT" alt=""></span>
-   <span class="label"><span class="make">Porsche <small>Car</small></span><strong>911 Turbo</strong></span>
-  </button>
-  <button id="pickBike" class="machine" aria-pressed="false">
-   <span class="platform"><img src="data:image/webp;base64,BIKE_CUTOUT" alt=""></span>
-   <span class="label"><span class="make">KTM <small>Bike</small></span><strong>1290 Super Duke R</strong></span>
-  </button>
- </div>
- <div id="origins" hidden>
-  <button id="fromGate" class="origin">
-   <img src="data:image/webp;base64,GATE_VIEW" alt="">
-   <span class="originLabel"><small>Madani Avenue</small><strong>Bitumin Gate</strong><span>Eastbound</span></span>
-  </button>
-  <button id="fromNorth" class="origin">
-   <img src="data:image/webp;base64,NORTH_VIEW" alt="">
-   <span class="originLabel"><small>300 Feet Road</small><strong>L Block Gate</strong><span>Southbound</span></span>
-  </button>
+ <div class="pickPanel">
+  <div class="heroLabel" aria-live="polite" aria-atomic="true">
+   <div id="previewMake"></div><div id="previewName"></div>
+  </div>
+  <div id="machines">
+   <button id="pickCar" class="switch" aria-label="Porsche · 1975 911 Turbo" aria-pressed="true"><img alt="" src="data:image/webp;base64,TURBO_THUMB">
+    <span>Porsche</span>
+   </button>
+   <button id="pickBike" class="switch" aria-label="KTM · V-twin 1290 Super Duke R" aria-pressed="false"><img alt="" src="data:image/webp;base64,DUKE_THUMB">
+    <span>KTM</span>
+   </button>
+  </div>
+  <div id="origins" hidden>
+   <button id="fromGate" class="switch" aria-label="Madani Avenue · Eastbound Bitumin Gate" aria-pressed="true"><img alt="" data-scene="gate">
+    <span>Bitumin Gate</span>
+   </button>
+   <button id="fromNorth" class="switch" aria-label="300 Feet Road · Southbound L Block Gate" aria-pressed="false"><img alt="" data-scene="north">
+    <span>L Block Gate</span>
+   </button>
+  </div>
  </div>
  <div class="garageActions">
-  <button id="backVehicle" hidden>← &nbsp; Vehicle</button>
-  <span id="rideName" hidden></span>
-  <span class="keyHelp"><kbd>←</kbd><kbd>→</kbd><span id="switchLabel">Switch vehicle</span></span>
-  <button id="advanceRide"><span id="advanceLabel">Continue</span><kbd>Enter ↵</kbd></button>
+  <button id="backVehicle" class="prompt"><svg viewBox="0 0 30 24" aria-hidden="true"><path d="M3 12h24M11 4l-8 8 8 8"/></svg>Back</button>
+  <button id="advanceRide" class="prompt"><span id="advanceLabel">Continue</span><svg viewBox="0 0 32 24" aria-hidden="true"><path d="M2 12h28m-9-8 9 8-9 8"/></svg></button>
  </div>
 </dialog>
-
 <dialog id="driveLoad" aria-labelledby="loadTitle" aria-describedby="loadStatus">
- <div class="loadName"><small id="loadMake">Porsche &nbsp; / &nbsp; 1975</small><strong id="loadTitle">911 Turbo</strong><span>Bashundhara · United City</span></div>
+ <div><span class="titleMark">United <em>City</em></span></div>
+ <div class="loadName"><small id="loadMake">Porsche</small><strong id="loadTitle">911 Turbo</strong><span id="loadGate"></span></div>
  <div id="loadingControls">
   <div><span id="loadPercent"></span><span id="loadStatus" role="status">Preparing your drive</span>
    <div id="loadTrack" role="progressbar" aria-label="Drive assets"><div id="loadBar"></div></div>
@@ -268,41 +289,74 @@ body.racing :is(header,.links,.pin,.sticks,footer,#tools,#driveBar){display:none
 
 <section id="dash" aria-label="Driving controls and minimap" hidden>
  <div id="radar" role="img" aria-label="Nearby streets, buildings, heading and north">
-  <div id="mapWindow"><canvas id="mapGround" width="1536" height="1536"></canvas>
+  <div id="mapWindow">
   <canvas id="mini" width="560" height="320"></canvas></div>
   <span id="north">N</span>
  </div>
  <div id="driveOptions" hidden>
-  <button id="pauseDrive" aria-label="Pause drive and open menu" title="Pause and settings (Esc)" aria-haspopup="dialog" aria-controls="driveMenu">
-   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6H21M3 12H21M3 18H21"/></svg>
+  <button id="pauseDrive" aria-label="Pause drive and open menu" aria-haspopup="dialog" aria-controls="driveMenu" title="Pause (Esc)">
+   <svg viewBox="0 0 30 30" aria-hidden="true"><g class="glyph"><rect x="5" y="4" width="6" height="22" rx="1.4"/><rect x="19" y="4" width="6" height="22" rx="1.4"/></g></svg>
   </button>
-  <button class="touchOption" id="rearPad" aria-label="Hold to look behind" title="Look back (C)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="10" rx="3"/><path d="m9 9 3 3 3-3M12 15v4m-4 0h8"/></svg></button>
-  <button class="touchOption" id="hornPad" aria-label="Sound horn" title="Horn (B)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h5l7-5v16l-7-5H3zM18 9q3 3 0 6m2-9q5 6 0 12"/></svg></button>
- </div>
- <div id="pads">
-  <button id="wheelPad" aria-label="Steer. Drag left or right" aria-roledescription="Steering wheel">
-   <svg viewBox="0 0 180 180" aria-hidden="true">
-    <circle cx="90" cy="90" r="85" stroke="#fff6" stroke-width="1.3"/>
-    <g id="wheelFace">
-     <circle cx="90" cy="90" r="75" stroke="#0c1723" stroke-opacity=".76" stroke-width="16"/>
-     <circle class="rim" cx="90" cy="90" r="74" stroke="#ffffffc4" stroke-width="3"/>
-     <path d="M13 78Q38 73 66 78Q89 85 114 78Q142 73 167 78L165 98Q134 97 112 107Q99 114 100 166H80Q81 114 68 107Q46 97 15 98Z" fill="#192633dc" stroke="#ffffffa6"/>
-     <path d="M26 86l33 4m62 0 33-4m-64 35v30" stroke="#dce6eeaa" stroke-width="4"/>
-     <circle cx="90" cy="90" r="27" fill="#15232eea" stroke="#fff9"/>
-     <path d="M81 99l6-18m0 18 6-18m0 18 6-18" stroke-width="3.8" stroke="#fff"/>
-     <path d="M90 7v16" stroke="#ccd1d8" stroke-width="8" stroke-linecap="butt"/>
-    </g>
+  <button class="touchOption" id="rearPad" aria-label="Hold to look behind" title="Look behind (C)">
+   <svg viewBox="0 0 72 44" aria-hidden="true">
+    <path stroke-width="3" d="M31 5h10m-5 1v9"/>
+    <path fill="#1b263867" stroke-width="1.8" d="M17 15h38q6 0 9 6l4 10q3 7-6 7H10q-9 0-6-7l4-10q3-6 9-6Z"/>
+    <path stroke-width="1" d="M18 32l7-8m-1 8 9-10"/>
    </svg>
   </button>
+ </div>
+ <div id="pads">
+  <div id="steering">
+   <button class="touchOption" id="hornPad" aria-label="Sound horn" title="Horn (B)">
+    <svg viewBox="0 0 44 44" aria-hidden="true"><path stroke-width="2.3" d="M7 22h13q10 0 17-10v19q-7-9-16-9M6 19v6m-2-3h3"/><ellipse cx="19" cy="28.4" rx="8.2" ry="5.1" stroke-width="2.2"/></svg>
+   </button>
+   <button id="wheelPad" aria-label="Steer. Slide your thumb left or right">
+    <svg viewBox="0 0 210 70" aria-hidden="true">
+     <path fill="#10162069" stroke="#ffffff25" stroke-width=".7" d="M27 11Q105 28 183 11C212 5 218 48 190 54Q105 72 20 54C-8 48-2 5 27 11Z"/>
+     <path d="M36 39q69 18 138 0" stroke="#fff6" stroke-width=".8"/>
+     <path id="leftKey" stroke-width="2.55" d="m26 24-8 8 8 8"/>
+     <path id="rightKey" stroke-width="2.55" d="m184 24 8 8-8 8"/>
+     <g id="wheelFace">
+      <g id="wheelSpin" stroke-width="2.2"><circle cx="105" cy="37" r="14.4" fill="#13192255"/>
+       <circle cx="105" cy="37" r="3.4"/><path d="m91.2 33.2 10.6 3m6.4 0 10.6-3M105 41v10.2"/>
+      </g>
+     </g>
+    </svg>
+   </button>
+  </div>
   <div id="pedals">
-   <button id="handPedal" aria-label="Handbrake" title="Handbrake"><svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="8.4"/><path d="M5 5a13 13 0 0 0 0 18M23 5a13 13 0 0 1 0 18M12 18v-8h3a2.7 2.7 0 0 1 0 5h-3"/></svg></button>
-   <button class="foot" id="brakePedal" aria-label="Brake and reverse" title="Brake and reverse"><svg viewBox="0 0 42 76"><path d="M7 10h28M7 21h28M7 32h28M7 43h28M7 54h28M7 65h28" stroke-width="5"/></svg></button>
-   <button class="foot" id="gasPedal" aria-label="Accelerate" title="Accelerate"><svg viewBox="0 0 42 112"><path d="M8 10v92M21 10v92M34 10v92" stroke-width="5"/></svg></button>
+   <button id="handPedal" aria-label="Handbrake">
+    <svg viewBox="0 0 46 49" aria-hidden="true">
+     <g class="skidCar" stroke-width="2.6">
+      <path d="M10 25V14l4-8q1-2 4-2h10q3 0 4 2l4 8v11M10 23h26M11 14h24M7 12h4m24 0h4"/>
+      <path fill="currentColor" stroke="none" fill-rule="evenodd" d="M9 15h28v10H9zm3 2v2.6h6V18zm22 0-6 1v1.6h6z"/>
+      <path d="M16 29q-7 4-1 7 7 3-4 9M32 29q-7 4-1 7 7 3-4 9"/>
+     </g>
+     <g class="skidBike" stroke-width="2.5">
+      <circle cx="10" cy="28" r="6.5"/><circle cx="36" cy="28" r="6.5"/>
+      <path d="m10 28 6-9h13l-7 9H10m26 0L27 9h-5m-6 10-4-3H6m2 24h15M4 45h9"/>
+      <path class="glyph" d="M14 21q5-10 15-5l1 3-8 9h-4Z"/>
+     </g>
+    </svg>
+   </button>
+   <button id="brakePedal" aria-label="Brake and reverse" class="foot">
+    <svg viewBox="0 0 82 64" aria-hidden="true">
+     <path class="pedalFace" d="M20 3H70Q81 3 79 14L71 51Q69 61 59 61H12Q1 61 3 50L11 12Q13 3 20 3Z"/>
+     <path stroke-width="2.4" d="M22 21h43M20 32h43M18 43h43"/>
+    </svg>
+   </button>
+   <button id="gasPedal" aria-label="Accelerate" class="foot">
+    <svg viewBox="0 0 69 108" aria-hidden="true">
+     <path class="pedalFace" d="M29 3H57Q68 3 66 14L50 96Q48 105 39 105H12Q1 105 3 94L19 12Q21 3 29 3Z"/>
+     <path stroke-width="2.45" d="M33 18 19 90M42 18 28 90M51 18 37 90"/>
+    </svg>
+   </button>
   </div>
  </div>
+
  <div id="driveMenu" hidden role="dialog" aria-modal="true" aria-label="Drive paused">
   <div id="menuInner">
-   <div class="pauseTitle"><div><div class="pauseMeta"><small id="pausedModel">911 Turbo · 1975</small><time id="driveClock">06:00</time></div><strong>Drive paused</strong></div></div>
+   <div class="pauseTitle"><div><div class="pauseMeta"><small id="pausedModel">911 Turbo</small><time id="driveClock">06:00</time></div><strong>Drive paused</strong></div></div>
    <button id="continueDrive"><svg viewBox="0 0 24 24"><path d="M6 4v16l13-8Z" fill="currentColor"/></svg>Resume<kbd>P</kbd></button>
    <button id="resetDrive"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg><span id="resetLabel">Reset car</span><kbd>R</kbd></button>
    <div id="volumeRow">  <button id="muteDrive" title="Mute sound (M)" aria-label="Mute sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="waves" d="M16 9q3 3 0 6m3-9q5 6 0 12"/><path class="cross" d="m16 10 5 5m-5 0 5-5"/></svg></button><label for="motorVolume">Volume</label><input type="range" id="motorVolume" min="0" max="100" step="1" value="65"><output id="volumePercent">65%</output></div>
@@ -310,7 +364,6 @@ body.racing :is(header,.links,.pin,.sticks,footer,#tools,#driveBar){display:none
    <button id="menuNight"><svg viewBox="0 0 24 24"><path d="M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z"/></svg><span id="nightLabel">Night drive</span><kbd>N</kbd></button>
    <button id="menuScreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></svg><span id="fullscreenLabel">Fullscreen</span></button>
    <button id="exitDrive"><svg viewBox="0 0 24 24"><path d="M10 4H4v16h6M8 12h13m-5 5 5-5-5-5"/></svg>Exit drive<kbd>Esc</kbd></button>
-   <div class="mapCredit">Map data <a id="driveAttribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></div>
   </div>
  </div>
 </section>

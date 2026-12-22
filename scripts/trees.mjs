@@ -20,34 +20,58 @@ function tree(seed,spread,base,reach,limbs){
   }
   return start
  }
- // The staggered rings give rounded, irregular clumps with very few points.
- function leaves(x,y,z,r,h,n,phase){
-  const low=point(x-.089*r,y-.836*h,z+.087*r,1),high=point(x+.19*r,y+h,z-.123*r,4);
-  const a=ring(x,y-.423*h,z,r*.966,n,phase,2,.917,.392);
-  const b=ring(x+.09*r,y+.571*h,z,r*.867,n,phase+Math.PI/n,3,.915,.428);
-  join(a,b,n);
+ // Each lobe has a closed, shaded interior and a crown of outward
+ // growing sprays. The sprays have their own positions, tilts and wind.
+ const fans=[];
+ function leaves(x,y,z,r,h,phase,top=false){
+  const low=point(x,y-.61*h,z,1),high=point(x+.12*r,y+.62*h,z-.09*r,4);
+  const n=3;
+  const a=ring(x,y,z,r*.77,n,phase,2,.98,.23);
+  // Keep the original branch locations and seed for the outer leaves.
+  rand();rand();
   for(let i=0;i<n;i++){
    const j=(i+1)%n;
-   faces.push(low,a+j,a+i,high,b+i,b+j)
+   faces.push(low,a+j,a+i,high,a+i,a+j)
+  }
+  // Two offset courses plus tilted sprays covering the top and underside.
+  const count=top?15:12,layer=[];
+  for(let i=0;i<count;i++){
+   const u=(i+.55)/count*2-1,angle=phase+i*2.4;
+   const circle=Math.sqrt(1-u*u),dx=Math.cos(angle)*circle,dz=Math.sin(angle)*circle;
+   const extent=.66+rand()*.14;
+   const center=[x+dx*r*extent,y+u*h*extent,z+dz*r*extent];
+   const size=(r*.56+h*.44)*(1.15+rand()*.295);
+   // Rank sprays by their outward direction. Only prune ones buried
+   // inside the crown. This is done once and never depends on the camera.
+   const exposure=top?u:dx*x+dz*z+.06*u;
+   layer.push({exposure,tip:[...center,dx,u,dz,size*1.035,angle+rand()*.86,rand()-.5].map(q=>+q.toFixed(4))})
+  }
+  layer.sort((a,b)=>b.exposure-a.exposure);
+  for(const sprig of layer.slice(0,count-3)){
+   fans.push(sprig.tip)
   }
  }
- const bend=(rand()-.5)*.041,fork=base*.775,shaft=.017+spread*.0135;
- const root=ring(0,-.065,0,shaft*1.25,4,0,0);
- const mid=ring(bend,fork,0,shaft*.74,4,.19,0);
- join(root,mid,4);
- join(mid,ring(-bend,.79,0,.01,4,.27,0),4);
- for(let i=0;i<limbs;i++){
-  const angle=2*Math.PI*(i+.34*rand())/limbs,r=spread*(.43+.18*rand());
-  const x=r*Math.sin(angle),z=r*Math.cos(angle);
-  const h=reach*(.82+.24*rand()),y=base+h+(i/limbs)*.135;
-  const start=fork+.045*i;
-  const a=ring(bend*(1-2*(start-fork)/(.79-fork)),start,0,.016,3,angle,0);
-  join(a,ring(x,y,z,.007,3,angle,0),3);
-  leaves(x,y,z,spread*(.54+.13*rand()),h,4,angle)
+ const bend=(rand()-.5)*.055,fork=base*.746,shaft=.018+spread*.0135;
+ const root=ring(0,-.055,0,shaft*1.26,3,0,0);
+ const mid=ring(bend,fork,0,shaft*.88,3,.13,0);
+ join(root,mid,3);
+ // The hidden ends of the branches taper to points inside the canopy.
+ function spur(x,y,z,u,v,w,r,a){
+  const s=ring(x,y,z,r,3,a,0),tip=point(u,v,w,0);
+  for(let j=0;j<3;j++)faces.push(s+j,s+(j+1)%3,tip)
  }
- const crownHeight=(1-base)*.43;
- leaves(-bend,1-crownHeight,0,spread*.74,crownHeight,limbs===4?4:5,rand()*Math.PI);
- return [v,faces]
+ spur(bend,fork,0,-bend,.88,0,shaft*.92,.13);
+ for(let i=0;i<limbs;i++){
+  const a=2*Math.PI*(i+.26*rand())/limbs,r=spread*(.41+.18*rand());
+  const x=r*Math.sin(a),z=r*Math.cos(a);
+  const h=reach*(.84+.26*rand()),y=base+h+(i/limbs)*.128;
+  const start=fork+.034*i;
+  spur(bend*(1-2*(start-fork)/(.88-fork)),start,0,1.2*x,y+.05,1.2*z,.021,a);
+  leaves(x,y,z,spread*(.60+.13*rand()),h,a);
+ }
+ const crownHeight=(1-base)*.46;
+ leaves(-bend,1-crownHeight,0,spread*.76,crownHeight,rand()*Math.PI,true);
+ return [v,faces,fans]
 }
 // Spread, lowest foliage, lobe height and number of outward forks.
 const species=[

@@ -68,9 +68,9 @@
  }
  shops(-544,1,22,5,8,1);shops(-519,1,22,6,9,1);
  shops(-249,1,23,4,8,0);shops(-230,1,23,4,9,0);
- shops(-150,1,29,4,8,1);shops(-68,1,19,3,4,0);
+ shops(-68,1,19,3,4,0);
  shops(246,1,37,6,12,1);shops(286,1,37,4,14,1);
- shops(504,1,38,8,13,1);
+
  // Temporary steel screens, expansion gaps and back bracing.
  function fence(x1,x2,d,material,h=2.31){
   const steps=Math.ceil((x2-x1)/2.44),w=(x2-x1)/steps;
@@ -87,8 +87,8 @@
  }
  fence(-554,-473,17,canvas);fence(-395,-351,-17,zinc);
  fence(-342,-277,-17,canvas);fence(-265,-211,-17,zinc);
- fence(-173,-125,17,teal,1.87);fence(-82,-32,15.67,teal,1.71);
- fence(133,201,-17,canvas,1.91);fence(239,323,-17,joint,1.67);
+ fence(-82,-32,15.67,teal,1.71);
+
  // Low material yards and poured-in-place structures beside the hospital.
  function build(x,n,a,w,d,floors){
   const p=site('Construction',x,n,a),b=site('Work detail',x,n,a);
@@ -136,11 +136,11 @@
   for(let i=0;i<5;i++)p(i<3?sand:joint,-8+i*2.79,-3,.28,range(3,5),range(3,5),range(2,4),i*42,blob);
   districtSolids.push([x,n,18,8,1.47,a])
  }
- build(-323,80,9,26,17,4);build(-365,67,8,23,14,2);
+ build(-323,80,9,26,17,4);
  build(-226,42.6,10,20,16,3);build(-314.5,49.7,10,23,15,1);
- build(-200.3,-19.3,10,18,13,2);build(-183,-51,10,18,11,1);
+ build(-200.3,-19.3,10,18,13,2);
  build(-159,283,6,24,23,5);build(-227,291,6,21,14,3);
- for(const [x,n] of [[-353,93],[-310,107],[-262,99],[-208.5,79.76],[-290,81],[-268.35,50.82],[-187,-34],[-173.15,261.17],[-197,298]])stores(x,n,9);
+ for(const [x,n] of [[-310,107],[-262,99],[-208.5,79.76],[-290,81],[-268.35,50.82],[-187,-34],[-173.15,261.17],[-197,298]])stores(x,n,9);
  // Excavator on tracks, with independent boom, stick and bucket pivots.
  function digger(x,n,a){
   const b=site('Work detail',x,n,a),yellow=kerbYellow;
@@ -162,7 +162,7 @@
   b(joint,5.29,.43,.721,1.21,1.55,1.07,0,unit,22);
   for(let i=-2;i<=2;i++)b(edge,4.55,.43+i*.32,.156,.56,.166,.154)
  }
- digger(-340,97,16);digger(-242,94,112);digger(-181,286,222);digger(-211,12,165);
+ digger(-340,97,16);digger(-242,94,112);digger(-181,286,222);digger(-179,1,165);digger(-144,-58,291);digger(-211,-53,10);
  // A discontinuous planted edge rather than a continuous suburban hedge.
  for(let x=-812;x<910;x+=range(9,14)){
   const [u,n,a]=point(x,0);

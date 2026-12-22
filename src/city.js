@@ -1,7 +1,7 @@
 // Local coordinates are metres east, north, up. Three.js uses west, up, north.
 const rad=Math.PI/180,world=new THREE.Group();world.name='United City';root.add(S,world);
 const paint=(name,color,r=.8,metal=0)=>{const m=SM({color,roughness:r,metalness:metal});m.name=name;return m};
-const limestone=paint('Travertine',0xe3d9c8),joint=paint('Joint',0x948572),bronze=paint('Bronze',0x25232a,.43,.29),brass=paint('Brass',0xb68b3d,.46,.44),gold=paint('Dome',0xe6aa43,.409,.43),edge=paint('Graphite',0x273038,.48,.18),glass=paint('Curtain glass',0x293d46,.18,.28),lit=paint('Interior',0x829794,.29,.2),ochre=paint('Terracotta',0xb46f45),cement=paint('Cast concrete',0xb6b2a6),chalk=paint('Porcelain',0xf7f1df),light=paint('Luminaire',0xfff6d5),lawn=paint('Turf',0x639336),waterM=paint('Canal',0x213f47,.21,.2),asphalt=paint('Asphalt',0x777672),dust=paint('Roadside',0xb2a38b),green=paint('Grass',0x607a3b),shale=paint('Gravel',0x756b59),wood=paint('Bark',0x574535);
+const limestone=paint('Travertine',0xe3d9c8),joint=paint('Joint',0x948572),bronze=paint('Bronze',0x25232a,.43,.29),brass=paint('Brass',0xb68b3d,.46,.44),gold=paint('Dome',0xe6aa43,.409,.43),edge=paint('Graphite',0x273038,.48,.18),glass=paint('Curtain glass',0x293d46,.18,.28),lit=paint('Interior',0x829794,.29,.2),ochre=paint('Terracotta',0xb46f45),cement=paint('Cast concrete',0xb6b2a6),chalk=paint('Porcelain',0xf7f1df),light=paint('Luminaire',0xfff6d5),lawn=paint('Turf',0x639336),waterM=paint('Canal',0x213f47,.21,.2),asphalt=paint('Asphalt',0x777672),dust=paint('Roadside',0xb2a38b),green=paint('Grass',0x607a3b),wood=paint('Bark',0x574535);
 const leaves=[0x365a34,0x4b713c,0x416334,0x628342,0x537439,0x32533b].map((v,i)=>paint('Canopy '+i,v));
 const tall=new THREE.CylinderGeometry(.5,.5,1,48),round=new THREE.SphereGeometry(.5,12,8),crown=new THREE.IcosahedronGeometry(.5,0);
 for(let i=0;i<crown.attributes.position.count;i++){
@@ -18,8 +18,8 @@ const transform=new THREE.Object3D(),matrix=new THREE.Matrix4(),groups=new Map()
 function site(name,x=0,y=0,angle=0,elevation=0){
  const m=new THREE.Matrix4().makeRotationY(angle*rad);m.setPosition(-x,elevation,y);
  if(name==='Covered hall'||name==='District sports hall')m.scale(new THREE.Vector3(1.148,1.22,1.73));
- const follow=['Roadside trees','Verge','Markings','Civil works','Bridge median','District walls','Road furniture','Plot boundaries','Corner stalls','Northern lots','Northern detail','Vegetation','Streets','Avenue lights','Median nose','Field boundary','Neighbourhood','Security booths','Bank group','District planting','Wild grass','Riparian understorey'].includes(name)||name.startsWith('Bridge ');
- const flat=name==='Markings'||name==='Civil works'||name==='District walls'||name==='Road furniture'||name==='Bridge median';
+ const follow=['Kart barriers','Track edging','Karts','Starting gantry','Pit lane','GoKart entrance','Bashundhara LPG','Roadside trees','Verge','Markings','Civil works','Bridge median','District walls','Road furniture','Plot boundaries','Corner stalls','Northern lots','Northern detail','Vegetation','Streets','Avenue lights','Median nose','Field boundary','Neighbourhood','Security booths','Bank group','District planting','Wild grass','Riparian understorey'].includes(name)||name.startsWith('Bridge ');
+ const flat=name==='Track edging'||name==='Bashundhara LPG'||name==='Markings'||name==='Civil works'||name==='District walls'||name==='Road furniture'||name==='Bridge median';
  const plant=name==='Vegetation';
  const anchor=plant?[x,y]:null;
  function boxAt(material,e,n,z,w,d,h,a=0,shape=unit,tilt=0,pitch=0,instanceColor){
@@ -46,24 +46,25 @@ function finish(){
   const obj=new THREE.InstancedMesh(shape,material,values.length);
   values.forEach((m,i)=>obj.setMatrixAt(i,m));obj.name=name;if(pivots)obj.userData.pivots=pivots;
   if(colors)obj.userData.tints=colors;
-  obj.receiveShadow=true;obj.castShadow=!material.userData.openwork&&name!=='Wild grass'&&name!=='Markings'&&name!=='Ground'&&name!=='Skyline';obj.frustumCulled=false;world.add(obj)
+  obj.receiveShadow=true;obj.castShadow=!material.userData.openwork&&name!=='Wild grass'&&name!=='Canal sedges'&&name!=='Markings'&&name!=='Ground'&&name!=='Skyline';obj.frustumCulled=false;world.add(obj)
  }groups.clear()
 }
 function surface(name,data,mat,y){
+ if(['Meadows','road','walk','UIU Road','Work tracks','Worn shoulders'].includes(name))data=excavateGarage(data);
  const v=[],uv=[];
- const graded=['road','walk','Meadows','field','bank','UIU Road','Work tracks','Worn shoulders'].includes(name);
+ const graded=['Kart circuit','Circuit grounds','LPG apron','road','walk','Meadows','field','UIU Road','Work tracks','Worn shoulders'].includes(name);
  function face(tri){
   const [a,b,c,d,e,f]=tri;
   const order=(c-a)*(f-b)-(d-b)*(e-a)>0?[0,2,4]:[4,2,0];
   for(const j of order){v.push(-tri[j],graded?y+roadHeight(tri[j],tri[j+1]):y,tri[j+1]);uv.push(tri[j]/12,tri[j+1]/12)}
  }
- if(graded)gradedFaces(data,face,name!=='road'&&name!=='UIU Road');
+ if(graded)gradedFaces(data,face,!['Kart circuit','Circuit grounds','road','UIU Road','LPG apron'].includes(name));
  else data.forEach(face);
  const geom=new THREE.BufferGeometry();geom.setAttribute('position',new THREE.Float32BufferAttribute(v,3));geom.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geom.computeVertexNormals();
  const o=new THREE.Mesh(geom,mat);o.name=name;o.receiveShadow=true;world.add(o);return o
 }
 surface('Meadows',mapData.ground,green,-.09);
-for(const [key,m,y] of [['bank',shale,-.065],['water',waterM,-1.73],['walk',dust,.01],['field',lawn,.062]])surface(key,mapData[key],m,y);
+for(const [key,m,y] of [['water',waterM,-1.14],['walk',dust,.01],['field',lawn,.062]])surface(key,mapData[key],m,y);
 // Shared survey boundaries keep the road, map and tyre contact in sync.
 const pavers=paint('UIU Road pavers',0xa19c93,.94);
 const workRoad=paint('Construction earth',0x946842,1);
@@ -233,12 +234,7 @@ function palm(b,e,n,h){
 }
 
 // Both storeys of the hospital podium share the same datum with the arrival court.
-const hospitalDeck=1.46,garageLevel=hospitalDeck-3.3;
 const hospital=(name,height=hospitalDeck)=>site(name,-283,-75,10,height);
-function hospitalPoint(x,n,h){
- const a=10*rad;
- return [-283+x*Math.cos(a)-n*Math.sin(a),-75+x*Math.sin(a)+n*Math.cos(a),h]
-}
 {
  const b=hospital('United Medical College Hospital');
 
@@ -398,7 +394,9 @@ foliage.onBeforeCompile=hedgeFinish.onBeforeCompile=shader=>{
    // Flex only the upper crown, leaving the trunk and forks anchored.
    float crown=smoothstep(.49,1.,position.y)*step(color.r,color.g);
    float phase=dot(instanceMatrix[3].xz,vec2(.12,.187))+leafClock*1.53;
-   transformed.xz+=vec2(.009,.004)*crown*(sin(phase)+.28*sin(phase*1.82));
+   float flutter=sin(phase*2.33+position.x*9.+position.z*7.);
+   transformed.xz+=vec2(.012,.005)*crown*(sin(phase)+.34*flutter);
+   transformed.y+=.003*flutter*crown;
   #endif
  `).replace('#include <fog_vertex>',`
 
@@ -424,12 +422,13 @@ foliage.onBeforeCompile=hedgeFinish.onBeforeCompile=shader=>{
   vec3 paint=texture2D(canopyWash,wash.zy).rgb*blend.x+
              texture2D(canopyWash,wash.xz).rgb*blend.y+
              texture2D(canopyWash,wash.xy).rgb*blend.z;
-  float facing=lightBand.x+.43*(paint.r-.48)+.166*(paint.g-.44);
+  // Keep painted leaf shadows attached to real branches at every scale.
+  float facing=lightBand.x+.68*(paint.r-.48)+.245*(paint.g-.44);
   float day=1.-smoothstep(.035,.56,duskAmount);
-  float mid=smoothstep(.306,.467,facing);
+  float mid=smoothstep(.338,.435,facing);
   vec3 leaf=mix(vec3(.056,.154,.163),vec3(.132,.315,.208),smoothstep(-.026,.231,facing));
-  leaf=mix(leaf,vec3(.296,.476,.249),mid);
-  leaf=mix(leaf,vec3(.642,.735,.368),smoothstep(.506,.81,facing));
+  leaf=mix(leaf,vec3(.266,.469,.258),mid);
+  leaf=mix(leaf,vec3(.604,.735,.357),smoothstep(.536,.755,facing));
   leaf+=vec3(.131,.077,-.034)*(wash.w-.49)+vec3(.085,.093,.064)*(paint.r-.48);
   leaf+=vec3(.146,.116,.065)*smoothstep(.53,.91,paint.g)*smoothstep(.105,.552,facing);
   // Edge transmission follows the light direction on the far side of the leaves.
@@ -448,7 +447,7 @@ foliage.onBeforeCompile=hedgeFinish.onBeforeCompile=shader=>{
  `)
 };
 const models={},greens=[0x528041,0x54773b,0x638242,0x507b43,0x426e3b,0x69874a,0x50773a,0x658443,0x56833f,0x477844,0x678843];
-for(const [id,[v,indices]] of Object.entries(treeset)){
+for(const [id,[v,indices,fans]] of Object.entries(treeset)){
  const pos=[],colors=[],g=new THREE.BufferGeometry();
  const top=new THREE.Color(greens[id]),bark=new THREE.Color(0x694c37);
  for(let i=0;i<v.length;i+=4){
@@ -460,7 +459,7 @@ for(const [id,[v,indices]] of Object.entries(treeset)){
  }
  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
  g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
- g.setIndex(indices);g.computeVertexNormals();models[id]=g
+ g.setIndex(indices);g.computeVertexNormals();g.userData.fans=fans;models[id]=g
 }
 // Map the original survey codes to compact silhouettes by crown shape.
 const speciesFor=new Map([
@@ -539,7 +538,17 @@ function avenuePoint(x,d=0){
  return [x-d*Math.sin(angle),n+(x-e)*Math.tan(angle)+d*Math.cos(angle),a]
 }
 const avenueTrees=[];
+// Leave space for the surveyed compounds, entry aprons and courts.
+function reservedLot(x,n){
+ return x>530&&x<586&&n>290&&n<383||x>735&&x<930&&n>301&&n<574||
+  x>686&&x<733&&n>440&&n<520||x>190&&x<220&&n>183&&n<210||
+  x>478&&x<554&&n>80&&n<230||x> -159&&x< -106&&n>178&&n<209||
+  x> -138&&x< -28&&n> -242&&n< -124||x> -282&&x< -70&&n> -340&&n< -246||
+  x> -234&&x< -76&&n> -120&&n<43||x> -413&&x< -325&&n>22&&n<94||
+  x>15&&x<93&&n> -220&&n< -169
+}
 function plantAvenue(b,x,n,h,spin){
+ if(reservedLot(x,n))return false;
  const [_,y,a]=avenuePoint(x),d=Math.abs(n-y)*Math.cos(a*rad);
  // Keep the parapets and both ends of each water crossing clear.
  if(d<18.9||d<28&&madaniDecks.some(q=>Math.abs(x-q.x)<q.half+5))return false;
@@ -556,7 +565,7 @@ function plantAvenue(b,x,n,h,spin){
 const plantedTrunks=[];
 for(let [index,[x,y,h,code]] of mapData.trees.entries()){
  const r=index>=mapData.groveStart?rr(.45,.68):y>130&&x>95&&x<327?1.05:rr(.79,1.17),spin=rand()*360;
- if(x>222&&x<272&&y>170&&y<187||!dryLot(x,y,.38))continue;
+ if(reservedLot(x,y)||x>222&&x<272&&y>170&&y<187||!dryLot(x,y,.38))continue;
  if(y>0&&y<450&&Math.abs(y-avenuePoint(x)[1])<63){
   plantAvenue(tree,x,y,h,spin);
   continue
@@ -1100,7 +1109,7 @@ for(const [x,y,a,l,w,id] of mapData.decks){
  }
 }
 for(const [x,y,type] of [[37.02,-171.64,1],[51.64,-168.28,2]]){
- parkVehicle(type===1?'lp709':'bus',x,y,102.95,.102)
+ parkVehicle(type===1?'uiuShuttle':'uiuAC',x,y,102.95,.102)
 }
 {
  const b=site('UIU drop off',19.45,-104.16,12.95);
@@ -1129,7 +1138,6 @@ const hallSite=[7.62,-211.87,12.95];
 surface('Small field',mapData.small,lawn,.054);
 {
  const b=site('Small field',54,-196,14);
- b(dust,0,0,.082,2.9,15,.04);
  for(let s of [-1,1]){
   b(chalk,s*28,0,2.45,.115,5.6,.14);
   for(let k of [-1,1])b(chalk,s*28,2.75*k,1.25,.115,.115,2.42);
@@ -1210,24 +1218,6 @@ surface('Small field',mapData.small,lawn,.054);
   }
  }
 }
-{
- const b=site('Unimart HQ',-89,-181.5,11.5);
- b(umber,0,0,4.6,46,18,9.2);
- for(let x of [-22,-12,-2,8,18,22])b(cement,x,9.41,4.52,.43,.63,9.03);
- for(let x of [-17,-7,3,13]){
-  b(lit,x,9.27,4.12,8.98,.15,5.19);
-  b(oil,x,9.41,4.85,9.2,.16,.16);
-  b(oil,x,9.41,2.23,9.2,.16,.16);
-  for(let j of [-3,-1.5,0,1.5,3])b(edge,x+j,9.43,4.15,.083,.14,5.41)
- }
- b(edge,0,10.46,6.89,45.84,3.54,.23);
- b(cement,0,12.14,6.78,46,.26,.25);b(lobby,0,9.07,4.3,44,.2,6.7);
- for(let j=-21;j<23;j+=3)b(oil,j,9.3,4.5,.24,.31,8.8);
- for(let s of [-1,1])b(teal,0,s*4.75,9.86,48,9.8,.25,0,unit,0,s*8);
- b(umber,-15,20,3.6,15,15,7.2);archRoof(b,-15,20,7.3,16,17,2.3,teal,teal);
- sign(b,'UNIMART',8,9.52,7.7,11,.21,0,'#ffdf9d','#203937')
-}
-
 // Prayer hall, drum, west annex, terraces and garden walks
 {
  const b=site('Masjid precinct',-156,95,-6.67);
@@ -1270,63 +1260,6 @@ surface('Small field',mapData.small,lawn,.054);
  for(let j=0;j<6;j++)hedge(walk,1.3,-15+j*6,.48,5.9,90);
 
 }
-// Hospital rear ward, service cores and a second, stepped curtain wall.
-{
- const b=hospital('Hospital exterior');
- const skin=paint('Faience',0xca9063),rails=paint('Umber aluminium',0x6b4030,.43,.26);
- b(skin,28,9,21,19,34,41.75);archRoof(b,28,9,42,20,35,3.15,chalk,chalk);
- for(let i=0;i<11;i++){
-  b(limestone,28,9,1+i*3.77,19.73,34.63,.41);
-  for(let j=0;j<6;j++)b(i%4===1?lit:glass,21+j*2.84,26.27,2.5+i*3.65,1.37,.25,2.2)
- }
- for(let n of [-9,5,18]){
-  b(limestone,-38,n,21,9,8,42);
-  for(let j=-3;j<3;j+=.41)b(joint,-42.65,n+j,22,.23,.1,38)
- }
- for(let s of [-1,1]){
-  for(let j=-2;j<3;j++){
-   b(rails,20*s+j*6.42,-30.3,29,.26,.8,17);
-   for(let z=21;z<38;z+=3.8)b(limestone,20*s+j*6.42,-30.33,z,6.42,.95,.21)
-  }
- }
- b(lawn,21,-34,.175,31,2.6,.13);hedge(b,21,-33.5,.57,30,0);
- for(let x=6;x<36;x+=5)b(light,x,-43.45,.78,.22,.22,1.36);
- for(let i=0;i<=12;i++){
-  b(edge,4+3*i,-32.9,1.96,.13,.13,3.68);
-  b(edge,4+3*i,-35.8,1.96,.13,.13,3.68);b(edge,4+3*i,-34.35,3.8,.16,3,.21)
- }
- b(lobby,22,-34.35,3.85,36,3,.12);
- for(let j=0;j<7;j++)b(rails,-28+j*2.97,-37,7.01,.16,12.9,.22);
- sign(b,'United Medical College Hospital',-19,-32.23,4.76,15.12,.15,180,'white','#ac3828');
- for(let i=-3;i<=3;i++){
-  b(lit,-19+i*2.05,-32.06,2.01,1.99,.17,3.61);
-  b(edge,-19+i*2.05+1,-32.25,2,.115,.18,3.59)
- }
- for(let j=0;j<3;j++){
-  b(joint,-18,-45+j*1.5,.45+j*.4,13-j*1.8,1.6,.69);
-  b(waterM,-18,-45+j*1.5,.81+j*.4,12.65-j*1.8,1.4,.043)
- }
- // Folded glass fountain. Four triangles meet at the raised centre of each panel.
- const facets=new THREE.BufferGeometry(),pos=[],index=[];
- for(let row=0;row<2;row++)for(let j=0;j<8;j++){
-  const u=-4.8+1.2*j,z=row*1.44,base=pos.length/3;
-  pos.push(u,z,0,u+1.2,z,0,u+1.2,z+1.44,0,u,z+1.44,0,u+.64,z+.68,-.56);
-  for(let k=0;k<4;k++)index.push(base+(k+1)%4,base+k,base+4)
- }
- const face=paint('Blue folded glass',0x2288a8,.46,.11);face.flatShading=true;face.side=THREE.DoubleSide;
- facets.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));facets.setIndex(index);facets.computeVertexNormals();
- b(face,-18,-42.88,1.64,1,1,1,0,facets);
- b(edge,-18,-42.82,3.05,9.76,.086,2.99);
- for(let j=0;j<=8;j++)b(edge,-22.8+1.2*j,-42.93,3.06,.048,.092,2.91);
- for(let z of [1.66,3.09,4.52])b(edge,-18,-42.93,z,9.69,.091,.049);
- const jet=new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(),new THREE.Vector3(.34,1.22,0),new THREE.Vector3(.77,0,0)),8,.018,3,false);
- for(let j=0;j<3;j++)for(let k of [-1,1]){
-  const x=-18+k*(4.36-j*1.23),z=.86+j*.39;
-  b(light,x,-45+j*1.5,z,.23,.23,.072,0,cyl);
-  for(let a=0;a<360;a+=60)b(lit,x,-45+j*1.5,z,.61,.61,.76,a,jet)
- }
- for(let j=0;j<14;j++)b(lantern,-33+j*5,-31.7,3.32,1.28,.16,.21);
-}
 // South village, separate workshops and small residential plots
 const homeWall=[umber,joint,limestone,ochre,cement,paint('Lime plaster',0xaabad0)];
 for(const [x,y,w,d,a,n] of mapData.village){
@@ -1345,7 +1278,7 @@ const practiceRoad=paint('Practice earth',0xe8dace,1);
 surface('Practice loop',mapData.loop,practiceRoad,.087);
 
 // Karting loop and eastern Courtside
-surface('Circuit grounds',mapData.recreation,lawn,.069);surface('Kart circuit',mapData.circuit,asphalt,.125);
+surface('Circuit grounds',mapData.recreation,lawn,.025);surface('Kart circuit',mapData.circuit,asphalt,.1);
 const tyre=new THREE.TorusGeometry(.385,.117,4,10);tyre.rotateX(Math.PI/2);
 const trackside=site('Kart barriers'),edging=site('Track edging');
 for(let i=0;i<mapData.tire.length;i++){
@@ -1353,8 +1286,8 @@ for(let i=0;i<mapData.tire.length;i++){
  edging(i%4<2?saffron:oil,x,y,.34,l,.8,.42,a);
  for(let k=0;k<2;k++)trackside(i%4<2?saffron:oil,x,y,.248+k*.213,l,1,.87,a,tyre)
 }
-for(const i of [4,13,22,37,56,80,84,101,112]){
- const [x,y,a]=mapData.track[i],b=site('Karts',x,y,a);
+for(let i=0;i<6;i++){
+ const b=site('Karts',253+i*2.62,184.8+i*.092,2);
  const paintwork=i%2?salmon:teal;
  b(oil,0,0,.265,1.82,1.24,.15);b(paintwork,.54,0,.45,.84,.69,.24);b(oil,-.45,0,.62,.15,.61,.58,0,unit,-13);
  b(tin,-.61,.36,.43,.43,.41,.28);b(chalk,.59,0,.59,.34,.35,.05);
@@ -1378,7 +1311,7 @@ for(const i of [4,13,22,37,56,80,84,101,112]){
  pit(edge,-8,0,6.51,6.82,6.82,.23);
  sign(pit,'PIT LANE',-11.15,0,2.25,5.11,.13,90,'#ffd454','#202329');
  for(let j=-12;j<=12;j+=3)for(let s of [-1,1])pit(oil,j,s*3,1.77,.15,.15,3.4);
- for(let j=0;j<6;j++)pit(edge,0,0,.24+j*.45,12,6-j,.41)
+ pit(cement,4,0,.06,16.8,6.7,.14)
 }
 function courtAt(x,y,a,w,d,blue){
  const b=site('Courtside fields',x,y,a);
@@ -1427,13 +1360,28 @@ courtAt(427,204,8,29,43,false);courtAt(431,171,8,27,18,true);courtAt(461,190,8,2
 courtAt(436,53,8,18,36,true);courtAt(440,19,8,18,25,true);
 // Two open, octagonal food halls with raised brick platforms and shop wings.
 {
- const brick=paint('Burnt clay',0x995336),roof=paint('Tile roofs',0x884334,.85),iron=paint('Pavilion frame',0x2a302e,.51,.19);
+ const brick=paint('Burnt clay',0x995336),roof=paint('Tile roofs',0xab784f,.85),iron=paint('Pavilion frame',0x2a302e,.51,.19);
  const white=paint('Container trim',0xd6d4c9),honey=paint('Shop lighting',0xe9aa60),cladding=paint('Roof sheet',0x6c8279);
  const deck=new THREE.CylinderGeometry(.5,.5,1,8).rotateY(Math.PI/8);
- const cap=new THREE.CylinderGeometry(.07,.5,1,8,1,true).rotateY(Math.PI/8);roof.side=THREE.DoubleSide;
+ const roofSeed=seed;
+ roof.map=tex(1024,128,(g,w,h)=>{
+  g.fillStyle='#f5e7cc';g.fillRect(0,0,w,h);
+  for(let i=0;i<12;i++){
+   for(let j=0;j<128;j++){
+    g.fillStyle=rand()>.36?'#997c5430':'#59371840';g.fillRect(j*8,i*11,7,10)
+   }
+   g.fillStyle='#4b2e2166';g.fillRect(0,i*11,w,1.65)
+  }
+ });
+ seed=roofSeed;
+ const courses=Array.from({length:4},(_,i)=>{
+  const r=17.96-3.82*i;
+  return new THREE.CylinderGeometry((r-4.22)/(2*r),.5,1,8,1,true).rotateY(Math.PI/8)
+ });
+ roof.side=THREE.DoubleSide;
  const fascia=tex(1024,256,(ctx,w,h)=>{
   ctx.fillStyle='#282520';ctx.fillRect(0,0,w,h);ctx.fillStyle='#fff6db';ctx.textAlign='center';
-  ctx.font='italic bold 148px "Segoe Script",Georgia,serif';ctx.fillText("Chefâ€™s Table",512,151,930);
+  ctx.font='italic bold 148px "Segoe Script",Georgia,serif';ctx.fillText("Chef’s Table",512,151,930);
   ctx.font='bold 46px Georgia,serif';ctx.fillText('C O U R T S I D E',512,222)
  },false);
  const letters=SM({map:fascia,emissiveMap:fascia,emissive:0xffe5ae,emissiveIntensity:0});letters.name='Sign Courtside';
@@ -1443,10 +1391,19 @@ courtAt(436,53,8,18,36,true);courtAt(440,19,8,18,25,true);
   b(fieldSoil,0,0,.066,45.5,45.5,.145,0,deck);
   b(brick,0,0,1.45,30.5,30.5,2.9,0,deck);
   b(umber,0,0,2.936,30.9,30.9,.081,0,deck);
-  b(roof,0,0,10.01,35.5,35.5,5.8,0,cap);
+  // Overlapping octagonal roof courses with a shadow fascia under each lip.
+  for(let i=0;i<4;i++){
+   const r=17.96-3.82*i,sheet=courses[i];
+   b(roof,0,0,7.71+i*1.29,2*r,2*r,1.52,0,sheet);
+   for(let j=0;j<8;j++){
+    let a=j*45*rad,t=a+Math.PI/8;
+    b(iron,.924*r*Math.cos(a),.924*r*Math.sin(a),6.94+i*1.29,.14,.766*r,.16,j*45);
+    b(oak,(r-2.1)*Math.cos(t),(r-2.1)*Math.sin(t),7.81+i*1.29,4.55,.18,.13,j*45+22.5,unit,19.8)
+   }
+  }
   b(fieldSoil,0,21.2,.078,20.1,11.3,.123);
-  b(iron,0,0,12.93,5.12,5.12,.38,0,deck);
-  b(cladding,0,0,13.26,5.29,5.29,.34,0,deck);
+  b(iron,0,0,12.37,5.12,5.12,.38,0,deck);
+  b(cladding,0,0,12.68,5.29,5.29,.34,0,deck);
   for(let j=0;j<8;j++){
    const a=45*j,c=Math.cos(a*rad),s=Math.sin(a*rad);
    const along=(m,r,t,z,width,depth,h,geo=unit)=>b(m,r*c-t*s,r*s+t*c,z,depth,width,h,a,geo);
@@ -1470,13 +1427,20 @@ courtAt(436,53,8,18,36,true);courtAt(440,19,8,18,25,true);
   b(iron,0,0,5.29,1.33,1.33,4.66,0,cyl);
   b(oak,0,0,3.56,5.38,5.38,1.19,0,deck);
   for(let j=0;j<16;j++){
-   const width=11.8-j*.19;
+   const width=12.8-j*.22;
    b(brick,0,21.47-j*.48,.138+j*.088,width,.5,.31+j*.176);
    b(ochre,0,21.68-j*.48,.302+j*.176,width,.095,.035)
   }
   b(iron,0,17.92,2.56,.096,9.08,.087,0,unit,0,20.1);
   for(let i=0;i<5;i++)b(iron,0,21.66-i*1.9,.694+i*.69,.068,.07,.96);
   b(letters,0,16.66,6.89,8.18,.16,1.85);
+  for(let s of [-1,1])for(let j=0;j<3;j++){
+   const xx=s*(6.1+j*2.24);
+   b(lobby,xx,13.02,4.88,2.08,.18,2.87);
+   b(oak,xx,13.23,3.54,2.26,.75,1.14);
+   b(lantern,xx,13.38,6.19,2.12,.25,.19);
+   for(let k=-2;k<=2;k++)b(k%2?teal:salmon,xx+k*.34,13.28,4.26,.18,.18,.31,0,cyl6)
+  }
   for(let j=-6;j<=6;j++){
    b(iron,j*1.33,16.49,6.54,.027,.03,1.03);
    b(lantern,j*1.33,16.49,5.99,.152,.16,.25,0,cyl6)
@@ -1492,11 +1456,14 @@ courtAt(436,53,8,18,36,true);courtAt(440,19,8,18,25,true);
     const a=side*end*36;
     const wing=site('Dining wings',x+(side*13.41*Math.cos(rotation*rad)-end*14.26*Math.sin(rotation*rad)),y+(side*13.41*Math.sin(rotation*rad)+end*14.26*Math.cos(rotation*rad)),rotation+a);
     const skin=side===1?white:cladding;
-    wing(iron,0,0,3.13,6.09,12.14,6.15);
+    // Upper dining containers stand on exposed posts over the patio.
+    wing(iron,0,0,4.65,6.09,12.14,3.1);
+    for(let u of [-1,1])for(let v of [-1,0,1])wing(iron,u*2.87,v*5.62,1.55,.24,.24,3.11);
+    wing(iron,0,0,3.14,6.44,12.76,.27);
     wing(cladding,0,0,6.34,7.42,13.65,.23);
     for(let i of [-1,1]){
-     for(let level=0;level<2;level++){
-      const z=1.66+level*3.04;
+     {
+      const z=4.7;
       wing(skin,i*3.08,0,z,.17,12.37,2.96);
       wing(skin,0,i*6.08,z,6.31,.19,2.96);
       for(let k=-2;k<=2;k++){
@@ -1817,32 +1784,167 @@ for(const [x,y,w,d,a,n] of mapData.village){
 }
 
 
+// Hospital rear ward, service cores and a second, stepped curtain wall.
+{
+ const b=hospital('Hospital exterior');
+ const skin=paint('Faience',0xca9063),rails=paint('Umber aluminium',0x6b4030,.43,.26);
+ b(skin,28,9,21,19,34,41.75);archRoof(b,28,9,42,20,35,3.15,chalk,chalk);
+ for(let i=0;i<11;i++){
+  b(limestone,28,9,1+i*3.77,19.73,34.63,.41);
+  for(let j=0;j<6;j++)b(i%4===1?lit:glass,21+j*2.84,26.27,2.5+i*3.65,1.37,.25,2.2)
+ }
+ for(let n of [-9,5,18]){
+  b(limestone,-38,n,21,9,8,42);
+  for(let j=-3;j<3;j+=.41)b(joint,-42.65,n+j,22,.23,.1,38)
+ }
+ for(let s of [-1,1]){
+  for(let j=-2;j<3;j++){
+   b(rails,20*s+j*6.42,-30.3,29,.26,.8,17);
+   for(let z=21;z<38;z+=3.8)b(limestone,20*s+j*6.42,-30.33,z,6.42,.95,.21)
+  }
+ }
+ b(lawn,21,-34,.175,31,2.6,.13);hedge(b,21,-33.5,.57,30,0);
+ for(let x=6;x<36;x+=5)b(light,x,-43.45,.78,.22,.22,1.36);
+ for(let i=0;i<=12;i++){
+  b(edge,4+3*i,-32.9,1.96,.13,.13,3.68);
+  b(edge,4+3*i,-35.8,1.96,.13,.13,3.68);b(edge,4+3*i,-34.35,3.8,.16,3,.21)
+ }
+ b(pane,22,-34.35,3.85,36,3,.12);
+ for(let j=0;j<14;j++)b(grille,3.8+j*2.81,-35.93,3.79,.065,.12,.24);
+ b(bronze,22,-35.96,3.77,36.5,.15,.14);
+ b(light,22,-35.91,3.67,36.5,.06,.046);
+ for(let j=0;j<7;j++)b(rails,-28+j*2.97,-37,7.01,.16,12.9,.22);
+
+ for(let i=-3;i<=3;i++){
+  b(lit,-19+i*2.05,-32.06,2.01,1.99,.17,3.61);
+  b(edge,-19+i*2.05+1,-32.25,2,.115,.18,3.59)
+ }
+ // The fountain sits on a cut-stone island, with three stepped pools.
+ // Build each horizontal section with chamfered corners. Join the stone
+ // perimeter, coping and basin into one coloured mesh.
+ const island=[],colours=[];
+ const v=(x,n,z)=>[-x,z,n];
+ function tri(a,c,d,tint){
+  island.push(...a,...c,...d);
+  for(let k=0;k<3;k++)colours.push(tint.r,tint.g,tint.b)
+ }
+ function shelf(w,front,back,z,base,cut,hex){
+  const roof=new THREE.Color(hex),wall=roof.clone().multiplyScalar(.75);
+  const ring=[[-w+cut,front],[w-cut,front],[w,front+cut],[w,back-cut],[w-cut,back],[-w+cut,back],[-w,back-cut],[-w,front+cut]];
+  for(let i=0;i<ring.length;i++){
+   const [x,y]=ring[i], [u,n]=ring[(i+1)%ring.length];
+   const a=v(x,y,z),c=v(u,n,z),d=v(x,y,base),e=v(u,n,base);
+   tri(v(0,(front+back)/2,z),a,c,roof);
+   tri(a,d,e,wall);tri(a,e,c,wall)
+  }
+ }
+ shelf(8.7,-54.7,-42.42,.216,0,1.84,0xc1b8a8);
+ shelf(8.28,-54.18,-42.77,.405,.206,1.71,0xe1d9ca);
+ for(let k=0;k<3;k++){
+  const radius=7.92-.7*k,front=-53.76+2.43*k,top=.56+.38*k;
+  shelf(radius,front,-42.94,top,.394,1.63,0xb3ada2);
+  shelf(radius-.245,front+.246,-43.16,top+.026,top,1.45,0x123c56);
+  b(glass,-18,front-.011,top-.135,(radius-1.7)*2,.046,.25);
+  b(pane,-18,front-.046,top-.032,(radius-1.76)*2,.052,.071)
+ }
+ shelf(5.43,-46.82,-43.21,1.925,1.32,.18,0xded8cb);
+ shelf(5.51,-46.91,-43.14,2.01,1.925,.2,0x8d9c9f);
+ // Each diamond has a deep fold. Front, reverse and both returns are
+ // finished because the drive passes all the way around the sculpture.
+ const blues=[0x61dffd,0x1181ac,0x0b507b,0x259bc2,0x013952,0x68c8e6].map(h=>new THREE.Color(h));
+ for(let row=0;row<2;row++){
+  const count=row?7:8,step=1.27,base=1.998+row*1.55;
+  for(let i=0;i<count;i++){
+   const x=(i-count*.5)*step;
+   for(const side of [-1,1]){
+    const n=-45.04+side*(1.11-row*.19);
+    const A=v(x,n,base),B=v(x+step,n,base),C=v(x+step,n,base+1.55),D=v(x,n,base+1.55);
+    const point=v(x+.635,n+.64*side,base+.43);
+    tri(A,B,point,blues[4]);tri(B,C,point,blues[2]);tri(C,D,point,blues[0]);tri(D,A,point,blues[1])
+   }
+   const n=-45.04,r=1.105-row*.19;
+   if(i===0||i===count-1){
+    const end=x+(i?step:0),dir=i?1:-1;
+    const a=v(end,n-r,base),c=v(end,n+r,base),d=v(end,n+r,base+1.55),e=v(end,n-r,base+1.55);
+    const point=v(end+dir*.31,n,base+.53);
+    tri(a,c,point,blues[4]);tri(c,d,point,blues[2]);tri(d,e,point,blues[5]);tri(e,a,point,blues[1])
+   }
+   b(glass,-18+x+.635,n,base+.77,step,2*r,1.537)
+  }
+ }
+ const sculpture=new THREE.BufferGeometry();
+ sculpture.setAttribute('position',new THREE.Float32BufferAttribute(island,3));
+ sculpture.setAttribute('color',new THREE.Float32BufferAttribute(colours,3));
+ sculpture.computeVertexNormals();
+ const fountain=SM({vertexColors:true,side:THREE.DoubleSide,roughness:.45,metalness:.11});
+ fountain.name='Fountain stone and pools';
+ b(fountain,-18,0,0,1,1,1,0,sculpture);
+ const jet=new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(),new THREE.Vector3(.34,.77,0),new THREE.Vector3(.71,0,0)),12,.016,4,false);
+ for(let j=0;j<3;j++)for(const x of [-4,-1.4,1.4,4]){
+  const n=-52.39+2.39*j,z=.58+.38*j;
+  b(light,-18+x,n,z,.19,.18,.055,0,cyl);
+  for(let a of [45,135,225,315])b(lit,-18+x,n,z,.88,.91,.88,a,jet)
+ }
+ // Recessed glazing, door rails, brass handles and the deep soffit at
+ // the arrival lobby. A granite strip ties the columns to the threshold.
+ b(grille,-19,-32.34,2.05,15.65,.42,3.87);
+ for(let j=-4;j<=4;j++){
+  const x=-19+1.68*j;
+  b(Math.abs(j)<2?pane2:pane,x,-32.59,1.98,1.615,.108,3.51);
+  b(tin,x+.829,-32.66,2.01,.052,.13,3.54);
+  b(ivory,x,-32.679,1.27,1.6,.025,.081);
+  b(bronze,x,-32.69,3.27,1.64,.03,.077);
+  if(Math.abs(j)===1)b(brass,x-.71*j,-32.79,1.28,.046,.073,.79)
+ }
+ b(grille,-19,-32.6,4.34,16,.51,1.17);
+ sign(b,'United Medical College Hospital',-19,-32.91,4.33,15.85,.15,180,'white','#ae251e');
+ b(light,-19,-32.93,3.742,15.92,.09,.053);
+ for(let x of [-28,-10])for(let n of [-34,-42]){
+  b(patina,x,n,3.58,1.094,1.094,6.94);
+  b(joint,x,n,.295,1.17,1.17,.25);
+  for(let z of [1.93,3.69,5.45])b(joint,x,n,z,1.101,1.101,.035)
+ }
+ for(let side of [-1,1])for(let i=0;i<3;i++){
+  const x=-19+side*(4.68+i*1.34);
+  b(grille,x,-35.4,.58,.19,.19,.84,0,cyl);
+  b(brass,x,-35.4,.88,.195,.195,.09,0,cyl);
+  b(light,x,-35.4,1.017,.18,.18,.044,0,cyl)
+ }
+ for(const x of [-26.8,-11.2]){
+  b(ochre,x,-33.47,.55,.87,.87,.71,0,cyl);
+  b(leaves[1],x,-33.47,1.035,1.42,1.45,1.24,0,bush)
+ }
+ for(let j=0;j<10;j++){
+  const x=-26.24+1.59*j;
+  b(ivory,x,-35.14,.162,.81,4.95,.024)
+ }
+ for(let j=0;j<3;j++){
+  b(amber,-19,-34.12-j*3.63,6.821,17.1,.102,.065);
+  b(grille,-19,-34.12-j*3.63,6.868,17.3,.21,.056)
+ }
+
+ for(let j=0;j<14;j++)b(lantern,-33+j*5,-31.7,3.32,1.28,.16,.21);
+}
 // Hospital forecourt reconstructed from the 7 s and 25 s views.
 {
  const b=hospital('Arrival court');
- for(let i=0;i<14;i++){
-  const angle=2*Math.PI*i/14;
-  b(i%2?tin:ochre,1+2.35*Math.cos(angle),-40.3+2.35*Math.sin(angle),.205,.36,.79,.035,angle/rad)
- }
  // The drop-off lane is clear between the canopy columns and the gardens.
  for(let i of [0,1,3,4,5,7,8]){
   const [x,n]=hospitalPoint(5.35+i*3.15,-61.6);
   car(x,n,10,.13)
  }
 
- const wet=paint('Slate blue',0x284f60,.17,.3);
-
  b(lawn,18.2,-50.31,.235,32.9,15.91,.19);
- for(let i=0;i<3;i++){
-  b(ivory,-18,-47.6-i*1.29,.53-i*.09,14.9+i*.5,1.5,.51);
-  b(wet,-18,-47.6-i*1.29,.82-i*.09,14.07+i*.41,1.21,.058)
+ b(limestone,18.2,-42.39,.285,33.19,.22,.35);
+ b(limestone,1.72,-50.26,.265,.19,15.92,.35);
+ b(limestone,34.72,-50.26,.265,.19,15.92,.35);
+ for(let k=0;k<3;k++){
+  b(patina,6.6+k*11.2,-45.83,.481,6,2.45,.23);
+  b(lobby,6.6+k*11.2,-45.83,.625,5.8,2.26,.072);
+  b(tin,6.6+k*11.2,-45.83,.672,.086,2.26,.081)
  }
- for(let k=0;k<4;k++){
-  b(patina,5.6+k*8.15,-45.83,.481,6,2.45,.23);
-  b(lobby,5.6+k*8.15,-45.83,.625,5.8,2.26,.072);
-  b(tin,5.6+k*8.15,-45.83,.672,.086,2.26,.081)
- }
- for(let j=0;j<7;j++)b(lantern,4.58+j*4.6,-42.69,.8,.21,.21,1.53);
+ for(let j=0;j<5;j++)b(lantern,3+j*7.57,-42.77,.8,.16,.16,1.53);
+ for(let j=0;j<4;j++)b(grille,4.1+9.2*j,-43,3.28,.126,.126,6.03,0,cyl6);
  for(let i=0;i<10;i++){
   let z=1.04+i*3.8;
   b(pane,0,-31.72,z+1.8,6.02,.14,3.76);
@@ -1864,13 +1966,30 @@ for(const [x,y,w,d,a,n] of mapData.village){
  }
  for(let i=-10;i<=10;i++)b(tin,i*3.4,-13,40.35,.16,.15,2.8);
 }
+// A 4.8 m repeat of staggered granite tiles, aligned across the entire court.
+const courtPaving=paint('Arrival paving',0x9398a0,.84);
+courtPaving.map=tex(512,512,(g,w,h)=>{
+ const before=seed;seed=4831;g.fillStyle='#87888a';g.fillRect(0,0,w,h);
+ for(let j=0;j<16;j++)for(let i=-1;i<8;i++){
+  const u=i*64+(j%2)*32,v=j*32,k=rr(168,195)|0;
+  g.fillStyle='rgb('+k+','+(k+2)+','+(k+3)+')';g.fillRect(u+.63,v+.63,62.74,30.74);
+  g.fillStyle='#ffffff4f';g.fillRect(u+.64,v+.64,62.6,.64)
+ }
+ const image=g.getImageData(0,0,w,h),data=image.data;
+ for(let i=0;i<data.length;i+=4){
+  const k=(rand()-.5)*24;data[i]+=k;data[i+1]+=k;data[i+2]+=k
+ }
+ g.putImageData(image,0,0);seed=before
+});
+courtPaving.map.repeat.setScalar(2.5);courtPaving.map.rotation=Math.PI/18;
+courtPaving.map.anisotropy=constrained?2:8;
 // Street photo and drone pass show a shallow retaining wall and a recessed garage.
 // The two deck levels and ramp grades are estimates, measured from the road datum.
 {
  const h=hospitalDeck,low=garageLevel,b=hospital('Medical parking',0);
- const concrete=paint('Limestone kerb',0xbdb5a3),drive=pavers,shadow=paint('Parking recess',0x333c3f);
+ const concrete=paint('Limestone kerb',0xbdb5a3),drive=courtPaving,shadow=paint('Parking recess',0x333c3f);
  const deck=(x1,x2,n1,n2,z,thickness,m=concrete)=>b(m,(x1+x2)/2,(n1+n2)/2,z-thickness/2,x2-x1,n2-n1,thickness);
- const lane=h+.158;
+ const lane=arrivalLevel;
  for(let z of [low-3.3,low,h]){
   deck(-39.25,40.5,-58,28,z,.24);
 
@@ -1879,7 +1998,7 @@ for(const [x,y,w,d,a,n] of mapData.village){
   if(z===h)break;
   for(let x=-36;x<40;x+=8){
    for(let n of [-53,-40,-24,0,24])b(concrete,x,n,z+1.56,.52,.59,3.12);
-   b(light,x,-30.35,z+2.98,2.45,.24,.09);
+   if(z<low)b(light,x,-30.35,z+2.98,2.45,.24,.09);
    for(const n of [-47,-20]){
     const [e,north]=hospitalPoint(x,n);
     car(e,north,10,z)
@@ -1887,6 +2006,15 @@ for(const [x,y,w,d,a,n] of mapData.village){
   }
   b(shadow,0,27.92,z+1.55,80,.24,3.3);
   for(let x of [-39,40.2])b(shadow,x,1,z+1.53,.22,54,3.15)
+ }
+ // Visible low wheel stops define both edges of the B1 through lane.
+ for(const n of [-39.1,-26]){
+  b(concrete,.6,n,low+.19,79.7,.28,.38);
+  for(let x=-38;x<40;x+=2)b(saffron,x,n,low+.365,.97,.29,.075)
+ }
+ for(let x=-36;x<40;x+=8){
+  b(grille,x,-30.35,low+2.94,2.65,.38,.08);
+  b(light,x,-30.35,low+2.888,2.45,.24,.051)
  }
  // The lower road is an open cut along the left, crossing beneath the hospital.
  deck(-45.75,-39.25,-39,-26,low,.25,asphalt);
@@ -1927,6 +2055,12 @@ for(const [x,y,w,d,a,n] of mapData.village){
   b(ivory,x,1,h+.15,.44,54,.32)
  }
  b(concrete,0,27.89,h/2,87.8,.31,h);
+ for(const [x,w] of [[-42.5,6.5],[44.1,7.2]]){
+  for(let n=-38;n< -26;n+=4){
+   b(light,x,n,h-.29,2.35,.27,.08);
+   for(const side of [-1,1])b(saffron,x+side*(w*.5-.21),n,low+.52,.066,.69,.19)
+  }
+ }
  for(let x of [-45.61,-39.35])b(limestone,x,-39.01,low+1.59,.3,.47,3.24);
  sign(b,'P    ↓    B1',-42.5,-39.26,h-.22,5.26,.11,180,'white','#234653');
  sign(b,'EXIT    →',-42.04,-26.15,low+1.69,4.82,.12,180,'white','#276055');
@@ -1949,26 +2083,36 @@ for(const [x,y,w,d,a,n] of mapData.village){
    for(const j of unit.index.array)idx.push(start+j)
   }
  }
- laneStrip([[-42.5,-76,.112],[-42.5,-68,.112]],6.5);
- laneStrip([[-42.5,-68,.112],[-42.5,-39,low]],6.5,asphalt);
- laneStrip([[33.6,-79,.107],[44.1,-61,.12],[44.1,-57,.12]],7.2);
- laneStrip([[44.1,-57,.12],[44.1,-39,low]],7.2,asphalt);
- // Upper approach, central driveway and east slip lane rejoin the existing road.
- laneStrip([[-32.3,-76.6,.108],[-32.3,-68,.11],[-32.3,-58,lane],[-32.3,-41.7,lane]],6.6);
- laneStrip([[-7.8,-76.8,.11],[-2.1,-58,lane],[-2.1,-53,lane],[-2.25,-51.4,lane],[-2.88,-49.46,lane],[-4.12,-47.48,lane],[-6.17,-45.57,lane],[-7.17,-44.19,lane],[-7.48,-43.11,lane],[-7.5,-41.7,lane]],7);
- laneStrip([[33.53,-78.8,.112],[38,-66,.13],[38,-58,lane],[38,-41.7,lane]],5.99);
+ for(const {path,width,lower} of hospitalRoutes){
+  if(lower){
+   laneStrip(path.slice(0,-1),width);
+   laneStrip(path.slice(-2),width,asphalt)
+  }else{
+   // A solid embankment runs down to the pavement on BOTH sides.
+   const crest=path.findIndex(q=>q[2]===lane);
+   laneStrip(path.slice(0,crest+1),width,drive,1.72);
+   laneStrip(path.slice(crest),width,drive,.175)
+  }
+ }
+ // Cap the tapered sides of the central approach at the same slope.
+ const [toe,crest]=hospitalRoutes[1].path;
+ for(const sign of [-1,1]){
+  const rail=[toe,crest].map(([x,n,z])=>[x+sign*3.51,n,z+.21]);
+  laneStrip(rail,.19,ivory,1.91)
+ }
  deck(-35.6,41,-41.7,-36,lane,.152,drive);
- deck(-39.2,40.5,-36,-30,h+.097,.11,precast);
+ deck(-39.2,40.5,-36,-30,h+.097,.11,drive);
  deck(-39,-35.6,-57.74,-40.4,h+.16,.18,lawn);
- deck(-28.91,-5.7,-57.72,-51.32,h+.134,.145,precast);
- deck(1.73,35,-64.6,-58,.2,.18,drive);
- deck(1.73,35,-69.8,-64.6,.13,.18,drive);
+ deck(-28.91,-5.57,-58,-50.91,h+.134,.145,drive);
+ deck(1.4,35,-64.6,-58,.2,.18,drive);
+ deck(1.4,35,-69.8,-64.6,.13,.18,drive);
  deck(-39.2,-29,-76.46,-68,.094,.1,drive);
  deck(-46,-35.53,-76.3,-68,.096,.13,drive);
- deck(-28.7,-6,-71.8,-58,.11,.17,precast);
+ deck(-28.7,-6,-71.8,-58,.11,.17,drive);
  deck(-28.7,-6,-75.1,-71.8,.108,.18,drive);
- for(let x of [-27,-22,-17,-12]){
-  b(ivory,x,-64,.18,.16,10,.15)
+ for(let x of [-26.7,-23.55,-20.4,-17.25,-14.1,-10.95]){
+  b(chalk,x,-61.95,.119,.087,6,.014);
+  b(joint,x+1.56,-59.05,.19,1.72,.177,.16)
  }
  // Low concrete returns frame the two basement mouths and follow the east ramp.
  for(let x of [-45.61,-39.39,40.7,47.5]){
@@ -1976,7 +2120,7 @@ for(const [x,y,w,d,a,n] of mapData.village){
   b(lantern,x,-39.14,h-.23,.15,.085,.17)
  }
  for(let x of [35.12,40.91]){
-  laneStrip([[x,-66,.48],[x,-58,lane+.38],[x,-42,lane+.38]],.24,ivory,.51)
+  laneStrip([[x,x>40?-61:-66,x>40?1.52:.48],[x,-58,lane+.38],[x,-42,lane+.38]],.24,ivory,.51)
  }
  for(let x of [-42.5,-32.3,38,44.1]){
   const direction=x<0?1:-1;

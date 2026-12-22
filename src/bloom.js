@@ -48,7 +48,7 @@ function makeDayBloom(){
    }`,true);
  return function bloom(){
   const day=1-THREE.MathUtils.smoothstep(skyU.night.value,.34,.62);
-  if(!day||scaleStep>0)return;
+  if(!day)return;
   const W=gl.drawingBufferWidth,H=gl.drawingBufferHeight;
   const w=Math.max(1,Math.round(W/5)),h=Math.max(1,Math.round(H/5));
   resolved.setSize(W,H);source.setSize(w,h);blur.setSize(w,h);

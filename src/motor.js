@@ -11,13 +11,15 @@ function motorPool(geometry,material,count,name,tint=false){
  root.add(o);return o
 }
 function submitMotor(o,m){
- o.setMatrixAt(o.count++,m)
+ o.instanceMatrix.array.set(m.elements,16*o.count++)
 }
 function uploadMotor(o){
  o.visible=o.count>0;
  if(!o.visible)return;
- for(const field of [o.instanceMatrix,o.instanceColor])if(field){
-  field.updateRange.offset=0;field.updateRange.count=o.count*field.itemSize;field.needsUpdate=true
+ const matrix=o.instanceMatrix,tint=o.instanceColor;
+ matrix.updateRange.offset=0;matrix.updateRange.count=o.count*16;matrix.needsUpdate=true;
+ if(tint){
+  tint.updateRange.offset=0;tint.updateRange.count=o.count*3;tint.needsUpdate=true
  }
 }
 const roadPlane=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);
@@ -72,13 +74,14 @@ function drawTraffic(){
  roadFrustum.setFromProjectionMatrix(clipMatrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
  underCars.count=beams.count=brakeLamps.count=halos.count=0;
  for(const {shadow,x,y,overnight} of parkedShadows){
-  if(quietHours&&!overnight)continue;
+  if(quietHours&&!overnight||shadow.elements[13]< -3&&cam.position.y>garageLevel||
+     shadow.elements[13]<0&&cam.position.y>hospitalDeck+.3&&Math.abs(cam.position.x-283)>87)continue;
   if((cam.position.x+x)**2+(cam.position.z-y)**2+cam.position.y**2>=180**2)continue;
   roadBound.center.set(-x,.18,y);roadBound.radius=shadow.elements[10]**2+shadow.elements[8]**2>64?11:5;
   if(roadFrustum.intersectsSphere(roadBound))submitMotor(underCars,shadow)
  }
  const glow=skyU.night.value;
- driverLamps(glow);
+ driverLamps(driving&&player.c.lower?Math.max(.69,glow):glow);
  beams.material.opacity=glow*.57;
  for(const v of drivers){
   const cycle=v.lane.cycle;
@@ -120,16 +123,19 @@ function drawTraffic(){
   submitMotor(underCars,motorMatrix.multiplyMatrices(settling?groundPose:v.pose,motorLocal));
   const single=v.type===7||cycle;
   const lamps=v.lens;
-  const detailed=!cycle&&(v.type===5||v.d2<=(v.type===7?bikeDetailRange:trafficDetailRange)**2);
+  // Fade only the halo as the lens becomes subpixel. The painted body,
+  // actual lens and registration always use the same geometry.
+  const threshold=v.type===7?bikeHaloRange:trafficHaloRange;
+  const distant=cycle?1:v.type===5?0:THREE.MathUtils.smoothstep(v.d2,.62*threshold*threshold,1.44*threshold*threshold);
   if(glow>0){
    const len=cycle?7.5:single?13:v.type>=3&&v.type<=4?23:18;
    motorLocal.makeScale(width*2.6,1,len).setPosition(0,v.lane.kind==='court'?.15:.123,v.contact.half+len*.5-.32);
    submitMotor(beams,motorMatrix.multiplyMatrices(v.pose,motorLocal));
    const front=(cam.position.x+v.x)*v.pose.elements[8]+(cam.position.z-v.y)*v.pose.elements[10]>0;
-   const power=glow*(cycle?.23:detailed?.19:.53);
-   if(v.d2<32000&&(!detailed||front))for(const k of [-1,1]){
+   const power=glow*(cycle?.23:.19+.34*distant)*(1-THREE.MathUtils.smoothstep(v.d2,20500,32000));
+   if(power>0&&(distant>0||front))for(const k of [-1,1]){
     if(front)lens(v.pose,cycle?0:k*lamps[0],cycle?1.045:lamps[1],cycle?.829:(lamps[2]),1.05,.74,power,true);
-    else lens(v.pose,cycle?k*.293:k*lamps[3],cycle?.674:lamps[4],cycle?-1.044:-(lamps[5])-.047,.79,.45,power*(v.braking?.96:.37),false);
+    else lens(v.pose,cycle?k*.293:k*lamps[3],cycle?.674:lamps[4],cycle?-1.044:-(lamps[5])-.047,.79,.45,power*distant*(v.braking?.96:.37),false);
     if(v.type===7||front&&(cycle||v.type===5))break
    }
   }
@@ -137,9 +143,9 @@ function drawTraffic(){
   const turning=v.lane.kind==='approach'&&v.turn&&v.lane.length-v.s<38||v.lane.kind==='turn'&&v.s<7;
   v.indicator=(trafficClock+v.phase)%.78<.395?(r?.hazards?2:v.change?-Math.sign(v.change.offset):turning?1:0):0;
   // Distant light clusters use separate running and brake emitters.
-  if(!cycle&&!detailed&&(v.braking||glow>.26)){
+  if(!cycle&&distant>0&&(v.braking||glow>.26)){
    for(let k=-1;k<=1;k+=2){
-    motorLocal.makeScale(v.type===7?.141:v.type===5?.09:.161,.044,.021).setPosition(k*lamps[3],lamps[4],-(lamps[5]));
+    motorLocal.makeScale(v.type===7?.141:v.type===5?.09:.161,.044*distant,.021).setPosition(k*lamps[3],lamps[4],-(lamps[5]));
     brakeLamps.setColorAt(brakeLamps.count,lampTint.setHex(v.braking?0xde3526:0x89170f));
     submitMotor(brakeLamps,motorMatrix.multiplyMatrices(v.pose,motorLocal));if(v.type===7)break
    }

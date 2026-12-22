@@ -1,3 +1,100 @@
+// The hospital has two roads at the same east/north coordinates. Heights
+// here are the actual tops of the paving in the hospital's rotated frame.
+const hospitalDeck=1.46,garageLevel=hospitalDeck-3.3,arrivalLevel=hospitalDeck+.158;
+const hospitalCos=Math.cos(Math.PI/18),hospitalSin=Math.sin(Math.PI/18);
+const hospitalEast=(e,n)=>(e+283)*hospitalCos+(n+75)*hospitalSin;
+const hospitalNorth=(e,n)=>(n+75)*hospitalCos-(e+283)*hospitalSin;
+function hospitalPoint(x,n,h){
+ return [-283+x*hospitalCos-n*hospitalSin,-75+x*hospitalSin+n*hospitalCos,h]
+}
+const hospitalRoutes=[
+ {width:6.6,path:[[-32.3,-76.6,.108],[-32.3,-68,.11],[-32.3,-58,arrivalLevel],[-32.3,-41.7,arrivalLevel]]},
+ {width:7,path:[[-7.8,-76.8,.11],[-2.1,-58,arrivalLevel],[-2.1,-53,arrivalLevel],[-2.25,-51.4,arrivalLevel],[-2.88,-49.46,arrivalLevel],[-4.12,-47.48,arrivalLevel],[-6.17,-45.57,arrivalLevel],[-7.17,-44.19,arrivalLevel],[-7.48,-43.11,arrivalLevel],[-7.5,-41.7,arrivalLevel]]},
+ {width:5.99,path:[[33.53,-78.8,.112],[38,-66,.13],[38,-58,arrivalLevel],[38,-41.7,arrivalLevel]]},
+ {width:6.5,path:[[-42.5,-76,.112],[-42.5,-68,.112],[-42.5,-39,garageLevel]],lower:true},
+ {width:7.2,path:[[33.6,-79,.107],[44.1,-61,.12],[44.1,-57,.12],[44.1,-39,garageLevel]],lower:true}
+];
+function nearHospital(e,n){
+ return e> -336&&e< -217&&n> -165&&n< -89
+}
+function hospitalSurface(e,n,lower=false){
+ if(!nearHospital(e,n))return;
+ const x=hospitalEast(e,n),z=hospitalNorth(e,n);
+ if(z< -79||z> -25||x< -45.86||x>47.8)return;
+ if(lower&&z>=-39&&z<=-26)return garageLevel;
+ for(const {width,path} of hospitalRoutes){
+  if(z<path[0][1]||z>path[path.length-1][1])continue;
+  for(let i=1;i<path.length;i++){
+   const a=path[i-1],b=path[i];
+   if(z>b[1])continue;
+   const t=(z-a[1])/(b[1]-a[1]);
+   if(Math.abs(x-a[0]-(b[0]-a[0])*t)<=width*.5+.005)return a[2]+(b[2]-a[2])*t;
+   break
+  }
+ }
+ if(z>=-58&&z<=-30&&x>=-39.25&&x<=40.5){
+  if(z>=-36)return hospitalDeck+.097;
+  if(z<=-50.91&&x>=-28.91&&x<=-5.57)return hospitalDeck+.134;
+  return z>=-41.7?arrivalLevel:hospitalDeck
+ }
+ if(z>=-76.46&&z<=-68&&x>=-45.8&&x<=-29)return .095;
+ if(z>=-75.1&&z< -58&&x>=-28.7&&x<=-6)return .11;
+ if(z>=-69.8&&z< -58&&x>=1.4&&x<35)return z< -64.6?.13:.2
+}
+// Switch floors only inside an open ramp, before the roof begins. The
+// driver keeps the same floor across the entire overlapping section.
+function garageRoute(e,n,lower){
+ if(!nearHospital(e,n))return false;
+ const z=hospitalNorth(e,n),x=hospitalEast(e,n);
+ if(z< -56||z> -25)return false;
+ if(z< -39)return x< -39.25&&x> -45.75||x>40.5&&x<47.7;
+ return lower
+}
+function wheelHeight(e,n,lower){
+ const surface=hospitalSurface(e,n,lower);
+ return surface===undefined?roadHeight(e,n):surface-.085
+}
+function driveGrade(e,n,s,c,lower,r=1.2){
+ if(!nearHospital(e,n))return roadSlope(e,n,s,c,r);
+ return (wheelHeight(e-s*r,n+c*r,lower)-wheelHeight(e+s*r,n-c*r,lower))/(2*r)
+}
+
+// Subtract the open cut and the space beneath the podium from the
+// ground mesh once. Preserve any triangle portions outside each cut.
+function excavateGarage(tris){
+ let result=tris;
+ for(const [left,right,back,front] of [[-45.75,-39.25,-68,-26],[-39.25,40.5,-58,27.9],[40.5,47.7,-57,-26]]){
+  const keep=[];
+  for(const tri of result){
+   if(Math.max(tri[0],tri[2],tri[4])< -336||Math.min(tri[0],tri[2],tri[4])> -217||
+      Math.max(tri[1],tri[3],tri[5])< -165||Math.min(tri[1],tri[3],tri[5])> -39){keep.push(tri);continue}
+   let poly=[0,2,4].map(i=>[hospitalEast(tri[i],tri[i+1]),hospitalNorth(tri[i],tri[i+1])]);
+   const cuts=[[0,left,1],[0,right,-1],[1,back,1],[1,front,-1]];
+   if(cuts.some(([axis,edge,sign])=>poly.every(v=>(v[axis]-edge)*sign<=0))){keep.push(tri);continue}
+   for(const [axis,edge,sign] of cuts){
+    if(!poly.length)break;
+    const outside=[],inside=[];
+    let a=poly[poly.length-1];
+    for(const b of poly){
+     if((a[axis]-edge)*(b[axis]-edge)<0){
+      const t=(edge-a[axis])/(b[axis]-a[axis]);
+      const q=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+      inside.push(q);outside.push(q)
+     }
+     if((b[axis]-edge)*sign>=0)inside.push(b);
+     if((b[axis]-edge)*sign<=0)outside.push(b);
+     a=b
+    }
+    const points=outside.map(v=>hospitalPoint(...v).slice(0,2));
+    for(let i=2;i<points.length;i++)keep.push([...points[0],...points[i-1],...points[i]]);
+    poly=inside
+   }
+  }
+  result=keep
+ }
+ return result
+}
+
 // Metres above the district datum. Crossings are located from the map,
 // vertical curves are estimates. Each deck has a level bearing surface.
 function roadHeight(x,n){
@@ -45,7 +142,7 @@ function gradedFaces(data,emit,coarse=false){
   const small=l< -225&&r> -337&&t>308&&b<370;
   if(avenue||gate||north||south||small){
    const span=Math.max(r-l,t-b);
-   const size=(coarse?2:1)*(span>50?12:gate&&span<12?1.5:north&&!avenue&&!south&&!small?12:3);
+   const size=avenue&&r>96&&l<340&&b<220&&t>135?1.5:(coarse?2:1)*(span>50?12:gate&&span<12?1.5:north&&!avenue&&!south&&!small?12:3);
    // Avoid splitting flat stretches and the level portions of the decks.
    if(r-l<24&&t-b<24){
     const h=roadHeight(l,b);

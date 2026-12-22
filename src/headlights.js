@@ -44,8 +44,31 @@ for(const {o} of allDraws){
  if(m!==foliage&&m!==hedgeFinish&&m.name!=='Canal reeds'&&m.isMeshStandardMaterial&&(!m.transparent&&(!m.map||m===pavers||m===practiceRoad||m===dust||m.map===asphalt.map||m.map===gritTex||
   m===green||m===lawn||m.name==='Concrete drain covers')))m.onBeforeCompile=receiveHeadlights
 }
+// Drive all three pools with the district clock and the canal normal map.
+for(const {o} of allDraws)if(o.material.name==='Fountain stone and pools'){
+ o.material.onBeforeCompile=shader=>{
+  receiveHeadlights(shader);
+  shader.uniforms.rippleMap={value:waves};
+  shader.uniforms.poolClock=skyU.clock;
+  shader.vertexShader='varying vec3 basin;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+   #include <begin_vertex>
+   basin=position;`);
+  shader.fragmentShader='varying vec3 basin; uniform float poolClock; uniform sampler2D rippleMap;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+   #include <color_fragment>
+   float tier=floor((basin.y-.586)/.38+.5);
+   if(tier>=0.&&tier<=2.&&abs(basin.y-.586-.38*tier)<.001){
+    vec2 p=vec2(abs(basin.x),basin.z+52.39-2.39*tier);
+    vec2 wave=texture2D(rippleMap,basin.xz*.23+poolClock*vec2(.027,.012)).rg-.5;
+    float edge=min(abs(p.x-1.4),abs(p.x-4.));
+    float d=length(vec2(edge,p.y)+wave*.14);
+    float crest=.5+.5*sin(d*24.-poolClock*5.6+wave.x*5.1+p.x+tier);
+    float foam=(.06+.29*crest*crest)*(1.-smoothstep(.04,.88,abs(d-.61)));
+    diffuseColor.rgb=vec3(.081,.22,.277)+vec3(.072,.16,.178)*(wave.y+.5)+vec3(.33,.52,.54)*foam;
+   }`)
+ }
+}
 // Match the bridge decks to the road's metric UVs even on very long spans.
-for(const roadFinish of [asphalt,pavers])roadFinish.onBeforeCompile=shader=>{
+for(const roadFinish of [asphalt,pavers,courtPaving])roadFinish.onBeforeCompile=shader=>{
  receiveHeadlights(shader);
  shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>',`
   #include <uv_vertex>
@@ -97,7 +120,54 @@ const groundShade=tex(constrained?512:1024,constrained?512:1024,(g,n)=>{
 });
 groundShade.wrapS=groundShade.wrapT=THREE.ClampToEdgeWrapping;
 groundShade.anisotropy=1;
-for(const finish of [pavers,asphalt,green,lawn,dust]){
+// Paint the long parcels, waterlogged ground and tree cover into one
+// metre-aligned texture. This adds no terrain meshes or collision objects.
+const lots=tex(constrained?512:1024,constrained?512:1024,(g,n)=>{
+ const saved=seed;seed=3929;
+ g.fillStyle='#bababa';g.fillRect(0,0,n,n);
+ g.setTransform(n/1536,0,0,-n/1536,n/6,2*n/3);
+ const patch=(x,y,w,d,a,ink)=>{
+  g.save();g.translate(x,y);g.rotate(-a*rad);g.fillStyle=ink;
+  g.fillRect(-w*.5,-d*.5,w,d);g.restore()
+ };
+ const grass=['#89a1af','#91ac8f','#9bbb9c','#a4b696','#b5bb90','#bbb994','#c8b894','#d4b497'];
+ for(const [x,y,w,d,a] of [[325,341,439,152,8],[637,392,154,194,6],[680,-34,205,264,9],
+  [644,156,121,70,10],[978,462,151,129,8],[217,40,211,128,9],[370,-151,276,176,16]]){
+  g.save();g.translate(x,y);g.rotate(-a*rad);
+  let u=-w*.5;
+  while(u<w*.5){
+   const span=rr(15,37);
+   for(let v=-d*.5;v<d*.5-6;){
+    const len=Math.min(d*.5-v,rr(27,66));
+    patch(u+span*.5,v+len*.5,span-1.8,len-1.5,rr(-1.5,1.5),grass[rand()*8|0]);
+    v+=len
+   }
+   u+=span
+  }
+  g.restore()
+ }
+ for(const [x,y,w,d,count] of [[930,68,220,155,850],[424,446,356,64,570],[256,41,203,111,230],[787,446,136,141,215]]){
+  for(let i=0;i<count;i++){
+   const u=x+rr(-w,w),v=y+rr(-d,d);
+   if(((u-x)/w)**2+((v-y)/d)**2>1)continue;
+   g.beginPath();g.ellipse(u,v,rr(8,36),rr(4,17),rr(-1,1),0,Math.PI*2);
+   g.fillStyle=rand()>.27?'#51868242':'#c2bc8749';g.fill()
+  }
+ }
+ g.lineCap='round';g.lineJoin='round';
+ for(const [width,ink] of [[32,'#607f735c'],[16,'#486c656e']]){
+  g.beginPath();g.lineWidth=width;g.strokeStyle=ink;
+  for(const [x,y,u,v] of mapData.banks)if(x>30&&y>236||x>757&&y> -160){g.moveTo(x,y);g.lineTo(u,v)}
+  g.stroke()
+ }
+ for(const [x,y,h] of plantedTrunks)if(x>96&&x<1180&&y> -288&&y<732){
+  g.beginPath();g.arc(x,y,h*.61,0,Math.PI*2);g.fillStyle='#344c5259';g.fill()
+ }
+ g.resetTransform();g.strokeStyle='#bababa';g.lineWidth=12;g.strokeRect(0,0,n,n);
+ seed=saved
+});
+lots.wrapS=lots.wrapT=THREE.ClampToEdgeWrapping;lots.anisotropy=1;
+for(const finish of [pavers,asphalt,green,lawn,dust,courtPaving]){
  const prepare=finish.onBeforeCompile;
  finish.onBeforeCompile=shader=>{
   prepare(shader);
@@ -121,6 +191,16 @@ for(const finish of [pavers,asphalt,green,lawn,dust]){
   `)
  }
 }
+
+const shadeMeadow=green.onBeforeCompile;
+green.onBeforeCompile=shader=>{
+ shadeMeadow(shader);
+ shader.uniforms.lotColor={value:lots};
+ shader.fragmentShader='uniform sampler2D lotColor;\n'+shader.fragmentShader.replace('vec2 wind=worldPoint',`
+   vec2 lotUV=(vec2(-worldPoint.x,worldPoint.z)+vec2(256.,512.))/1536.;
+   diffuseColor.rgb*=texture2D(lotColor,lotUV).rgb*(255./186.);
+   vec2 wind=worldPoint`)
+};
 
 // The rest of the fleet shares one beam texture. A narrow bright pair at
 // the bumper widens and loses intensity toward the end of the pool.
@@ -158,7 +238,7 @@ function driverLamps(glow){
  const {car}=model,c=player.c;
  const sx=Math.sin(c.angle),sz=Math.cos(c.angle);
  lampPose.value.set(-c.x,c.y,sx,sz);
- lampGrade.value.set(roadHeight(c.x,c.y),roadSlope(c.x,c.y,sx,sz,5));
+ lampGrade.value.set(car.position.y-.101,-Math.tan(car.rotation.x));
  const stop=c.brake>.08||touchDrive.hand||keys.has('Space');
  lampPower.value.set(glow,Number(stop));
  const front=(cam.position.x+c.x)*sx+(cam.position.z-c.y)*sz>0;

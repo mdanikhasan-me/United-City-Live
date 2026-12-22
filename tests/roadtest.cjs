@@ -14,7 +14,7 @@ const url=process.env.UIU_URL||require('url').pathToFileURL(require('path').reso
   const before=await p.evaluate(()=>cam.position.toArray());
   await p.click('#driveToggle');assert(await p.isVisible('#driveStarts'));
   await p.keyboard.press('Escape');assert(await p.isHidden('#driveStarts'));
-  await p.click('#driveToggle');await p.click('#pickCar');await p.click('#fromNorth');await p.waitForFunction('driving && sound?.layers.length===13 && sound.ctx.state==="running"');
+  await p.click('#driveToggle');await p.click('#pickCar');await p.click('#advanceRide');await p.click('#fromNorth');await p.click('#advanceRide');await p.waitForFunction('driving && sound?.layers.length===13 && sound.ctx.state==="running"');
   if(!low){
    // Replay the same inputs on the first straight without passing traffic.
    // Measure what the lens actually projects, including the car's screen position.
@@ -103,16 +103,17 @@ const url=process.env.UIU_URL||require('url').pathToFileURL(require('path').reso
    return [c.x,c.y,player.blocked(),car.visible,Object.keys(model.wheels).length,!!model.m.paint.map,constrained,document.getElementById('driveToggle').innerText]
   });
   console.log('Start',details);
-  assert.deepEqual(details.slice(0,2),await p.evaluate(()=>mapData.bashundhara.north[0]));assert(!details[2]&&details[3]&&details[4]===4&&details[5]);assert.equal(details[6],low);
+  assert.deepEqual(details.slice(0,2),await p.evaluate(()=>mapData.bashundhara.north[0]));assert(!details[2]&&details[3]&&details[4]===4&&details[5]);assert.equal(details[6],false,'CPU hints must not switch graphics');
   const cdp=await p.context().newCDPSession(p);
   if(low)await cdp.send('Emulation.setCPUThrottlingRate',{rate:4});
   await p.keyboard.down('w');
   const sample=await p.evaluate(async()=>{
-   const intervals=[],triangles=[],levels=[],pcm=new Float32Array(listen.fftSize);
+   const sizes=new Set(),intervals=[],triangles=[],levels=[],pcm=new Float32Array(listen.fftSize);
    let prev,begin;
    await new Promise(resolve=>requestAnimationFrame(function loop(t){
     begin??=t;
     if(prev&&t-begin>300){
+     sizes.add([canvas.width,canvas.height,sun.shadow.mapSize.x].join('x'));
      intervals.push(t-prev);triangles.push(R.info.render.triangles);listen.getFloatTimeDomainData(pcm);
      levels.push(pcm.reduce((m,v)=>Math.max(m,Math.abs(v)),0))
     }
@@ -120,11 +121,12 @@ const url=process.env.UIU_URL||require('url').pathToFileURL(require('path').reso
    }));
    const mean=x=>x.reduce((a,b)=>a+b,0)/x.length;
    intervals.sort((a,b)=>a-b);
-   return {frames:intervals.length,fps:Math.round(1000/mean(intervals)),p95:+intervals[Math.floor(intervals.length*.95)].toFixed(1),
+   return {sizes:[...sizes],frames:intervals.length,fps:Math.round(1000/mean(intervals)),p95:+intervals[Math.floor(intervals.length*.95)].toFixed(1),
     max:Math.round(Math.max(...intervals)),triangles:Math.round(mean(triangles)),peak:Math.max(...triangles),
     speed:player.c.v*3.6,gear:player.c.gear,travel:player.c.distance,level:mean(levels),peakSound:Math.max(...levels),
     heapMB:Math.round(performance.memory.usedJSHeapSize/1e6),draws:R.info.render.calls}
   });
+  assert.deepEqual(sample.sizes,['1366x768x2048']);
   console.log('Accelerate',sample);await p.keyboard.up('w');await shot('move');
   assert(sample.level>.01&&sample.peakSound<1&&sample.speed>40&&sample.travel>20);
   await p.keyboard.down('s');await p.waitForTimeout(620);await shot('braking');
@@ -146,7 +148,7 @@ const url=process.env.UIU_URL||require('url').pathToFileURL(require('path').reso
   await p.keyboard.press('Escape');await p.waitForTimeout(140);
   const after=await p.evaluate(()=>[driving,model.car.visible,live,cam.position.toArray()]);
   assert.deepEqual(after,[false,false,false,before]);
-  await p.setViewportSize({width:390,height:844});await p.click('#driveToggle');await p.click('#pickCar');await p.click('#fromGate');await p.waitForFunction('driving && !waitingForGap');await shot('mobile');
+  await p.setViewportSize({width:390,height:844});await p.click('#driveToggle');await p.click('#pickCar');await p.click('#advanceRide');await p.click('#fromGate');await p.click('#advanceRide');await p.waitForFunction('driving && !waitingForGap');await shot('mobile');
   assert(await p.evaluate(()=>driving&&model.car.visible&&root.children.filter(o=>o===model.car).length===1));
   // Inspect the final build with its actual building and curb colliders, without passing traffic.
   const geometry=await p.evaluate(()=>{

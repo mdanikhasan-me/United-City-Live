@@ -4,7 +4,9 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "pretest": "npm run build",
-    "test": "node tests/duke-audio.cjs && node tests/bike-audio.cjs && node tests/encounters.cjs && node tests/clearance.cjs && node tests/drive-cycle.cjs && node tests/flowcheck.cjs && node tests/return-test.cjs && node tests/contact.cjs && node tests/lively.cjs && node tests/sky.cjs && node tests/roadcheck.cjs && node tests/browsercheck.cjs && node tests/movement.cjs && node tests/navigation.cjs && node tests/routes.cjs && node tests/keys.cjs && node tests/handling-test.cjs && node tests/pads.cjs && node tests/roadtest.cjs && npm run test:night",
+    "test": "node tests/duke-audio.cjs && node tests/bike-audio.cjs && node tests/east.cjs && node tests/hospital.cjs && node tests/encounters.cjs && node tests/clearance.cjs && node tests/drive-cycle.cjs && node tests/flowcheck.cjs && node tests/return-test.cjs && node tests/contact.cjs && node tests/lively.cjs && node tests/sky.cjs && node tests/roadcheck.cjs && node tests/browsercheck.cjs && node tests/movement.cjs && node tests/navigation.cjs && node tests/routes.cjs && node tests/keys.cjs && node tests/handling-test.cjs && node tests/pads.cjs && node tests/roadtest.cjs && npm run test:night",
+    "test:views": "node tests/ride-view.cjs && node tests/ride-view.cjs --webgl1",
+    "test:fleet": "node tests/fleet-distance.cjs && node tests/fleet-distance.cjs --webgl1",
     "measure": "node tests/measure.cjs",
     "preview": "python -m http.server 8631 --bind 127.0.0.1 --directory dist",
     "test:drive": "node tests/clearance.cjs && node tests/drive-cycle.cjs && node tests/handling-test.cjs && node tests/pads.cjs && node tests/roadtest.cjs",

@@ -26,21 +26,21 @@ const server=http.createServer((req,res)=>{
  await p.waitForFunction('statusEl.hidden');
  assert.equal(await p.getByRole('link',{name:'GitHub',exact:true}).getAttribute('href'),'https://github.com/mdanikhasan-me/United-City-Live');
  assert.equal(requests,0);
- await p.click('#driveToggle');await p.click('#pickCar');await p.click('#fromGate');await p.waitForFunction("document.querySelector('#loadPercent').textContent==='43%'");
+ await p.click('#driveToggle');await p.click('#pickCar');await p.click('#advanceRide');await p.click('#fromGate');await p.click('#advanceRide');await p.waitForFunction("document.querySelector('#loadPercent').textContent==='43%'");
  assert(await p.evaluate(()=>!driving&&!model&&loader.open));
  await shot('loading');
  await p.setViewportSize({width:390,height:844});await shot('loading-portrait');
  await p.setViewportSize({width:740,height:360});await shot('loading-landscape');
  await p.click('#cancelLoad');await p.waitForFunction('!carLoading&&!loader.open');
  assert(await p.evaluate(()=>!driving&&!model));
- await p.click('#driveToggle');await p.click('#pickCar');await p.click('#fromGate');await p.waitForFunction("loader.classList.contains('failed')");
+ await p.click('#driveToggle');await p.click('#pickCar');await p.click('#advanceRide');await p.click('#fromGate');await p.click('#advanceRide');await p.waitForFunction("loader.classList.contains('failed')");
  await p.click('#cancelLoad');
  await p.setViewportSize({width:1366,height:768});
- await p.click('#driveToggle');await p.click('#pickCar');await p.click('#fromGate');await p.waitForFunction("document.querySelector('#loadPercent').textContent==='43%'");
+ await p.click('#driveToggle');await p.click('#pickCar');await p.click('#advanceRide');await p.click('#fromGate');await p.click('#advanceRide');await p.waitForFunction("document.querySelector('#loadPercent').textContent==='43%'");
  finish();await p.waitForFunction('driving&&model.car.visible&&!loader.open&&sound?.layers.length===13');
- await p.keyboard.press('Escape');assert(await p.isVisible('#driveMenu'));await p.keyboard.press('Escape');await p.click('#driveToggle');await p.click('#pickCar');await p.click('#fromGate');await p.waitForFunction('driving');assert.equal(requests,3);
+ await p.keyboard.press('Escape');assert(await p.isVisible('#driveMenu'));await p.keyboard.press('Escape');await p.click('#driveToggle');await p.click('#pickCar');await p.click('#advanceRide');await p.click('#fromGate');await p.click('#advanceRide');await p.waitForFunction('driving');assert.equal(requests,3);
  await p.keyboard.press('Escape');assert(await p.isVisible('#driveMenu'));await p.keyboard.press('Escape');await p.reload();await p.waitForFunction('statusEl.hidden');
- await p.click('#time');await p.click('#driveToggle');await p.click('#pickCar');await p.click('#fromGate');
+ await p.click('#time');await p.click('#driveToggle');await p.click('#pickCar');await p.click('#advanceRide');await p.click('#fromGate');await p.click('#advanceRide');
  await p.waitForFunction('driving&&quietHours&&model.car.visible&&lampPower.value.x===1');
  assert.equal(requests,3,'cached pack should survive a reload');
  const result=await p.evaluate(()=>({night:drivers.length,resting:offDuty.length,halos:halos.count,beams:beams.count,gl:R.getContext().getError()}));
@@ -55,10 +55,10 @@ const server=http.createServer((req,res)=>{
   await p.evaluate(view=>jump(view,true),view);await p.waitForTimeout(175);
   const n=await p.evaluate(()=>parking.filter(v=>v.visible&&!v.night).length);
   assert.equal(n,0,view);
-  // Shuttles looks at the two daytime bays. The overnight LP 909s
+  // Shuttles looks at the two daytime bays. The overnight UIU AC coaches
   // are at the AC stop and the other end of the row.
   if(view==='AC shuttle'||view==='Shuttle bays'){
-   assert(await p.evaluate(()=>parking.some(v=>v.night&&v.visible&&v.asset==='lp909'&&v.pool.traffic.visible)),view)
+   assert(await p.evaluate(()=>parking.some(v=>v.night&&v.visible&&v.asset==='uiuAC'&&v.pool.traffic.visible)),view)
   }
   await shot('night-'+view)
  }

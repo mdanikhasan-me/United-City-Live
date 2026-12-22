@@ -23,6 +23,21 @@ three=three.replace(needle,'if(f.deferUniforms)return h;'+needle)
 # opaque objects. Sort on the linked program to avoid resending all of
 # the light and shadow uniforms between compatible draws.
 for old,new in [
+    # Only district geometry opts in. Keep layout invalidation for every
+    # other mesh (including the KTM sleeve index), updated instance buffers,
+    # and the original WebGL 1 path without VAOs.
+    ('_=function(t,e){const n=c.attributes,i=t.attributes;',
+     '_=!(y.fixedLayout&&c.attributesNum&&c.index===x)&&function(t,e){const n=c.attributes,i=t.attributes;'),
+    ('const a=i.render.frame,o=t.geometry,l=e.get(t,o);',
+     'const o=t.geometry,l=e.get(t,o),a=l.fixedVertices?(l.rideData?l.rideData.version:0):i.render.frame;'),
+    # Sampler unit numbers for r128 shadow arrays are stable between draws.
+    # Always bind the live texture, only skip an identical uniform value.
+    ('function br(t,e,n){const i=e.length,r=Ui(n,i);t.uniform1iv(this.addr,r);',
+     'function br(t,e,n){const i=e.length,r=Ui(n,i);if(!Hi(this.cache,r)){t.uniform1iv(this.addr,r);this.cache=r.slice()}'),
+    # Reuse the view/normal matrices on consecutive world-space batches.
+    # New pass, camera, program, local model or material always refreshes.
+    ('y.setValue(pt,"modelViewMatrix",i.modelViewMatrix),y.setValue(pt,"normalMatrix",i.normalMatrix),y.setValue(pt,"modelMatrix",i.matrixWorld),p}',
+     '(g||!i.worldSpaceBatch||!c.lastWorld)&&(y.setValue(pt,"modelViewMatrix",i.modelViewMatrix),y.setValue(pt,"normalMatrix",i.normalMatrix),y.setValue(pt,"modelMatrix",i.matrixWorld)),c.lastWorld=i.worldSpaceBatch,p}'),
     # The batcher has already folded these static matrices into each
     # instance. All other meshes use the original Three.js transform.
     ('t.modelViewMatrix.multiplyMatrices(n.matrixWorldInverse,t.matrixWorld),t.normalMatrix.getNormalMatrix(t.modelViewMatrix),t.isImmediateRenderObject',
@@ -36,9 +51,23 @@ for old,new in [
      'M.siteLights&&(M.siteLights.needsUpdate=T),'),
     ('program:u.program||s', 'program:u.currentProgram||s'),
     ('h.program=u.program||s', 'h.program=u.currentProgram||s'),
+    # Positive identity transforms are guaranteed only for the district
+    # pools baked into world space. Other objects can still be mirrored.
+    ('const a=r.isMesh&&r.matrixWorld.determinant()<0,o=It(t,e,i,r);',
+     'const a=r.isMesh&&!r.worldSpaceBatch&&r.matrixWorld.determinant()<0,o=It(t,e,i,r);'),
+    # Consecutive instances with a shared material already have the same
+    # program, state and world matrices. Only reuse it for a single camera,
+    # within the current pass, with no uniform, clipping or version change.
+    ('function It(t,e,n,i){!0!==e.isScene&&(e=k),J.resetTextureUnits();',
+     'function It(t,e,n,i){if(i.worldSpaceBatch&&S===t&&n.id===w&&!n.uniformsNeedUpdate&&!O){'
+     'const c=Z.get(n);if(c.lastWorld&&c.instancing&&n.version===c.__version&&'
+     'c.receiveShadow===i.receiveShadow&&c.currentProgram)return c.currentProgram}'
+     '!0!==e.isScene&&(e=k),J.resetTextureUnits();'),
+    # A numeric key gives every instance its own pair of VAOs without
+    # building and hashing a string on each draw.
     ('function(e,n,r){const a=!0===r.wireframe;let l=o[e.id]',
-     'function(e,n,r,pool){const a=pool+(!0===r.wireframe);let l=o[e.id]'),
-    ('return h}(y,u,l);c!==e', 'return h}(y,u,l,r.isInstancedMesh?r.id+":":"");c!==e'),
+     'function(e,n,r,pool){const a=pool+Number(!0===r.wireframe);let l=o[e.id]'),
+    ('return h}(y,u,l);c!==e', 'return h}(y,u,l,r.isInstancedMesh?2*(r.id+1):0);c!==e'),
     ('!0===r.isInstancedMesh&&(_=!0),null!==x',
      '!0===r.isInstancedMesh&&(!a||c.matrix!==r.instanceMatrix||c.tint!==r.instanceColor)&&'
      '(c.matrix=r.instanceMatrix,c.tint=r.instanceColor,_=!0),null!==x')
@@ -55,7 +84,7 @@ scene += 'const treeset=' + text(build/'trees-web.json') + ';\n'
 scene += 'const mapData=' + text(assets/'data.json') + ';\n'
 for part in ('traffic', 'terrain', 'city', 'drains', 'region'):
     scene += text(src/(part+'.js')) + '\n'
-for part in ('access', 'bikes', 'gate', 'portal', 'courtyard', 'district', 'frontage'):
+for part in ('access', 'bikes', 'gate', 'portal', 'courtyard', 'district', 'frontage', 'landmarks'):
     scene += text(src/(part+'.js')) + '\n'
 scene += 'finish();\n'
 scene = scene.replace('/*dispatch*/', text(src/'dispatch.js')).replace('DHAKA_CATALOG', text(assets/'dhaka.json'))
@@ -64,9 +93,8 @@ scene = scene.replace('PROJECT_ART', encode('avenue-projects.webp'))
 
 twin = text(src/'twin.js')
 viewer = text(src/'viewer.js').replace('/*porsche*/', twin+'\n/*porsche*/')
-for name in ('sky', 'bloom', 'optimize', 'foliage', 'controls', 'water', 'motor', 'distant', 'fleet', 'activity', 'grove', 'headlights', 'handling', 'porsche', 'duke', 'drive', 'radar'):
+for name in ('sky', 'bloom', 'foliage', 'optimize', 'controls', 'water', 'motor', 'fleet', 'activity', 'grove', 'headlights', 'handling', 'porsche', 'duke', 'drive', 'radar'):
     viewer = viewer.replace('/*'+name+'*/', text(src/(name+'.js')))
-viewer = viewer.replace('DISTANT_DATA',text(build/'distant.json'))
 viewer = viewer.replace('CANAL_DATA', text(assets/'canal.json')).replace('COMMUTER_MESH', text(assets/'commuter.json'))
 # Include traffic in both pages. Standalone .bin requests can be intercepted
 # by desktop download managers before the browser can read them.
@@ -74,9 +102,11 @@ viewer = viewer.replace('FLEET_PACK', "'"+encode('dhaka.bin')+"'")
 viewer = viewer.replace('CLOUD_VOLUME', base64.b64encode((build/'clouds.bin').read_bytes()).decode('ascii'))
 viewer = viewer.replace('DRIVE_EDGES', text(assets/'edges.json')).replace('/*MODEL*/', scene)
 drive = text(src/'drive.html').replace('DRIVE_TYPE', encode('BarlowCondensed-SemiBoldItalic.ttf'))
-drive = drive.replace('DRIVE_LICENSE', text(assets/'Barlow-OFL.txt')).replace('GARAGE_SCENE',encode('hall.webp'))
-drive = drive.replace('CAR_CUTOUT',encode('car.webp')).replace('BIKE_CUTOUT',encode('ktm.webp'))
-drive = drive.replace('GATE_VIEW',encode('origin-gate.webp')).replace('NORTH_VIEW',encode('origin-north.webp'))
+drive = drive.replace('DRIVE_LICENSE', '\n'.join(text(assets/file) for file in ('Barlow-OFL.txt','Montserrat-OFL.txt','Marker-LICENSE.txt')))
+for token, file in [('CITY_FACE','montserrat.woff2'),('BRUSH_FACE','marker.woff2'),
+                    ('ENTRY_SCENE','madani-evening.webp'),('TURBO_THUMB','turbo-thumb.webp'),('DUKE_THUMB','duke-thumb.webp'),('CAR_SCENE','select-porsche.webp'),('BIKE_SCENE','select-ktm.webp'),
+                    ('GATE_VIEW','select-bitumin.webp'),('NORTH_VIEW','select-lblock.webp')]:
+    drive = drive.replace(token,encode(file))
 html = text(src/'ui.html').replace('<!--drive-->',drive)
 html += '\n<script>'+three+'</script>\n<script>\n'+viewer+'</script></body></html>'
 offline = html.replace('DUKE_SAMPLES',text(assets/'duke.json')).replace('ROAD_PACK','null').replace('CAR_ASSET',text(assets/'930.json')).replace('DRIVE_PACK','null').replace('BIKE_PACK',"'"+encode('ktm.glb')+"'")

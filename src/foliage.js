@@ -1,100 +1,115 @@
-// Irregular outer leaf sprays break up the broad low-poly crowns. Derive
-// anchors from the actual branches once. Only nearby visible trees submit.
-function makeLeafSprays(){
+// Shared 3D crown templates. All leaf positions live in tree space,
+// with a tilted footprint to keep thin sprays legible from every angle. No
+// camera-radius cutover, per-frame anchor buffer or global leaf cap.
+const leafFinish=(()=>{
  let state=7381;
  const rand=()=>((state=Math.imul(1664525,state)+1013904223>>>0)/4294967296);
  const brush=tex(256,256,(ctx,n)=>{
-  ctx.translate(128,128);
+  ctx.translate(128,128);ctx.scale(.88,.88);
   function leaf(x,y,l,w,a,shade){
    ctx.fillStyle='rgb('+shade+','+shade+','+shade+')';
-   ctx.beginPath();ctx.ellipse(x,y,l,w,a,0,Math.PI*2);ctx.fill()
+   // Two tapered strokes meet at a pointed tip. Leave slivers of
+   // lighter paint on the sunward half of individual leaves.
+   const u=Math.cos(a)*l,v=Math.sin(a)*l,b=-Math.sin(a)*w,c=Math.cos(a)*w;
+   ctx.beginPath();ctx.moveTo(x-u,y-v);
+   ctx.quadraticCurveTo(x+b*1.88,y+c*1.88,x+u,y+v);
+   ctx.quadraticCurveTo(x-b*1.72,y-c*1.72,x-u,y-v);ctx.fill();
+   if(shade>185){
+    ctx.fillStyle='rgba(255,255,255,.37)';
+    ctx.beginPath();ctx.moveTo(x-u,y-v);
+    ctx.quadraticCurveTo(x+b*1.88,y+c*1.88,x+u,y+v);ctx.fill()
+   }
   }
   for(let j=0;j<46;j++){
    const a=rand()*Math.PI*2,r=86*Math.sqrt(rand()),x=Math.cos(a)*r,y=Math.sin(a)*r;
    for(let k=0;k<11;k++){
     const b=rand()*Math.PI*2,d=27*rand();
-    leaf(x+d*Math.cos(b),y+d*Math.sin(b),6+rand()*12,3.1+rand()*4,b,120+rand()*135|0)
+    leaf(x+d*Math.cos(b),y+d*Math.sin(b),7+rand()*14.2,4.2+rand()*5.3,b,98+rand()*157|0)
    }
   }
  },false);
  brush.anisotropy=1;brush.generateMipmaps=true;brush.minFilter=THREE.LinearMipMapLinearFilter;
- const clusters=[];
- for(const item of allDraws){
-  const {o,raw}=item;
-  if(o.material!==foliage)continue;
-  const {position:p,color:c,normal:n}=o.geometry.attributes;
-  const locals=[];
-  for(let i=0;i<p.count;i++)if(c.getY(i)>c.getX(i)&&p.getY(i)>.32){
-   const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
-   if(Math.hypot(x,z)<.135&&y<.86)continue;
-   locals.push([x,y,z,n.getX(i),n.getY(i),n.getZ(i)])
-  }
-  clusters.push({item,locals})
- }
- const capacity=constrained?4100:9800;
- const shape=new THREE.PlaneGeometry(),geo=new THREE.InstancedBufferGeometry();
- geo.setIndex(shape.index);geo.setAttribute('position',shape.attributes.position);
- const data=new THREE.InstancedInterleavedBuffer(new Float32Array(capacity*8),8,1).setUsage(THREE.DynamicDrawUsage);
- geo.setAttribute('branch',new THREE.InterleavedBufferAttribute(data,4,0));
- geo.setAttribute('tint',new THREE.InterleavedBufferAttribute(data,4,4));
- const reach=constrained?58:102;
- const shader=new THREE.ShaderMaterial({
-  uniforms:{clock:skyU.clock,night:skyU.night,dusk:skyU.dusk,reach:{value:reach},brush:{value:brush}},
+ return new THREE.ShaderMaterial({
+  side:THREE.DoubleSide,
+  uniforms:{clock:skyU.clock,night:skyU.night,dusk:skyU.dusk,brush:{value:brush},
+   light:{value:sunVector},haze,fogTint:{value:root.fog.color}},
   vertexShader:`
-   attribute vec4 branch,tint;
-   varying vec2 coord;
-   varying vec3 tone;
-   uniform float clock,night,dusk,reach;
+   attribute vec2 uvLeaf;
+   attribute vec3 axis;
+   attribute vec3 leafTip;
+   varying vec2 st;
+   varying vec3 colorLeaf;
+   varying float metre;
+   uniform float clock,night,dusk;
+   uniform vec3 light;
    void main(){
-    vec3 point=branch.xyz;
-    vec4 p=viewMatrix*vec4(point,1.);
-    float gust=sin(dot(point.xz,vec2(.12,.187))+clock*1.53);
-    float f=1.-smoothstep(reach*.64,reach,length(p.xyz));
-    float a=tint.w+gust*.088;
-    vec2 d=mat2(cos(a),sin(a),-sin(a),cos(a))*position.xy;
-    p.xy+=branch.w*(vec2(gust*.033,0.)+d*f);
-    gl_Position=projectionMatrix*p;
-    coord=position.xy+.5;
-    tone=tint.xyz*mix(vec3(1.083,1.01,.941),vec3(.159,.205,.329),night)*mix(vec3(1.),vec3(1.01,.762,.602),dusk);
+    vec3 point=position;
+    float phase=dot(instanceMatrix[3].xz,vec2(.12,.187))+clock*1.53;
+    float flutter=sin(phase*2.33+point.x*9.+point.z*7.);
+    float crown=smoothstep(.49,1.,point.y);
+    point.xz+=vec2(.012,.005)*crown*(sin(phase)+.34*flutter);
+    point.y+=.005*flutter;
+    vec4 wp=instanceMatrix*vec4(point,1.);
+    vec3 dir=normalize(mat3(instanceMatrix)*axis);
+    // Project the volume around its own centre. Avoid the razor-thin
+    // edge of a flat card by bounding eccentricity of each footprint.
+    vec3 offset=mat3(viewMatrix)*dir;
+    vec3 p=(viewMatrix*wp).xyz;
+    float width=length(instanceMatrix[1].xyz)*leafTip.z;
+    vec2 d=leafTip.xy;
+    d-=offset.xy*(.22*dot(offset.xy,d));
+    p+=width*vec3(d,.34*dot(d,offset.xy));
+    gl_Position=projectionMatrix*vec4(p,1.);
+    metre=length(p);
+    st=uvLeaf;
+    float hue=fract(dot(instanceMatrix[3].xz,vec2(.0634,.0942)))-.5;
+    float facing=dot(dir,light)*.272+.68*position.y-.168+hue*.115;
+    float f=smoothstep(.015,.764,facing);
+    float sun=smoothstep(.626,.795,facing);
+    vec3 shade=vec3(.086+.48*f*f,.225+.465*f,.182+.115*f);
+    shade+=vec3(.151,.12,.072)*sun+hue*vec3(.12,.055,-.073);
+    float rim=1.-abs(offset.z);
+    shade+=vec3(.21,.155,.062)*rim*rim*max(0.,dot(normalize(wp.xyz-cameraPosition),light))*f;
+    colorLeaf=shade*mix(vec3(1.083,1.01,.941),vec3(.159,.205,.329),night)*mix(vec3(1.),vec3(1.01,.762,.602),dusk);
    }`,
   fragmentShader:`
-   varying vec2 coord;
-   varying vec3 tone;
+   varying vec2 st;
+   varying vec3 colorLeaf;
+   varying float metre;
    uniform sampler2D brush;
+   uniform vec2 haze;
+   uniform vec3 fogTint;
    void main(){
-    vec4 leaf=texture2D(brush,coord);
-    if(leaf.a<.46)discard;
-    gl_FragColor=vec4(tone*(.53+.581*leaf.r),1.);
+    vec4 dab=texture2D(brush,st);
+    // Keep small clusters legible as the brush texture approaches its
+    // last mip. The same wind and lighting apply at the skyline.
+    if(dab.a<.42-.16*smoothstep(65.,290.,metre))discard;
+    vec3 color=colorLeaf*(.616+.53*dab.r);
+    color=mix(color,fogTint,.118*smoothstep(34.,495.,metre));
+    gl_FragColor=vec4(mix(color,fogTint,smoothstep(haze.x,haze.y,metre)),1.);
    }`
- });
- const mesh=new THREE.Mesh(geo,shader);
- mesh.frustumCulled=false;mesh.renderOrder=2;mesh.name='Leaf sprays';mesh.visible=false;root.add(mesh);
- function update(){
-  let count=0;
-  const view=cam.position,b=data.array;
-  for(const {item,locals} of clusters){
-   const {o,raw,ids}=item;
-   for(let j=0;j<o.count;j++){
-    const i=ids[j]*16,x=raw[i+12],y=raw[i+13],z=raw[i+14],h=raw[i+5];
-    if((x-view.x)**2+(z-view.z)**2+(y+h*.62-view.y)**2>(reach+8)**2)continue;
-    const factor=1/Math.max(.01,Math.hypot(raw[i],raw[i+2]));
-    const ax=raw[i]*factor,az=raw[i+2]*factor;
-    for(let k=0;k<locals.length;k++){
-     if(count===capacity)break;
-     const row=locals[k],u=row[0],v=row[1],w=row[2];
-     const j=count++*8;
-     b[j]=x+raw[i]*u+raw[i+8]*w;b[j+1]=y+h*v;b[j+2]=z+raw[i+2]*u+raw[i+10]*w;
-     b[j+3]=h*(.173+.067*(k%7)/7);
-     const dot=(ax*row[3]-az*row[5])*sunVector.x+row[4]*sunVector.y+(az*row[3]+ax*row[5])*sunVector.z;
-     const f=THREE.MathUtils.smoothstep(dot*.289+.657*v-.16,.04,.813);
-     b[j+4]=.095+.495*f*f;b[j+5]=.237+.501*f;b[j+6]=.151+.152*f;
-     b[j+7]=k*2.39+x
-    }
-   }
+ })
+})();
+function attachLeaves(o){
+ const g=new THREE.BufferGeometry(),pos=[],axis=[],uv=[],tips=[];
+ // A triangular patch wraps each tip. The stems point in different
+ // directions and the offset grows out of the branch, not toward the eye.
+ for(const [x,y,z,nx,ny,nz,r,a,tilt] of o.geometry.userData.fans){
+  const u=Math.cos(a),v=Math.sin(a);
+  for(const [s,t] of [[0,1],[-.866,-.5],[.866,-.5]]){
+   pos.push(x,y,z);
+   tips.push(s*u-t*v,s*v+t*u,r*(1+tilt*.18));
+   uv.push(.5+s,.5+t);axis.push(nx,ny,nz)
   }
-  mesh.visible=count>0;geo.instanceCount=count;
-  if(count){data.updateRange.count=count*8;data.needsUpdate=true}
  }
- return {update,mesh}
+ g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+ g.setAttribute('uvLeaf',new THREE.Float32BufferAttribute(uv,2));
+ g.setAttribute('leafTip',new THREE.Float32BufferAttribute(tips,3));
+ g.setAttribute('axis',new THREE.Float32BufferAttribute(axis,3));
+ const leaves=new THREE.InstancedMesh(g,leafFinish,0);
+ leaves.name='Painted crowns';leaves.frustumCulled=leaves.matrixAutoUpdate=false;
+ leaves.instanceMatrix=o.instanceMatrix;leaves.renderOrder=2;
+ leaves.worldSpaceBatch=true;g.fixedLayout=g.fixedVertices=true;
+ root.add(leaves);
+ return leaves
 }
-const leafSprays=makeLeafSprays();

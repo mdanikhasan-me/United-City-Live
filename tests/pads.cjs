@@ -8,7 +8,24 @@ try{
  const cdp=await p.context().newCDPSession(p);
  const touch=(type,...touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
  await p.goto(url);await p.waitForFunction('statusEl.hidden',null,{timeout:50000});
- await p.tap('#driveToggle');await p.tap('#pickCar');await p.tap('#fromNorth');await p.waitForFunction('driving&&sound?.layers.length===13');
+ await p.tap('#driveToggle');await p.waitForSelector('#machines');
+ const swipe=async result=>{
+  await touch('touchStart',{x:291,y:337,id:1});
+  // Model a swipe and lift, including the pause before a separate tap.
+  for(const x of [267,214,157,120,110]){
+   await p.waitForTimeout(24);
+   await touch('touchMove',{x,y:343,id:1})
+  }
+  await touch('touchEnd');
+  await p.waitForFunction(id=>document.querySelector('.shot.active')?.id===id,'shot-'+result,{timeout:2000});
+  await p.waitForTimeout(280)
+ };
+ await swipe('bike');
+ await p.tap('#advanceRide');await p.waitForSelector('#origins');
+ await swipe('north');
+ await p.tap('#backVehicle');await p.waitForSelector('#machines');
+ await swipe('car');
+ await p.tap('#pickCar');await p.tap('#advanceRide');await p.tap('#fromNorth');await p.tap('#advanceRide');await p.waitForFunction('driving&&sound?.layers.length===13');
  await p.waitForTimeout(450);
  for(const [width,height]of [[390,844],[844,390],[320,568],[740,360]]){
   await p.setViewportSize({width,height});await p.waitForTimeout(300);
@@ -37,10 +54,15 @@ try{
   await p.touchscreen.tap(width-55,62);
   assert(await p.evaluate(()=>!drivePaused&&$('driveMenu').hidden),'The top right corner must stay clear');
   const menu=await p.locator('#pauseDrive').boundingBox(),map=await p.locator('#radar').boundingBox();
-  assert(menu.width>=44&&menu.height>=44&&menu.y<30&&menu.y+menu.height<=map.y);
+  assert(menu.width>=44&&menu.height>=44&&menu.y<30);
   const wheel=await p.locator('#wheelPad').boundingBox();
-  if(width===320)assert(map.x+map.width<width*.29,'Keep the Porsche tail lights clear on short phones');
-  assert(map.x<32&&map.y+map.height<=wheel.y&&map.y>height*.28,'Minimap must sit above the steering pad, clear of controls');
+  const mirror=await p.locator('#rearPad').boundingBox();
+  assert(map.x>=width*.53&&map.y<30&&map.width>=120&&map.x+map.width<width);
+  assert(map.y+map.height<height*.24&&map.x>mirror.x+mirror.width+6,'Free the lane and wheel');
+  assert(wheel.y>height*.53&&wheel.x+wheel.width<width*.48);
+  const brake=await p.locator('#brakePedal').boundingBox();
+  assert(brake.x>wheel.x+wheel.width+5,'Independent thumb zones');
+  assert(await p.locator('#volumeRow').isHidden());
   await p.tap('#pauseDrive');assert(await p.evaluate(()=>drivePaused));await p.tap('#resetDrive');
   assert(await p.evaluate(()=>!drivePaused&&player.c.x===mapData.bashundhara.north[0][0]));
   console.log(width,height,'analog, pedals, cancel and reset passed');

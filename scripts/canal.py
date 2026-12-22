@@ -13,7 +13,7 @@ def pack(im):
     im.save(f,format='PNG',optimize=True)
     return base64.b64encode(f.getvalue()).decode()
 # Metres, north increases with row. flipY is disabled in the viewer.
-size=(1152,1408)
+size=(1856,1856)
 water=Image.new('L',size)
 draw=ImageDraw.Draw(water)
 def px(x,y):return round(x+624),round(y+1056)
@@ -38,6 +38,7 @@ def block(x,y,w,d,a,h):
     draw.polygon([px(z.real,z.imag) for z in points],round(h*3.5))
 for x,y,w,d,a,n,*_ in data['blocks']+data['village']+data['towers']:block(x,y,w,d,a,n*3.1)
 for args in [(19,-104,89,79,12.95,48),(-156,95,52,52,-6.67,25),(-158,95,20,20,-6.67,44),(-283,-75,86,56,10,39)]:block(*args)
+for args in [(557,354,42,23,8,20),(848,352,36,54,-13,23),(889,336,25,19,-12,17),(900,383,27,20,6,17),(-252,-295,17,59,11,39),(-191,-282,17,59,11,40),(-76,-144,24,32,11,7)]:block(*args)
 atlas=np.stack([np.round(depth*14),np.round(direction*255),np.array(height)],axis=2)
 assert depth[1056,694]>6 and depth[1056,650]<.01
 # Tileable slopes from multiple scales of wind chop.

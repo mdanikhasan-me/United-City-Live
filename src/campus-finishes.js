@@ -14,7 +14,7 @@ function classroomMap(afterHours) {
       ctx.fillStyle=color;
       ctx.fillRect(x,y,width,height);
     };
-    const frames=afterHours?'#07090d':'#7d807c';
+    const frames=afterHours?'#07090d':'#949895';
     const fabrics=['#6c8186','#778487','#9ba19f','#81979c','#495e6c','#596f78','#888784'];
     for(let row=0;row<rows;row++) for(let bay=0;bay<columns;bay++){
       ctx.save();
@@ -22,9 +22,9 @@ function classroomMap(afterHours) {
       const tone=campusVariation(bay,row,5),lit=afterHours && tone>.58;
       const privacy=campusVariation(bay,row,2);
       const sky=ctx.createLinearGradient(0,0,0,80);
-      sky.addColorStop(0,afterHours?'#080b11':'#243038');
-      sky.addColorStop(.34,afterHours?lit?'#ffdea6':'#131e29':'#516372');
-      sky.addColorStop(1,afterHours?lit?'#89532e':'#050810':'#273338');
+      sky.addColorStop(0,afterHours?'#080b11':'#455968');
+      sky.addColorStop(.34,afterHours?lit?'#ffdea6':'#131e29':'#7aa0bf');
+      sky.addColorStop(1,afterHours?lit?'#89532e':'#050810':'#344b62');
       fill(sky,0,0,181,81);
       for(let i=0;i<6;i++){
         const x=30*i,variant=campusVariation(bay*6+i,row,11);
@@ -43,6 +43,14 @@ function classroomMap(afterHours) {
           fill(lit?'#fffbe5':'#cbdee37a',x+6,25+variant*3,16,1.5);
           fill('#0c182580',x+5,49,3,25);
           fill('#0c172393',x,60,30,3);
+        }
+        if(!afterHours){
+          // Sky light catches the top panes. The sill and the return at
+          // either side have their own shadow, baked into the shared atlas.
+          fill('#c4eff945',x,4,30,13);
+          fill('#0e203552',x+2,20,2,52);
+          fill('#fff4d38a',x+2,71,27,1);
+          if(variant>.5)fill('#cde9ff30',x+3,21,25,49);
         }
         fill(variant>.6?'#ccedf220':'#101c302e',x,0,30,78);
         fill('#040a1180',x,0,3,78);
@@ -128,7 +136,7 @@ const C = (() => {
   return {
     win, galWin: gallery, foundation: stone(0x787367), inside: stone(0x62605b),
     brick: SM({map: clay, roughness: .96}),
-    frame: stone(0x99958c), slab: stone(0x938f85), band: stone(0xc2bbae),
+    frame: stone(0xb6b2a6), slab: stone(0xaaa69c), band: stone(0xd3ccc1),
     cast: SM({map:castStone(),roughness:.94}), reveal: stone(0x656362),
     panel: stone(0xb3ada1), core: stone(0x7c786e), pave: stone(0xc1beb5),
     louver: stone(0x879098, .52, .42), steel: stone(0x444f58, .42, .48),

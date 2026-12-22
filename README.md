@@ -26,13 +26,13 @@ A 1:1 anime style 3D world of United City and the UIU campus in Dhaka, playable 
 
 </div>
 
-United City Live recreates the UIU campus and the surrounding Dhaka neighborhood as a real 1:1 scale 3D world you can walk, fly, and drive through in your browser. Every building, road, bridge, canal bank, and streetlamp sits where it actually belongs in real life, styled with anime colors, big clouds, and bright skies.
+United City Live recreates the UIU campus and the surrounding Dhaka neighborhood as a real 1:1 scale 3D world you can walk, fly, and drive through in your browser. The map follows real roads and recognizable landmarks. Building proportions, canal banks, and some access roads are estimated from photographs and maps.
 
-Every asset here was built specifically for this project. The land rises and dips with the real terrain, the roads follow the actual slopes and turns, and every model stays low poly so the whole area runs smoothly on both desktop and mobile.
+The game uses low-poly models, animated clouds and a day and night cycle. The roads rise over the bridges and slope back down towards the campus.
 
 ## Real Dhaka in anime style
 
-There are 95 real locations across the map. Walk through the UIU corridors, stair courts, and rooftops, visit Masjid Al Mustafa and United Medical College Hospital, check out Courtside and the karting track, or follow the canal trail where students sit around playing guitars.
+Explore 112 saved views across United City, including A.K. Palace, United House and Unimart Metro. Walk through the UIU corridors, stair courts, and rooftops, visit Masjid Al Mustafa and United Medical College Hospital, check out Courtside and the karting track, or follow the canal trail where students sit around playing guitars.
 
 Even the small street details match the real neighborhood, from the curved Madani Avenue lamp posts and brick paved UIU Road to the roadside trees, hedges, and water. Turn on **Lively** mode (`L`) to fill the streets with traffic custom made after real Bangladeshi roads: 78 low poly models covering CNGs, cycle rickshaws, city buses, UIU campus shuttles, local trucks, pickups, vans, cars, and motorbikes. Press `N` for night mode to see the red UIU sign, building windows, minaret rings, and streetlamps light up after dark.
 
@@ -45,6 +45,14 @@ Even the small street details match the real neighborhood, from the curved Madan
   <img src="previews/canal-singalong.png" alt="Students gathered with guitars along the canal path" width="49%" />
   <img src="previews/uiu-road.png" alt="Brick paved UIU Road lined with palms and hedges leading toward campus" width="49%" />
 </p>
+
+## Getting around
+
+Search for **Madani Day** to look across the avenue toward UIU, with Masjid Al Mustafa on the right. Press `H` for an unobstructed shot. The same view opens at `?view=madani-day`. Search for **Canal** to see the reflected clouds or **Sunlit trail** to walk through the grove.
+
+Heading east from Bitumin Gate, use the signed U-turn on Madani Avenue, then take the left onto Courtside Road. Follow the two right turns to the circuit. The other entrance opens directly onto the westbound side of the avenue. The access roads and signs are modeled for the game.
+
+At United Medical College Hospital, take the raised drive to the fountain and main entrance. The outer ramps lead to B1. Both the car and bike can cross the lower level and leave by the opposite ramp.
 
 ## On the road
 
@@ -64,9 +72,11 @@ On the **KTM 1290 Super Duke R**, you ride as a full character with a Dhaka Metr
 
 ## Controls
 
-On desktop, use `WASD` to walk, `F` to fly, `E` and `Q` to move up or down, `/` to search all 95 places, `L` for Lively traffic, `N` for day and night, and `H` to hide the controls for clean shots.
+In **Drive**, select a vehicle and press **Continue**. Choose a starting point and press **Drive**. Tap a thumbnail, swipe across the scene or use the arrow keys to preview each choice. Enter confirms it and Escape returns to the previous step. Map data and model credits are in **Controls & credits** in the places menu.
 
-While driving, use `WASD` or the arrow keys to steer and accelerate, drag the mouse to orbit around your vehicle, press `Space` for the handbrake, `B` for the horn, `C` to look behind you, `V` on the KTM for cockpit view, `R` to reset, and `Esc` to pause or exit. Touch controls show up automatically on phones and tablets.
+On desktop, use `WASD` to walk, `F` to fly, `E` and `Q` to move up or down, `/` to search all 112 views, `L` for Lively traffic, `N` for day and night, and `H` to hide the controls for clean shots.
+
+While driving, use `WASD` or the arrow keys to steer and accelerate, drag the mouse to orbit around your vehicle, press `Space` for the handbrake, `B` for the horn, `C` to look behind you, `V` on the KTM for cockpit view, `R` to reset, and `Esc` to pause or exit. On a phone or tablet, slide the left thumb along the steering bar. The tall pedal accelerates. Hold the shorter pedal to brake and reverse. Hold the mirror to look back. Tap pause to change the KTM camera or reset the ride.
 
 ## Technical notes
 

@@ -28,11 +28,18 @@ assert not brick.intersects(Point(-100,168))
 water=polygon('water')
 homes=[local(r) for r in rows if r['properties']['kind']=='design envelope']
 background=[rect(*p[:5]) for p in data['skyline']]
-assert len(homes)==366 and len(background)>800
+assert len(homes)==6+sum(len(data[k]) for k in ("blocks","village","towers")) and len(background)>800
 assert all(p.intersection(roads).area<.01 for p in homes+background)
 assert all(p.disjoint(water) for p in background)
 assert max(g.area for g in get_parts(roads))>roads.area*.999
 print(len(homes),'design envelopes and',len(background),'background footprints clear of pavement')
+# The same open channel must reach both sides of the university, the
+# western crossing, L Block basin and the bend beyond the palace.
+through=[(-477,69),(-424,185),(-101,220),(39,192),(70,0),(13,275),(206,471),(466,521),(647,582),(733,698)]
+assert any(all(g.contains(Point(*p)) for p in through) for g in get_parts(water.buffer(-3.6)))
+assert polygon('ground').intersection(water).area < .01
+for p in [(205,203),(206,192),(561,328),(743,356),(1150,356),(572,81)]:
+    assert roads.contains(Point(*p)), ('Missing approach',p)
 west=Point(-435,123.5)
 axis=local(rows[5])
 divider=union_all([rect(x,y,l+.025,width,a) for x,y,a,l,width in data['median'] if width==3.45])
@@ -51,6 +58,14 @@ for x in np.arange(151,299,.5):
     cut=roads.intersection(probe)
     assert cut.geom_type=='LineString' and cut.length>5.5,(x,cut)
 assert len(data['decks'])==7
+# Include the widened divider and shoulders at each bridge. All other
+# streets and sidewalks must stay on the dry side of the bank.
+crossings=union_all([rect(x,y,length+16,width+5,a) for x,y,a,length,width,_ in data['decks']])
+off_bridge=water.difference(crossings)
+for surface in (roads,polygon('walk'),polygon('raisedWalk'),mud):
+    overlap=surface.intersection(off_bridge)
+    assert overlap.area<.01,('Street over water',overlap.area,overlap.bounds)
+print('No road or sidewalk over open water outside the bridge approaches')
 joined=LineString([(-146,219),(-68,221)]).buffer(11)
 assert water.contains(joined) and polygon('ground').intersection(joined).area<.001
 assert all(not joined.contains(Point(*t[:2])) for t in data['trees']+data['reed'])

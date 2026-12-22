@@ -4,11 +4,10 @@ const bikePack=BIKE_PACK;
 let riderView=false;
 async function loadDuke(signal){
  if(typeof bikePack==='string')return unpack64(bikePack).buffer;
- const spec=constrained?bikePack.lite:bikePack;
- const response=await fetch(spec.path,{signal});
+ const response=await fetch(bikePack.path,{signal});
  if(!response.ok)throw Error('Bike download '+response.status);
  const data=await response.arrayBuffer();
- if(data.byteLength!==spec.size)throw Error('Incomplete bike');
+ if(data.byteLength!==bikePack.size)throw Error('Incomplete bike');
  return data
 }
 async function buildDuke(data){
@@ -24,14 +23,8 @@ async function buildDuke(data){
   const v=gltf.bufferViews[im.bufferView],url=URL.createObjectURL(new Blob([new Uint8Array(data,base+v.byteOffset,v.byteLength)],{type:im.mimeType}));
   try{
    const image=new Image();image.src=url;await image.decode();
-   let pixels=image;
-   // The single-file build carries one copy of the full-resolution model.
-   if(constrained&&Math.max(image.width,image.height)>1024){
-    pixels=document.createElement('canvas');pixels.width=image.width/2;pixels.height=image.height/2;
-    pixels.getContext('2d').drawImage(image,0,0,pixels.width,pixels.height)
-   }
-   const t=new THREE.Texture(pixels);t.flipY=false;
-   t.anisotropy=Math.min(constrained?2:4,R.capabilities.getMaxAnisotropy());
+   const t=new THREE.Texture(image);t.flipY=false;
+   t.anisotropy=Math.min(4,R.capabilities.getMaxAnisotropy());
    t.needsUpdate=true;R.initTexture?.(t);return t
   }finally{URL.revokeObjectURL(url)}
  }));
@@ -63,7 +56,12 @@ async function buildDuke(data){
      transformed.x+=head*position.z*riderMotion.z;
      transformed.z-=head*(position.x+.045)*riderMotion.z;
      transformed.y+=torso*riderMotion.w;
-     transformed=mix(transformed,(gripMatrix*vec4(position,1.)).xyz,grip);
+     // Flex the elbow outward as the inside grip comes back.
+     vec3 reach=(gripMatrix*vec4(position,1.)).xyz;
+     float elbow=4.*grip*(1.-grip)*max(0.,reach.x-position.x);
+     transformed.z+=sign(position.z)*.26*elbow;
+     transformed.y-=.14*elbow;
+     transformed=mix(transformed,reach,grip);
      if(inside>.5){
       float cuff=1.-smoothstep(.0,.38,grip);
       transformed.xy+=vec2(.21,-.32)*cuff;
@@ -156,20 +154,25 @@ async function buildDuke(data){
  const tft=new THREE.Mesh(new THREE.PlaneGeometry(.131,.075),new THREE.MeshBasicMaterial({map:glass}));
  tft.position.set(-.3912,1.0526,0);tft.rotation.set(0,Math.PI/2,.64,'ZXY');
  bike.add(tft);fork.attach(tft);
- let last=-1;
+ let last=-1,lastSpeed,lastRpm,lastGear,lastMinute,lastTrip;
  function pose(steer,spin,roll,pitch,c,load,tuck,steerKick,impulse=0){
-  const speed=Math.abs(c.v),slow=1-THREE.MathUtils.smoothstep(speed,3,23);
-  const visual=THREE.MathUtils.clamp(steer*(1.24+.95*(1-slow))+steerKick+impulse*(c.impactSide*.125-c.impactTurn*.048),-.55,.55);
+  const speed=Math.abs(c.v);
+  // Keep the fork, rim, instruments and both wrists on the same axis.
+  // At speed the physical lock can be below a degree. Use a bounded
+  // visual ratio so a deliberate turn reads even from the chase camera.
+  const rack=1.04+3.5*THREE.MathUtils.smoothstep(speed,4,22)+
+   3.1*THREE.MathUtils.smoothstep(speed,22,46);
+  const visual=THREE.MathUtils.clamp(steer*rack+steerKick*.71+impulse*(c.impactSide*.125-c.impactTurn*.048),-.55,.55);
   fork.quaternion.copy(steerZero).multiply(rotation.setFromAxisAngle(up,visual));
   // Pitch around the rear axle, then slide the fork to hold the front contact.
   const travel=1.482*Math.sin(pitch)/.907;
   front.position.copy(frontRest);front.position.y+=travel;
   forkStroke.value=travel;
-  const look=THREE.MathUtils.clamp(.29*c.yaw+steer*.52,-.32,.32);
+  const look=THREE.MathUtils.clamp(.19*c.yaw+.38*visual-.19*roll,-.34,.34);
   // The rider folds against the bars on a frontal impact. A side swipe
   // displaces the shoulders first, with the hands still following the grips.
   motion.set(tuck+.48*pitch-impulse*c.impactFront*.39,
-   -.43*roll+.09*steer-impulse*c.impactSide*.36,look-impulse*c.impactTurn*.09,
+   -.225*roll+.154*visual-impulse*c.impactSide*.36,look-impulse*c.impactTurn*.09,
    -.25*pitch+load*.008-impulse*.069);
   front.quaternion.copy(frontZero).multiply(rotation.setFromAxisAngle(axis,spin*.315/.3));
   rear.rotation.z=spin*.315/.32;
@@ -180,7 +183,14 @@ async function buildDuke(data){
   fork.updateMatrix();gripMatrix.multiplyMatrices(fork.matrix,inverseFork);rider.visible=!riderView||!(touchDrive.rear||keys.has('KeyC'));
   if(tft.visible!==riderView)jacket.setIndex(riderView?sleeves:whole);
   tft.visible=riderView;
-  if(riderView&&tickTime-last>=45){paintTFT(dash,c);glass.needsUpdate=true;last=tickTime}
+  if(riderView&&tickTime-last>=45){
+   const kph=Math.round(Math.abs(c.v)*3.6),rpm=Math.round(c.rpm),minute=$('driveClock').textContent,trip=(c.distance/1000).toFixed(1);
+   if(kph!==lastSpeed||rpm!==lastRpm||minute!==lastMinute||trip!==lastTrip||c.gear!==lastGear){
+    paintTFT(dash,c);glass.needsUpdate=true;
+    lastSpeed=kph;lastRpm=rpm;lastGear=c.gear;lastMinute=minute;lastTrip=trip
+   }
+   last=tickTime
+  }
  }
  car.visible=false;root.add(car);
  return {car,body,pose,motion,forkStroke,lamps,fork,front,rear,rider,tft,bike:true}

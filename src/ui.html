@@ -2,48 +2,49 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="data:,">
 <title>United City · UIU campus</title>
 <style>
-:root{--ink:#e6e7e8;--muted:#aaaeb3;--accent:#ccd1d8;--paper:#1c1e21fd;--hover:#303338;--rule:#313338;--line:#3b3e42;--space:18px;--panel:288px;--shadow:0 6px 24px #07101c38;font:14px/1.4 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color-scheme:dark}
+:root{--ink:#f9f8f0;--muted:#b8bec9;--accent:#e4ff47;--paper:#0d1320fa;--hover:#283345;--rule:#ffffff1c;--line:#ffffff29;--hud-top:max(12px,env(safe-area-inset-top));--hud-right:max(14px,env(safe-area-inset-right));--hud-left:max(14px,env(safe-area-inset-left));--space:18px;--panel:288px;--shadow:0 6px 24px #07101c38;font:14px/1.4 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color-scheme:dark}
 *{box-sizing:border-box}body{margin:0;background:#b1c7d3 center/cover fixed no-repeat;color:var(--ink);overflow:hidden}canvas{position:fixed;inset:0;touch-action:none;width:100%;height:100%}
 button,a,input{font:inherit;color:inherit}button,a{cursor:pointer;-webkit-tap-highlight-color:transparent}button{border:0;background:none;font-weight:520;line-height:1.25}
 button:hover,.links a:hover{background:var(--hover)}:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
-header,#tools,.links,footer,#status,.pin{position:fixed;z-index:3}
-body:not(.racing):before{content:"";position:fixed;z-index:2;inset:0 0 auto;height:58px;background:#191a1cfb;box-shadow:0 2px 9px #07101c1f;border-bottom:1px solid #2a2c30;pointer-events:none}
-header{inset:0 auto auto 0;display:flex;flex-direction:column;max-height:min(672px,calc(100dvh - 38px));max-width:100vw}
-#choose{display:flex;align-items:center;gap:12px;min-height:58px;text-align:left;padding:0 20px;flex:none}
+header,#tools,.links,#status,.pin{position:fixed;z-index:3}
+body:not(.racing):before{content:"";position:fixed;z-index:1;inset:0 0 auto;height:calc(var(--hud-top) + 88px);background:linear-gradient(#0c192e66,transparent);pointer-events:none}
+#choose,.links,#tools{background:#0c1423e8;border:1px solid #ffffff36;box-shadow:0 3px 12px #07172824;border-radius:7px;color:white}
+header{inset:var(--hud-top) auto auto var(--hud-left);display:flex;align-items:flex-start;flex-direction:column;max-height:min(736px,calc(100dvh - var(--hud-top) - max(30px,env(safe-area-inset-bottom))));max-width:100vw}
+#choose{display:flex;align-items:center;gap:12px;height:48px;text-align:left;padding:0 15px;flex:none}
 #choose div{min-width:0;display:flex;align-items:center}
 #choose strong,#choose small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#choose strong{font-size:16px;letter-spacing:-.25px;font-weight:600}
-#choose small{font-size:13px;line-height:20px;color:#c0c3c7;border-left:1px solid var(--line);padding-left:17px;margin-left:17px;max-width:200px}
+#choose strong{font:570 15px/1.12 var(--city);letter-spacing:-.035em}
+#choose small{font-size:13px;line-height:20px;color:#e1e8f2;border-left:1px solid var(--line);padding-left:17px;margin-left:17px;max-width:200px}
 #crest{display:block;width:37px;height:34px;overflow:hidden;flex:none}
 #crest img{display:block;width:auto;max-width:none;height:100%}
 #choose .chevron{width:15px;color:var(--muted);transition:transform .22s ease}
 #choose[aria-expanded=true] .chevron{transform:rotate(180deg)}
-#drawer{width:var(--panel);min-height:0;display:flex;flex-direction:column;animation:reveal .17s ease-out;background:var(--paper);box-shadow:var(--shadow);border:1px solid var(--line);border-left:none;border-top:none;border-radius:0 0 7px 0}
+#drawer{width:min(var(--panel),calc(100vw - var(--hud-left) - var(--hud-right)));margin-top:7px;min-height:0;display:flex;flex-direction:column;animation:reveal .17s ease-out;background:var(--paper);box-shadow:var(--shadow);border:1px solid var(--line);border-left:none;border-top:none;border-radius:0 0 7px 0}
 .pin,#status{background:var(--paper);box-shadow:var(--shadow);border:1px solid var(--line)}
 [hidden]{display:none!important}
 @keyframes reveal{from{opacity:0;transform:translateY(-7px)}}
 .search{padding:15px 15px 7px;position:relative;display:flex;align-items:center}
 .search svg{position:absolute;left:26px;width:16px;color:var(--muted)}
-#search{height:38px;width:100%;padding:0 10px 0 36px;border:1px solid #41444a;border-radius:5px;background:#141517;font-size:14px}
+#search{height:38px;width:100%;padding:0 10px 0 36px;border:1px solid #41444a;border-radius:5px;background:#ffffff0b;font-size:14px}
 #search::placeholder{color:var(--muted)}
 #shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:2px 12px 10px;gap:4px;border-bottom:1px solid var(--rule)}
-#shortcuts button{min-height:34px;border-radius:4px;font-size:12px;font-weight:600;background:#292b2e}
-#shortcuts button:hover,#shortcuts button[aria-pressed=true]{color:var(--accent);background:#373b40}
+#shortcuts button{min-height:34px;border-radius:4px;font-size:12px;font-weight:600;background:#202a3b}
+#shortcuts button:hover,#shortcuts button[aria-pressed=true]{color:var(--accent);background:#344051}
 #nav{min-height:0;padding:0 0 10px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#45596e transparent}
-#nav h2{font:600 10px/16px "Segoe UI",sans-serif;letter-spacing:.15em;text-transform:uppercase;color:var(--muted);margin:17px 18px 6px}
+#nav h2{font:620 11px/16px var(--city);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:17px 18px 6px}
 #nav button{width:100%;display:flex;align-items:center;gap:14px;padding:6px 18px;min-height:34px;text-align:left;font-size:13.5px;font-weight:440}
-#nav button:before{content:attr(data-number);font:11px/16px Consolas,monospace;color:#a6a8ac}
+#nav button:before{content:attr(data-number);font:500 11px/16px var(--city);font-variant-numeric:tabular-nums;color:#8d9bb2}
 #nav button:after{content:"";margin-left:auto;width:6px;height:6px;border-right:1.5px solid currentColor;border-top:1.5px solid currentColor;transform:rotate(45deg);opacity:0}
 #nav button:hover:after,#nav button[aria-pressed=true]:after{opacity:1}
-#nav button[aria-pressed=true]{color:var(--accent);background:#35383d;font-weight:600;box-shadow:inset 3px 0 var(--accent)}
+#nav button[aria-pressed=true]{color:var(--accent);background:#273241;font-weight:600;box-shadow:inset 3px 0 var(--accent)}
 #nav button[aria-pressed=true]:before{color:inherit}
 #none{margin:18px;color:var(--muted)}
 .hint{display:flex;align-items:center;justify-content:center;gap:9px;min-height:41px;flex:none;border-top:1px solid var(--rule);font-size:12px;color:var(--muted)}
-#tools{right:243px;top:0;display:flex;align-items:center;height:58px;gap:4px}
+#tools{right:var(--hud-right);top:var(--hud-top);display:flex;align-items:center;height:48px;gap:2px;padding:2px}
 #tools button{width:60px;height:50px;border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10.5px;line-height:12px;padding:0;color:#d0d3d7}
 #tools button svg{width:18px;height:18px}
-#tools #live[aria-pressed=true]{color:#c8f0df;background:#254238}
+#tools #live[aria-pressed=true]{color:#e4ff47;background:#343e31}
 #live .play{fill:currentColor;stroke:none}
 #live .pause{stroke-width:2.35}
 #live[aria-pressed=false] .pause,#live[aria-pressed=true] .play{display:none}
@@ -53,58 +54,56 @@ header{inset:0 auto auto 0;display:flex;flex-direction:column;max-height:min(672
 #time[aria-pressed=true] #rays{opacity:0;transform:rotate(148deg) scale(.27)}
 #time[aria-pressed=true] #sun{transform:translateY(9px) scale(.28);opacity:0}
 #time[aria-pressed=true] #moon{color:#c3daff;fill:#c3daff;opacity:1;transform:none;transition-delay:.15s}
-.links{right:16px;top:0;display:flex;align-items:center;gap:3px;height:58px}
+.links{right:var(--hud-right);top:var(--hud-top);display:flex;align-items:center;gap:2px;height:48px;padding:3px 5px}
 .links a,#driveToggle{display:flex;align-items:center;justify-content:center;gap:8px;height:38px;border-radius:4px;text-decoration:none;font-size:14px;font-weight:600}
 .links a{width:42px;color:#bec1c6}
 .links a span,.links a .up{display:none}
 .links svg{width:18px;height:18px}
-#driveBar{order:2;padding-left:12px;margin-left:8px;border-left:1px solid var(--line)}
-#driveToggle{background:#34373b;color:#e8e9eb;border:1px solid #52555a;font-weight:580;padding:0 17px;height:36px}
-#driveToggle:hover{background:#464a50}
+#driveBar{order:2;margin-left:4px}
+#driveToggle{background:#faf6ec;color:#101624;border-radius:5px;font:600 15px/1 var(--city);letter-spacing:-.025em;padding:0 17px;height:40px}
+#driveToggle:hover,#driveToggle:focus-visible{background:white}
 #driveToggle svg{width:20px;height:20px;stroke-width:1.9}
-footer{bottom:0;right:0;background:#191b1edf;color:#c5d5e6;padding:5px 10px;font-size:10px;border-radius:4px 0 0 0}
-footer a{text-underline-offset:2px}
-footer kbd{font:600 11px/1 Consolas,monospace;letter-spacing:1px;color:var(--accent)}
 #status{left:50%;top:48%;transform:translate(-50%,-50%);padding:14px 20px;border-radius:16px}#status:empty{display:none}
 .pin{top:0;left:0;font-size:12px;white-space:nowrap;padding:6px 10px;border-radius:9px;transform:translate(-50%,-118%);z-index:1}
-.pin:after{content:'';width:6px;height:6px;border:1px solid white;background:var(--accent);position:absolute;bottom:-11px;left:calc(50% - 4px);border-radius:6px}
+.pin:before{content:'';position:absolute;left:calc(50% + var(--dx,0px));bottom:var(--end);width:1px;height:var(--lead);background:#fffc;box-shadow:0 0 2px #111a;pointer-events:none}
+.pin:after{content:'';width:6px;height:6px;border:1px solid white;background:var(--accent);position:absolute;bottom:calc(-11px - var(--dy,0px));left:calc(50% - 4px + var(--dx,0px));border-radius:6px;pointer-events:none}
 #guide{background:var(--paper);backdrop-filter:blur(15px);padding:25px;border:1px solid var(--line);border-radius:7px;width:min(354px,90vw);color:var(--ink)}
 #guide::backdrop{background:#0b1e2980}#guide h2{margin:0 0 20px}#guide div{display:flex;justify-content:space-between;border-top:1px solid var(--rule);padding:10px 0}#guide b{font-weight:600}#guide button{border-radius:12px;padding:11px 14px;background:var(--ink);color:var(--paper);margin-top:12px;width:100%}
 @media(min-width:881px) and (pointer:fine){
- #tools{right:244px;gap:2px}
- #choose{max-width:calc(100vw - 535px)}
+ #tools{right:calc(var(--hud-right) + 232px);gap:1px}
+ #choose{max-width:calc(100vw - 544px)}
  #choose small{min-width:0}
  #choose strong{flex-shrink:0}
  #tools button{flex-direction:row;width:auto;gap:7px;padding:0 12px;height:36px;font-size:13px;font-weight:500}
  #tools button svg{height:17px;width:17px}
- .links{padding-left:9px;border-left:1px solid var(--line);height:32px;top:13px}
+ .links{width:220px;justify-content:space-between}
 }
 @media(max-width:880px),(pointer:coarse){
  :root{--panel:min(292px,calc(100vw - 70px));--space:12px}
  #nav button,#shortcuts button{min-height:40px}
- #choose{gap:9px;padding:0 12px;max-width:calc(100vw - 205px)}
- #choose div{display:grid;justify-items:start;gap:1px}
- #choose strong{font-size:14px;letter-spacing:-.15px}
+ #choose{gap:8px;padding:0 11px;max-width:calc(100vw - var(--hud-left) - var(--hud-right) - 202px)}
+ #choose div{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:2px}
+ #choose strong{font-size:13px}
  #choose small{margin:0;padding:0;border:none;font-size:11px;line-height:14px;max-width:100%}
  #crest{width:31px;height:28px}
  #search{font-size:16px;height:40px}
- .links{right:8px}
+ .links{padding:2px 4px}
  .links a{width:37px;height:43px}
- footer span{display:none}
- #driveBar{padding-left:8px;margin-left:2px}
+ #driveBar{margin-left:2px}
  #driveToggle{height:40px;padding:0 12px}
- #tools{right:10px;flex-direction:column;height:auto;background:#191a1cf5;gap:0;border-radius:6px;overflow:hidden}
+ #tools{flex-direction:column;height:auto;gap:0;overflow:hidden}
  #tools button{width:48px;height:51px;border-radius:0}
- #tools #live[aria-pressed=true]{background:#254238}
+ #tools #live[aria-pressed=true]{background:#343e31}
 }
 @media(max-width:435px){
- #choose{max-width:calc(100vw - 171px);gap:6px}
+ :root{--hud-left:max(8px,env(safe-area-inset-left));--hud-right:max(8px,env(safe-area-inset-right))}
+ #choose{max-width:calc(100vw - 186px);gap:6px;padding:0 8px}
  #driveToggle{gap:5px;padding:0 9px}
  .links a{width:32px}
  #crest{width:28px;height:26px}
 }
 @media(max-width:373px){
- #choose{max-width:calc(100vw - 147px)}
+ #choose{max-width:calc(100vw - 149px)}
  #driveLabel{display:none}
  #driveToggle{width:42px}
 }
@@ -113,24 +112,36 @@ footer kbd{font:600 11px/1 Consolas,monospace;letter-spacing:1px;color:var(--acc
 @media(max-width:880px),(pointer:coarse){
  .sticks{position:fixed;inset:auto max(18px,env(safe-area-inset-right)) max(49px,calc(24px + env(safe-area-inset-bottom))) max(18px,env(safe-area-inset-left));display:flex;justify-content:space-between;pointer-events:none;z-index:2}
  #guide .stickHelp{display:flex}
- .stick{width:clamp(86px,23vw,105px);aspect-ratio:1;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;display:grid;place-items:center;border-radius:50%;border:1.5px solid #ffffff9e;color:#fff;background:radial-gradient(circle,#13242924 52%,#10252f64 53%);box-shadow:0 2px 14px #12251f26,inset 0 0 0 4px #13202429;position:relative}
- .stick span{width:44%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:var(--paper);border:1px solid #ffffff8c;box-shadow:0 1px 8px #13252c45;pointer-events:none}
- .stick b{position:absolute;bottom:-18px;font-size:11.5px;font-weight:620;text-shadow:0 1px 3px #091619,0 0 5px #091619;pointer-events:none}
- .stick:active{background:#152b3273;border-color:#fff}
- .stick:active span{background:var(--accent);color:#142323}
- #tools{top:max(68px,env(safe-area-inset-top));bottom:auto;transform:none}
- header:has(#drawer:not([hidden]))~.sticks{display:none}
- body:not(.racing) footer{font-size:9.5px;padding:4px 7px}
+ .stick{width:clamp(94px,24vw,116px);aspect-ratio:1;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;display:grid;place-items:center;border-radius:50%;position:relative;color:white;background:radial-gradient(circle,#08122530 49%,#0812256b 50%);box-shadow:inset 0 0 0 1px #fff6}
+ .stick:before,.stick:after{content:"";position:absolute;inset:1px;pointer-events:none;border-radius:50%}
+ .stick:before{border:2px solid #ffffffde;mask:repeating-conic-gradient(from -29deg,#000 0deg 58deg,transparent 58deg 90deg)}
+ .stick:after{background:repeating-conic-gradient(#fff9 0deg 1.3deg,transparent 1.3deg 10deg);mask:radial-gradient(closest-side,transparent 81%,#000 82% 89%,transparent 90%)}
+ .stick span{width:47%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:#111a2ee6;border:2px solid #fff;box-shadow:0 1px 7px #07152970;pointer-events:none;z-index:1;transition:transform .13s ease-out}
+ .stick span svg{width:55%;height:auto}
+ .stick b{position:absolute;bottom:-22px;font:540 13px/1 var(--city);letter-spacing:-.01em;text-shadow:0 1px 3px #091619,0 0 5px #091619;pointer-events:none}
+ .stick:active span{transition:none;background:var(--accent);color:#111827}
+ .stick:active:before{border-color:var(--accent)}
+ #tools{top:calc(var(--hud-top) + 56px);bottom:auto;transform:none}
+ header:has(#drawer:not([hidden]))~:is(.sticks,#tools){display:none}
  #shortcuts button{min-height:37px}
 }
 @media(max-height:450px){
- .stick{width:76px}.sticks{bottom:max(46px,env(safe-area-inset-bottom))}
- #tools{top:72px}#tools button{height:43px}
+ .stick{width:80px}.sticks{bottom:max(47px,calc(env(safe-area-inset-bottom) + 27px))}
+ #tools button{height:43px}
  #nav button{min-height:36px}.hint{min-height:34px}
 }
-@media(max-height:410px){#shortcuts button:nth-child(n+4){display:none}#tools{top:64px}}
+@media(orientation:landscape) and (max-height:450px) and (max-width:759px){
+ #tools{flex-direction:row}
+ #shortcuts button:nth-child(n+4){display:none}
+}
+@media(orientation:landscape) and (pointer:coarse) and (min-width:760px){
+ #tools{top:var(--hud-top);right:calc(var(--hud-right) + 201px);flex-direction:row;height:48px}
+ #tools button{width:55px;height:42px}
+ #choose{max-width:calc(100vw - var(--hud-left) - var(--hud-right) - 390px)}
+}
+@media(max-height:410px){#shortcuts button:nth-child(n+4){display:none}#tools button{height:40px}}
 @media(max-width:370px){.pin{padding:5px 7px;font-size:11px}}
-body:has(#lookHint:not([hidden])) footer span{display:none}#lookHint{position:fixed;left:50%;transform:translateX(-50%);bottom:28px;pointer-events:none;background:#191a1ce5;color:#fff;padding:6px 11px;border-radius:4px;font-size:11.5px;z-index:4;max-width:calc(100% - 18px);width:max-content;text-align:center}
+#lookHint{position:fixed;left:50%;transform:translateX(-50%);bottom:28px;pointer-events:none;background:#191a1ce5;color:#fff;padding:6px 11px;border-radius:4px;font-size:11.5px;z-index:4;max-width:calc(100% - 18px);width:max-content;text-align:center}
 #guide{max-height:85dvh;overflow:auto}
 #guide label{display:flex;justify-content:space-between;font-weight:600}
 #guide input{width:100%;margin:5px 0 15px;accent-color:var(--accent)}
@@ -153,15 +164,15 @@ body.frameOnly #c{cursor:none!important}
 <section id="drawer" hidden><div class="search"><svg viewBox="0 0 24 24"><circle cx="10.6" cy="10.6" r="6.9"/><path d="m16 16 5 5"/></svg><input autocomplete="off" id="search" type="search" placeholder="Find a place" aria-label="Search places"></div>
 <div id="shortcuts" aria-label="Quick destinations"></div>
 <nav id="nav" aria-label="Camera positions"></nav><p id="none" hidden>No matching places</p>
-<button class="hint" id="help"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 10h.1M10 10h.1M14 10h.1M18 10h.1M8 14h8"/></svg>Controls & shortcuts</button></section></header>
+<button class="hint" id="help"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 10h.1M10 10h.1M14 10h.1M18 10h.1M8 14h8"/></svg>Controls &amp; credits</button></section></header>
 <div class="links" role="group" aria-label="Drive and links">
 <div id="driveBar"><button id="driveToggle" aria-label="Drive" aria-haspopup="dialog" aria-controls="driveStarts" aria-pressed="false" title="Choose the Porsche or KTM"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.3"/><circle cx="12" cy="12" r="2.2"/><path d="m3.1 10.1 6.7 1.5m4.4 0 6.7-1.5M12 14.2v7"/></svg><span id="driveLabel">Drive</span></button></div>
 <a href="https://mdanikhasan.com/" title="Portfolio" aria-label="Portfolio" rel="noopener noreferrer" target="_blank"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.1" ry="9.5"/><path d="M3 9h18M3 15h18"/></svg><span>Portfolio</span><svg class="up" viewBox="0 0 20 20"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
 <a href="https://github.com/mdanikhasan-me/United-City-Live" title="United City Live on GitHub" aria-label="GitHub" rel="noopener noreferrer" target="_blank"><svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M12 .7a11.5 11.5 0 0 0-3.65 22.4c.58.1.79-.25.79-.56v-2.13c-3.21.7-3.89-1.37-3.89-1.37-.52-1.34-1.29-1.69-1.29-1.69-1.06-.72.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.56-.29-5.25-1.28-5.25-5.7 0-1.26.45-2.29 1.19-3.1-.12-.29-.51-1.47.11-3.06 0 0 .96-.31 3.17 1.18a11 11 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.62 1.59.23 2.77.11 3.06.74.81 1.19 1.84 1.19 3.1 0 4.44-2.7 5.41-5.27 5.7.42.36.79 1.06.79 2.14v3.15c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .7Z"/></svg><span>GitHub</span><svg class="up" viewBox="0 0 20 20"><path d="M4 16 16 4M5 4h11v11"/></svg></a>
 </div>
-<dialog id="guide" aria-label="Camera controls"><h2>Controls &amp; shortcuts</h2>
+<dialog id="guide" aria-label="Controls and credits"><h2>Controls &amp; credits</h2>
 <label for="sensitivity">Mouse sensitivity <output id="mouseSpeedText"></output></label><input id="sensitivity" type="range" min="20" max="125" value="53">
-<label for="zoomRate">Scroll speed <output id="wheelSpeedText"></output></label><input id="zoomRate" type="range" min="20" max="125" value="68"><div class="stickHelp"><span>Move · Look</span><b>Left · Right stick</b></div><div><span>Move</span><b>W A S D</b></div><div><span>Fly where you look</span><b>F</b></div><div><span>Up / down</span><b>E / Q or Space / C</b></div><div><span>Look after WASD</span><b>Move mouse</b></div><div><span>Change height</span><b>Wheel in mouse look</b></div><div><span>Height in orbit</span><b>Shift + wheel</b></div><div><span>Return to orbit</span><b>Click or Esc</b></div><div><span>Look around</span><b>Arrow keys</b></div><div><span>Move faster</span><b>Hold Shift</b></div><div><span>Search</span><b>/</b></div><div><span>Turn at street level</span><b>Drag</b></div><div><span>Orbit from above</span><b>Drag</b></div><div><span>Pan</span><b>Right-drag</b></div><div><span>Zoom</span><b>Scroll or pinch</b></div><div><span>Lively mode</span><b>L</b></div><div><span>Day or night</span><b>N</b></div><div><span>Lens zoom</span><b>[ / ] · 0 resets</b></div><div><span>Hide or show controls</span><b>H</b></div><button id="cleanView">Hide controls · Double-tap or Esc to restore</button><button id="done">Back to the map</button><p id="carCredit">Choose a car or bike with the arrow keys and press Enter. On the KTM, V switches to the cockpit. Drive with WASD or the arrows. Hold S to brake and reverse, Space for the handbrake and C to look back. Drag to look around. Scroll or use − / + to change chase distance. B sounds the horn, N changes the lighting and H hides the controls. Press Esc to pause and Esc again to exit. P pauses or resumes. M mutes and R returns to your starting point.</p><p style="font-size:12px">Adapted <a href="https://sketchfab.com/3d-models/free-1975-porsche-911-930-turbo-8568d9d14a994b9cae59499f0dbed21e" target="_blank" rel="noopener">1975 Porsche 911 Turbo</a> by Lionsharp Studios · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Reduced mesh, revised materials and animated wheels. Vehicle design by Porsche AG.</p></dialog>
+<label for="zoomRate">Scroll speed <output id="wheelSpeedText"></output></label><input id="zoomRate" type="range" min="20" max="125" value="68"><div class="stickHelp"><span>Move · Look</span><b>Left · Right stick</b></div><div><span>Move</span><b>W A S D</b></div><div><span>Fly where you look</span><b>F</b></div><div><span>Up / down</span><b>E / Q or Space / C</b></div><div><span>Look after WASD</span><b>Move mouse</b></div><div><span>Change height</span><b>Wheel in mouse look</b></div><div><span>Height in orbit</span><b>Shift + wheel</b></div><div><span>Return to orbit</span><b>Click or Esc</b></div><div><span>Look around</span><b>Arrow keys</b></div><div><span>Move faster</span><b>Hold Shift</b></div><div><span>Search</span><b>/</b></div><div><span>Turn at street level</span><b>Drag</b></div><div><span>Orbit from above</span><b>Drag</b></div><div><span>Pan</span><b>Right-drag</b></div><div><span>Zoom</span><b>Scroll or pinch</b></div><div><span>Lively mode</span><b>L</b></div><div><span>Day or night</span><b>N</b></div><div><span>Lens zoom</span><b>[ / ] · 0 resets</b></div><div><span>Hide or show controls</span><b>H</b></div><button id="cleanView">Hide controls · Double-tap or Esc to restore</button><button id="done">Back to the map</button><p id="mapCredit">Map data © <a id="driveAttribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL 1.0</a></p><p id="carCredit">Choose a car or bike, select Continue, then pick your starting gate and select Drive. Arrow keys and Enter work too. On the KTM, V switches to the cockpit. Drive with WASD or the arrows. Hold S to brake and reverse, Space for the handbrake and C to look back. Drag to look around. Scroll or use − / + to change chase distance. B sounds the horn, N changes the lighting and H hides the controls. Press Esc to pause and Esc again to exit. P pauses or resumes. M mutes and R returns to your starting point.</p><p style="font-size:12px">Adapted <a href="https://sketchfab.com/3d-models/free-1975-porsche-911-930-turbo-8568d9d14a994b9cae59499f0dbed21e" target="_blank" rel="noopener">1975 Porsche 911 Turbo</a> by Lionsharp Studios · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Reduced mesh, revised materials and animated wheels. Vehicle design by Porsche AG.</p></dialog>
 
 
 <div id="tools" role="group" aria-label="Scene controls"><button id="time" title="Switch to night" aria-label="Toggle night" aria-pressed="false"><svg viewBox="0 0 28 28"><g id="rays"><path d="M14 1v3m0 20v3M1 14h3m20 0h3M5 5l2.1 2.1m13.8 13.8L23 23M5 23l2.1-2.1M21 7l2-2"/></g><circle id="sun" cx="14" cy="14" r="6.5"/><path id="moon" d="M24 16.2A10.6 10.6 0 0 1 11.8 4 10.6 10.6 0 1 0 24 16.2Z"/></svg><span id="lightLabel">Day</span></button>
@@ -171,9 +182,8 @@ body.frameOnly #c{cursor:none!important}
 <div class="stick" id="moveStick" role="group" aria-label="Move with the left thumbstick"><span><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M8 7l4-4 4 4M8 17l4 4 4-4M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg></span><b>Move</b></div>
 <div class="stick" id="lookStick" role="group" aria-label="Look around with the right thumbstick"><span><svg viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></span><b>Look</b></div>
 </div>
-<footer><span><kbd>WASD</kbd> Walk　 <kbd>F</kbd> Fly　 <kbd>H</kbd> Hide UI　 <kbd>/</kbd> Places　 ·　</span>Approximate map · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></footer>
 <div id="lookHint" hidden>Wheel or E / Q for height · Click or Esc to orbit</div>
-<div id="status" role="status">Loading campus…</div>
+<div id="status" role="status"><span class="titleMark">United <em>City</em></span><small>Loading Dhaka</small></div>
 <script>
 if(['127.0.0.1','localhost'].includes(location.hostname)){
  let stamp;

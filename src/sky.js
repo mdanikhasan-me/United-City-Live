@@ -16,9 +16,9 @@ const atmosphere=`
   float air=exp2(-u*6.32);
   vec3 horizon=mix(vec3(.744,.879,.954),vec3(.116,.156,.241),night);
   horizon=mix(horizon,mix(vec3(.892,.543,.46),vec3(1.,.723,.462),s*s),dusk*.94);
-  vec3 zenith=mix(vec3(.072,.235,.48),vec3(.014,.027,.078),night);
+  vec3 zenith=mix(vec3(.088,.272,.613),vec3(.014,.027,.078),night);
   vec3 radiance=mix(zenith,horizon,air);
-  radiance+=vec3(-.039,.116,.148)*(1.-night)*(1.-dusk)*smoothstep(.004,.132,u)*(1.-smoothstep(.132,.62,u));
+  radiance+=vec3(-.054,.076,.123)*(1.-night)*(1.-dusk)*smoothstep(.004,.132,u)*(1.-smoothstep(.132,.62,u));
   float sunlight=1.-smoothstep(.46,.69,night);
   vec3 direct=mix(vec3(1.,.756,.409),vec3(1.,.515,.265),dusk);
   float aureole=.142*pow(s,7.)+.362*pow(s,62.)+.8*pow(s,327.);
@@ -34,7 +34,17 @@ const atmosphere=`
    float ice=smoothstep(.665,.97,wisps.x*.54+wisps.y*.28+strand*.18);
    radiance+=vec3(.31,.21,.123)*ice*smoothstep(.065,.45,u)*(1.-night)*.21;
   }
-  return mix(skylineHaze,radiance,smoothstep(.0,.092,u));
+  // A bank of smaller, broken clouds at the edge of the district.
+  if(u>.02&&u<.31){
+   vec2 xz=d.xz/(u+.06)+clock*.00093;
+   vec2 brush=texture2D(field,xz*vec2(.007,.013)).rg;
+   float line=texture2D(field,xz*.039).g;
+   float cover=smoothstep(.48,.67,brush.x*.54+brush.y*.29+line*.17);
+   float depth=smoothstep(.021,.088,u)*(1.-smoothstep(.122,.31,u));
+   vec3 cloud=mix(vec3(.655,.747,.872),vec3(1.,.976,.901),smoothstep(.55,.84,brush.x));
+   radiance=mix(radiance,cloud,cover*depth*(1.-night)*.47);
+  }
+  return mix(skylineHaze,radiance,smoothstep(.0,.111,u));
  }`;
 /*water*/
 const screenVertex='varying vec2 xy;void main(){xy=position.xy;gl_Position=vec4(position.xy,1.,1.);}';
@@ -202,8 +212,8 @@ function makeCloudField(){
    float sun=max(0.,dot(solarAxis,ray));
    float silver=pow(sun,15.)*(1.-alpha*.74);
    float lit=.41*smoothstep(.035,.96,energy)+.335*smoothstep(.48,.62,energy)+.255*smoothstep(.167,.324,energy);
-   vec3 color=mix(vec3(.512,.637,.819),vec3(.909,.948,.997),lit);
-   color=mix(color,vec3(1.,.99,.949),smoothstep(.647,.929,energy));
+   vec3 color=mix(vec3(.507,.627,.786),vec3(.94,.948,.975),lit);
+   color=mix(color,vec3(1.,.982,.909),smoothstep(.647,.929,energy));
    color+=vec3(.498,.336,.171)*silver;
    color+=vec3(.052,.051,.046)*(1.-alpha);
    color=mix(color,vec3(.431,.337,.507)+vec3(.583,.429,.232)*lit,dusk);
@@ -226,3 +236,4 @@ function makeCloudField(){
  return {update,mesh}
 }
 const cumulus=makeCloudField();
+const updateCanalSky=makeCloudMirror(cumulus.mesh);

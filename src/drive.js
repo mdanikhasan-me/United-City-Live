@@ -14,7 +14,12 @@ function drivingPad(id,field){
  const b=$(id),wheel=field==='steer';let ptr=null,box;
  function set(v){
   touchDrive[field]=v;
-  if(wheel)$('wheelFace').style.transform='rotate('+(-v*113)+'deg)'
+  if(wheel){
+   const x=-v*71;
+   b.classList.toggle('left',v>.13);b.classList.toggle('right',v<-.13);
+   $('wheelFace').style.transform='translate('+x+'px,'+(-x*x*.00089)+'px)';
+   $('wheelSpin').style.transform='rotate('+(-v*88)+'deg)'
+  }
  }
  function drag(e){
   if(ptr!==e.pointerId)return;
@@ -22,7 +27,10 @@ function drivingPad(id,field){
    const raw=THREE.MathUtils.clamp((box.left+box.width*.5-e.clientX)/(.42*box.width),-1,1);
    const input=Math.max(0,(Math.abs(raw)-.057)/.943);
    set(Math.sign(raw)*input*(.46+.54*input))
-  }else set(e.clientY<box.top-34||e.clientY>box.bottom+45?0:1)
+  }else{
+   const held=e.clientY>=box.top-34&&e.clientY<=box.bottom+45&&e.clientX>=box.left-36&&e.clientX<=box.right+36;
+   b.classList.toggle('down',held);set(held?1:0)
+  }
  }
  function release(e){
   if(e&&ptr!==e.pointerId)return;
@@ -45,6 +53,11 @@ function beep(){
 }
 $('hornPad').onclick=beep;
 drivingPad('wheelPad','steer');drivingPad('gasPedal','gas');drivingPad('brakePedal','brake');drivingPad('handPedal','hand');
+// Rotation invalidates hit boxes. Release any captured throttle and
+// steering input even on platforms that send no pointercancel on rotation.
+matchMedia('(orientation:landscape)').addEventListener?.('change',()=>{
+ if(driving)clearDriveTouches()
+});
 function clearDriveTouches(){for(const clear of releaseDrive)clear();driveLook=null}
 window.addEventListener('resize',clearDriveTouches);
 $('pauseDrive').onclick=()=>pauseDrive(true);
@@ -88,7 +101,7 @@ function tyreDust(){
  }
  function puff(x,z,side,power,dirt){
   const k=next,p=particles[k];next=(k+1)%count;
-  p.x=x;p.z=z;p.y=roadHeight(-x,z)+.226;p.age=0;
+  p.x=x;p.z=z;p.y=wheelHeight(-x,z,player.c.lower)+.226;p.age=0;
   p.dx=.46*Math.sin(4.6*k)+side*.29;p.dz=.53*Math.cos(2.7*k);
   p.power=power;p.dirt=dirt;active=true
  }
@@ -141,8 +154,8 @@ const chips=(()=>{
   if(motionOff.matches){reset();return}
   if(c.strike!==serial){
    serial=c.strike;age=0;power=Math.min(1,c.impactPower/13);
-   x=-c.impactX;z=c.impactY;y=(c.impactType<0?.255:model.bike?.66:.54)+roadHeight(-x,z);
-   floor=.125+roadHeight(-x,z);
+   x=-c.impactX;z=c.impactY;y=(c.impactType<0?.255:model.bike?.66:.54)+wheelHeight(-x,z,player.c.lower);
+   floor=.125+wheelHeight(-x,z,player.c.lower);
    material.color.setHex(c.impactType<0?0xffce82:c.impactType>=5?0xb4bebf:0xe3e9ed);
    const f=Math.cos(c.angle),s=Math.sin(c.angle);
    dx=s*c.impactFront+f*c.impactSide;dz=f*c.impactFront-s*c.impactSide;
@@ -166,6 +179,7 @@ const chips=(()=>{
  return {update,reset,streaks}
 })();
 function resetDrive(){
+ readyTile?.image.close();readyTile=null;
  hornUntil=0;
  chips.reset();
  dustWake??=tyreDust();dustWake.reset();
@@ -173,6 +187,7 @@ function resetDrive(){
  if(sound)sound.lastStrike=0;
  stopInput();clearDriveTouches();player.spawn(driveStart);savePose(player.c);waitingForGap=player.blocked();
  model.car.visible=!waitingForGap;followYaw=player.c.angle;driveLook=null;lookAround=0;
+ if(roadMap&&Math.max(Math.abs(roadMap.x-player.c.x),Math.abs(roadMap.y-player.c.y))>95)roadMap=null;
  resetChase();stepDebt=0;trafficSample=4;trafficDebt=trafficStep;miniTime=0;dirty=true;canvas.focus({preventScroll:true})
 }
 function pauseDrive(paused){
@@ -186,6 +201,7 @@ function pauseDrive(paused){
  mixEngine(player.c);dirty=true
 }
 function leaveCar(){
+ readyTile?.image.close();readyTile=null;roadMap=null;
  chips.reset();
  dustWake.reset();
  driving=false;drivePaused=false;driveLook=null;setCockpit(false);model.car.visible=false;sound?.ctx.suspend();
@@ -195,22 +211,23 @@ function leaveCar(){
  if(live!==viewBefore.live)$('live').onclick();
  mixEngine(player.c);stopInput();setOpen(viewBefore.drawer);resize();
  cam.position.copy(viewBefore.eye);previous.copy(cam.position);ctl.target.copy(viewBefore.target);
- cam.fov=viewBefore.fov;cam.far=6500;cam.lookAt(ctl.target);cam.updateProjectionMatrix();
+ // resize() has already fitted the destination if the device rotated.
+ if(viewBefore.aspect===innerWidth/innerHeight)cam.fov=viewBefore.fov;
+ cam.far=6500;cam.lookAt(ctl.target);cam.updateProjectionMatrix();
  R.shadowMap.needsUpdate=true;dirty=true;canvas.focus({preventScroll:true})
 }
 const loader=$('driveLoad'),garage={},controllers={};
-if(typeof location!=='undefined'){
- for(const [id,name] of [['pickCar','--carPoster'],['pickBike','--bikePoster']]){
-  loader.style.setProperty(name,'url("'+$(id).querySelector('img').src+'")')
- }
+const starts=$('driveStarts');
+for(const image of starts.querySelectorAll?.('img[data-scene]')||[]){
+ image.src=$('shot-'+image.dataset.scene).src
 }
 let selectedRide='car';
 function selectRide(key){
  selectedRide=key;
  const bike=key==='bike';
  $('pickBike').setAttribute('aria-pressed',String(bike));$('pickCar').setAttribute('aria-pressed',String(!bike));
- $('rideName').textContent=bike?'KTM 1290 Super Duke R':'Porsche 911 Turbo';
- $('driveStarts').setAttribute('data-choice',key)
+ starts.setAttribute('data-choice',key);
+ if(starts.open)preview(key)
 }
 let driveAudio=null,loadRequest=null;
 function reportLoad(status,ratio){
@@ -236,11 +253,13 @@ async function enterCar(){
  try{
   const bike=selectedRide==='bike';
   loader.classList.toggle('bikeLoad',bike);
-  $('loadMake').textContent=bike?'KTM':'Porsche  /  1975';$('loadTitle').textContent=bike?'1290 Super Duke R':'911 Turbo';
+  $('loadGate').textContent=selectionCopy[driveStart][1]+'  /  '+selectionCopy[driveStart][0];
+  const [make,title]=selectionCopy[selectedRide];
+  $('loadMake').textContent=make;$('loadTitle').textContent=title;
   let bikeData;
   if(!garage[selectedRide]?.prepared){
    loader.classList.remove('failed');$('cancelLoad').textContent='Cancel';
-   reportLoad(bike?'Preparing Midnight Rider':carAsset?'Preparing your drive':'Loading car and audio',carAsset?null:0);
+   reportLoad(bike?'Preparing the KTM':carAsset?'Preparing your drive':'Loading car and audio',carAsset?null:0);
    loader.showModal();
    // Warm the map and touch controls behind the loading dialog.
    $('dash').hidden=false;document.body.classList.add('racing');
@@ -250,6 +269,7 @@ async function enterCar(){
    if(signal.aborted)return;
    reportLoad(bike?'Preparing the KTM and rider':'Preparing the Porsche and engine sounds')
   }
+  prepareRoadPainter();
   player=controllers[selectedRide]??=makeCar(edges,bike);
   const audio=driveAudio?engineAudio(bike).catch(e=>{
    console.warn('Drive audio unavailable',e);$('muteDrive').title='Audio unavailable';sound=null
@@ -265,12 +285,13 @@ async function enterCar(){
    model.prepared=true
   }
   model.car.visible=false;riderView=false;
-  $('pausedModel').textContent=bike?'KTM · 1290 Super Duke R':'911 Turbo · 1975';
+  $('dash').setAttribute('data-ride',selectedRide);
+  $('pausedModel').textContent=title;
   $('resetLabel').textContent=bike?'Reset bike':'Reset car';
   $('riderCam').hidden=!bike;setCockpit(false);
 
   if(loader.open)loader.close();
-  viewBefore={eye:cam.position.clone(),target:ctl.target.clone(),fov:cam.fov,live,drawer:!drawer.hidden};
+  viewBefore={eye:cam.position.clone(),target:ctl.target.clone(),fov:cam.fov,aspect:innerWidth/innerHeight,live,drawer:!drawer.hidden};
   tween=null;resetDrive();driving=true;
   if(!live)$('live').onclick();
   setOpen(false);document.body.classList.add('racing');
@@ -295,51 +316,85 @@ async function enterCar(){
   carLoading=false;loadRequest=null
  }
 }
-const starts=$('driveStarts');
 let routing=false;
+const selectionCopy={
+ car:['Porsche','911 Turbo'],
+ bike:['KTM 1290','Super Duke R'],
+ gate:['Madani Avenue','Bitumin Gate'],
+ north:['300 Feet Road','L Block Gate']
+};
+function preview(key){
+ if(starts.getAttribute('data-preview')===key)return;
+ starts.setAttribute('data-preview',key);
+ const [make,name]=selectionCopy[key];
+ $('previewMake').textContent=make;$('previewName').textContent=name;
+ for(const id of ['car','bike','gate','north'])$('shot-'+id).classList.toggle('active',id===key)
+}
+function highlightRoute(which){
+ preview(which);
+ driveStart=which;
+ $('fromGate').setAttribute('aria-pressed',String(which==='gate'));
+ $('fromNorth').setAttribute('aria-pressed',String(which==='north'))
+}
 function garageStep(routes){
  routing=routes;
  starts.setAttribute('data-stage',routes?'route':'vehicle');
- $('stepTitle').textContent=routes?'Start from':'Select vehicle';
+ $('startTitle').textContent=routes?'Starting point':'Select vehicle';
  $('machines').hidden=routes;
  $('origins').hidden=!routes;
- $('switchLabel').textContent=routes?'Switch starting point':'Switch vehicle';
  $('advanceLabel').textContent=routes?'Drive':'Continue';
- $('backVehicle').hidden=!routes;
- $('rideName').hidden=!routes;
- $('cancelStart').title=routes?'Close garage':'Back to map (Esc)';
- if(routes)selectRoute(driveStart);
- else $(selectedRide==='bike'?'pickBike':'pickCar').focus({preventScroll:true})
-}
-function selectRoute(which){
- driveStart=which;starts.setAttribute('data-route',which);
- $(which==='gate'?'fromGate':'fromNorth').focus({preventScroll:true})
+ if(routes)highlightRoute(driveStart);else preview(selectedRide);
+ const id=routes?(driveStart==='gate'?'fromGate':'fromNorth'):(selectedRide==='bike'?'pickBike':'pickCar');
+ $(id).focus({preventScroll:true})
 }
 $('driveToggle').onclick=()=>{
  if(driving)return pauseDrive(true);
  stopInput();selectRide(selectedRide);starts.showModal();garageStep(false)
 };
-for(const [id,key] of [['pickCar','car'],['pickBike','bike']]){
- $(id).onclick=()=>{selectRide(key);garageStep(true)};
- $(id).onfocus=()=>selectRide(key)
+for(const [id,key,route] of [['pickCar','car',false],['pickBike','bike',false],['fromGate','gate',true],['fromNorth','north',true]]){
+ const option=$(id);
+ option.onfocus=()=>route?highlightRoute(key):selectRide(key);
+ option.onpointermove=e=>{
+  if(e.pointerType!=='mouse'||e.buttons)return;
+  if(document.activeElement!==option&&starts.open&&routing===route)option.focus({preventScroll:true})
+ };
+ // Tap or click to inspect the selection. Only the explicit forward
+ // action loads assets. Enter on a focused thumbnail confirms it as well.
+ option.onclick=()=>route?highlightRoute(key):selectRide(key)
 }
-for(const [id,key] of [['fromGate','gate'],['fromNorth','north']]){
- $(id).onfocus=()=>{driveStart=key;starts.setAttribute('data-route',key)}
+function confirmSelection(){
+ if(!routing){garageStep(true);return}
+ roadMap=null;
+ loader.style.setProperty('--loadScene','url("'+$('shot-'+selectedRide).src+'")');
+ starts.close();enterCar()
 }
-$('advanceRide').onclick=()=>{
- if(routing)$(driveStart==='gate'?'fromGate':'fromNorth').click();
- else garageStep(true)
-};
-$('backVehicle').onclick=()=>garageStep(false);
-starts.oncancel=e=>{if(routing){e.preventDefault();garageStep(false)}};
+$('advanceRide').onclick=confirmSelection;
+$('backVehicle').onclick=()=>routing?garageStep(false):starts.close();
+starts.oncancel=e=>{if(routing&&e.cancelable){e.preventDefault();garageStep(false)}};
 starts.addEventListener('keydown',e=>{
- if(e.key==='Enter'&&e.repeat){e.preventDefault();return}
+ // A browser can stop allowing cancellation after repeated dialog dismissals.
+ if(e.key==='Escape'&&(routing||e.repeat)){e.preventDefault();if(!e.repeat)garageStep(false);return}
+ if(e.key==='Enter'&&(e.repeat||e.target.closest?.('.switch'))){
+  e.preventDefault();if(!e.repeat)confirmSelection();return
+ }
  if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
  e.preventDefault();
  const first=e.key==='ArrowLeft'||e.key==='ArrowUp';
- if(routing)selectRoute(first?'gate':'north');
- else $(first?'pickCar':'pickBike').focus()
+ $(routing?(first?'fromGate':'fromNorth'):(first?'pickCar':'pickBike')).focus({preventScroll:true})
 });
+// Swipe across the scene to preview the other option without advancing.
+let garageTouch;
+starts.onpointerdown=e=>{
+ garageTouch=e.pointerType==='touch'&&!e.target.closest('button')?[e.pointerId,e.clientX,e.clientY]:null
+};
+starts.onpointercancel=()=>{garageTouch=null};
+starts.onpointerup=e=>{
+ if(garageTouch?.[0]!==e.pointerId)return;
+ const [,x,y]=garageTouch;
+ garageTouch=null;
+ if(Math.abs(e.clientX-x)<Math.max(34,Math.abs(e.clientY-y)))return;
+ $(routing?(driveStart==='gate'?'fromNorth':'fromGate'):(selectedRide==='bike'?'pickCar':'pickBike')).focus({preventScroll:true})
+};
 function setCockpit(on){
  $('cameraLabel').textContent=on?'Chase view':'Cockpit view';
  riderView=on;$('riderCam').setAttribute('aria-pressed',String(on));
@@ -347,9 +402,6 @@ function setCockpit(on){
 }
 $('riderCam').onclick=()=>{setCockpit(!riderView);if(drivePaused)pauseDrive(false)};
 $('cancelStart').onclick=()=>starts.close();
-for(const [id,start] of [['fromGate','gate'],['fromNorth','north']])$(id).onclick=()=>{
- driveStart=start;roadMap=null;starts.close();enterCar()
-};
 $('continueDrive').onclick=()=>pauseDrive(false);
 $('resetDrive').onclick=()=>{resetDrive();pauseDrive(false)};
 $('muteDrive').onclick=()=>{
@@ -370,7 +422,7 @@ function carKeys(e){
  // Shift is a walking modifier, never a driving input. Keep Shift+Tab in the menu.
  if(e.key==='Shift')return;
  if(drivePaused&&e.key==='Tab'){
-  const first=$('continueDrive'),last=$('driveAttribution');
+  const first=$('continueDrive'),last=$('exitDrive');
   if(e.shiftKey&&e.target===first){e.preventDefault();last.focus()}
   else if(!e.shiftKey&&e.target===last){e.preventDefault();first.focus()}
   return
@@ -419,7 +471,7 @@ function chaseSpring(rate){
   at(u){return last+(value-last)*u}
  }
 }
-const chasePace=chaseSpring(5.6),chaseYaw=chaseSpring(8.7),chaseLead=chaseSpring(6.8);
+const chasePace=chaseSpring(5.6),chaseYaw=chaseSpring(10.2),chaseLead=chaseSpring(6.8);
 const bikeTuck=chaseSpring(6.2),bikeKick=chaseSpring(19),bikeSide=chaseSpring(8.2);
 const chaseZoom=chaseSpring(16),chaseLoad=chaseSpring(7.5),chaseSlope=chaseSpring(8);
 let chaseLift=0,shockAge=1,shockSide=0,shockFront=0,shockSerial=0;
@@ -445,7 +497,9 @@ function stepChase(c){
   const push=THREE.MathUtils.clamp(c.ax*.11,-1,1);
   bikeTuck.step(.155*THREE.MathUtils.smoothstep(run,6,37)+.085*push);
   bikeKick.step(THREE.MathUtils.clamp(-c.rollRate*.033,-.054,.054));
-  bikeSide.step(THREE.MathUtils.clamp(c.yaw*.21,-.23,.23))
+  // Ease over the outside shoulder at town speeds. Centre at speed.
+  const side=THREE.MathUtils.clamp(.64*c.yaw+.78*c.steer-.32*c.roll,-.88,.88);
+  bikeSide.step(side*(1-.46*THREE.MathUtils.smoothstep(run,9,31)))
  }else chasePace.step(speed*speed/(speed*speed+17*17));
  chaseZoom.step(followDistance);
  // Follow the heading through the spring. Look-ahead builds only when the
@@ -454,15 +508,17 @@ function stepChase(c){
  const curve=THREE.MathUtils.smoothstep(Math.abs(c.yaw),.12,.56);
  const slip=Math.atan2(c.lateral,Math.max(4,c.v));
  chaseYaw.step(c.angle-forward*THREE.MathUtils.clamp(slip*.21,-.09,.09));
- chaseLead.step(forward*curve*THREE.MathUtils.clamp(c.yaw*.085,-.067,.067));
+ chaseLead.step(forward*curve*THREE.MathUtils.clamp(c.yaw*.126,-.093,.093));
  chaseLoad.step(model.bike?THREE.MathUtils.clamp(c.ax*.03,-.28,.25):THREE.MathUtils.smoothstep(c.v,7,16)*THREE.MathUtils.clamp(c.ax*.028,-.26,.19));
- chaseSlope.step(c.grade)
+ // The camera keeps looking up the ramp even at a standstill.
+ chaseSlope.step(nearHospital(c.x,c.y)?driveGrade(c.x,c.y,Math.sin(c.angle),Math.cos(c.angle),c.lower,2.3):c.grade)
 }
 function frameChase(px,py,u,dt){
  const reduced=motionOff.matches,rear=touchDrive.rear||keys.has('KeyC');
  const pace=reduced?0:chasePace.at(u);
  if(!driveLook&&!drivePaused)lookAround*=Math.exp(-dt*6);
  followYaw=chaseYaw.at(u);
+ const orbit=bikeSide.at(u);
  const heading=followYaw+lookAround+(rear?Math.PI:0);
  const lead=reduced||rear?0:chaseLead.at(u)*(1-THREE.MathUtils.smoothstep(Math.abs(lookAround),0,1.1));
  const load=reduced?0:chaseLoad.at(u),bike=model.bike,zoom=chaseZoom.at(u);
@@ -470,39 +526,56 @@ function frameChase(px,py,u,dt){
  const sx=Math.sin(heading),sz=Math.cos(heading);
  // Gain height with speed and zoom so the rider stays below the lane ahead.
  const height=bike?2.50+.58*pace+.18*(zoom-6.95):2.83-.65*pace+.18*(zoom-6.95);
- const ground=roadHeight(px,py),slope=chaseSlope.at(u);
+ const ground=model.car.position.y-.101,slope=chaseSlope.at(u);
+ const basement=player.c.lower;
+ const cover=basement?THREE.MathUtils.smoothstep(hospitalNorth(px,py),-56,-41):0;
  chaseAnchor.set(-px,ground+1.3,py);
  chaseEye.set(-px-sx*dist,ground+height-dist*slope*.84,py-sz*dist);
  if(bike&&!reduced&&!rear){
-  const offset=bikeSide.at(u);
+  const offset=orbit;
   chaseEye.x-=offset*sz;chaseEye.z+=offset*sx
  }
  // Check the unraised sightline so the camera doesn't bob at an obstacle.
- const blocked=impact(chaseAnchor,chaseEye)<1;
+ // A ceiling cannot be cleared by lifting the camera. Keep the lens
+ // inside the same retaining walls as the car around both B1 turns.
+ if(basement){
+  const x=hospitalEast(px,py),z=hospitalNorth(px,py);
+  let ex=hospitalEast(-chaseEye.x,chaseEye.z),ez=hospitalNorth(-chaseEye.x,chaseEye.z);
+  ez=Math.min(-26.65,ez);
+  if(ez< -38.57&&z> -39&&x> -39.55&&x<40.85)ez=-38.57;
+  if(ez< -38.57)ex=x<0?THREE.MathUtils.clamp(ex,-45.22,-39.75):THREE.MathUtils.clamp(ex,41.03,47.15);
+  ex=THREE.MathUtils.clamp(ex,-45.22,47.15);
+  chaseEye.x=283-ex*hospitalCos+ez*hospitalSin;
+  chaseEye.z=-75+ex*hospitalSin+ez*hospitalCos;
+  chaseEye.y=Math.min(chaseEye.y,.79+Math.max(0,-39-ez)*.137)
+ }
+ const blocked=!basement&&impact(chaseAnchor,chaseEye)<1;
  if(!drivePaused)chaseLift+=((blocked?5.5-height:0)-chaseLift)*(1-Math.exp(-dt*(blocked?15:6)));
+ if(basement)chaseLift=0;
  cam.position.copy(chaseEye);cam.position.y+=chaseLift;
  // Frame the rear tyre near the bottom as the lens opens. This leaves
  // room for the sky without lowering the eye back behind the helmet.
  const lens=bike?49+25*pace+load*6:46+23*pace;
  const halfView=Math.tan(lens*rad*.5);
- const pitch=bike
+ const outdoorPitch=bike
   ?Math.atan2(cam.position.y-ground-.10+.8*slope,dist-.8)-Math.atan((.82+.03*pace-.035*Math.max(0,zoom-6.95))*halfView)
   :Math.atan2(cam.position.y-ground-.5+1.65*slope,dist-1.65)-Math.atan((.535-.045*pace)*halfView);
- const reach=dist+3.6,aim=heading+lead;
+ const pitch=cover?THREE.MathUtils.lerp(outdoorPitch,Math.atan2(cam.position.y-ground-(bike?.88:.94),Math.max(2.6,cam.position.distanceTo(chaseAnchor)+2)),cover):outdoorPitch;
+ const reach=dist+3.6,aim=basement?Math.atan2(-px-cam.position.x+sx*3.6,py-cam.position.z+sz*3.6):heading+lead+(bike&&!rear&&!reduced?Math.atan2(orbit,dist+1.42):0);
  ctl.target.set(cam.position.x+Math.sin(aim)*reach,cam.position.y-Math.tan(pitch)*reach,cam.position.z+Math.cos(aim)*reach);
  cam.fov=lens+Math.max(0,1.4-innerWidth/innerHeight)*24;
  if(bike&&riderView){
   const a=model.car.rotation.y,sa=Math.sin(a),ca=Math.cos(a);
-  const offset=-model.body.rotation.z*.47;
+  const offset=-model.body.rotation.z*.61;
   const lock=Math.min(1,Math.abs(model.fork.rotation.y)*2.3);const reach=-.084+.064*pace-.139*lock;
-  cam.position.set(-px+reach*sa+ca*offset,ground+1.565-.055*pace-model.body.rotation.x*.56,py+reach*ca-sa*offset);
-  cam.fov=rear?74:76+pace*10+lock*5+Math.min(23,Math.max(0,1.55-innerWidth/innerHeight)*21);
-  const dir=a+lookAround+(rear?Math.PI:0);
-  ctl.target.set(cam.position.x+Math.sin(dir)*6,cam.position.y-(rear?.94:2.03+lock*.25)+6*slope,cam.position.z+Math.cos(dir)*6)
+  cam.position.set(-px+reach*sa+ca*offset,ground+1.612-.044*pace-model.body.rotation.x*.56,py+reach*ca-sa*offset);
+  cam.fov=rear?74:80+pace*9+lock*3+Math.min(23,Math.max(0,1.55-innerWidth/innerHeight)*21);
+  const dir=a+lookAround+(rear?Math.PI:lead*.84);
+  ctl.target.set(cam.position.x+Math.sin(dir)*6,cam.position.y-(rear?.94:2.21+lock*.17)+6*slope,cam.position.z+Math.cos(dir)*6)
  }
  cam.far=driveRange;cam.lookAt(ctl.target);
  if(bike&&!reduced){
-  cam.rotateZ(-model.body.rotation.z*(riderView?.36:.105));
+  cam.rotateZ(-model.body.rotation.z*(riderView?.29:.095));
   if(riderView)cam.rotateX(-model.body.rotation.x*.48)
  }
  if(lead)cam.rotateZ(lead*.043);
@@ -539,18 +612,26 @@ function drivingFrame(dt){
    stepDebt=Math.max(0,stepDebt-1/120)
   }
  }
- const glow=skyU.night.value;
+ const glow=c.lower?Math.max(.69,skyU.night.value):skyU.night.value;
  // Interpolate the visual pose between 120 Hz tyre samples. This keeps
  // high-refresh screens smooth without changing time, grip or distance.
  const u=Math.min(1,stepDebt*120);
  trafficDebt=(trafficSample-1+u)/120;
  const px=priorPose.x+(c.x-priorPose.x)*u,py=priorPose.y+(c.y-priorPose.y)*u;
  const yaw=priorPose.angle+(c.angle-priorPose.angle)*u;
- car.position.set(-px,.101+roadHeight(px,py),py);
  const s=Math.sin(yaw),f=Math.cos(yaw);
- car.rotation.set(-Math.atan(roadSlope(px,py,s,f)),yaw,Math.atan(roadSlope(px,py,f,-s)),'YXZ');
+ if(nearHospital(px,py)){
+  // Follow both axle contacts, including when only one is on the slope.
+  const front=model.bike?.741:1.216,rear=model.bike?.741:1.062,span=front+rear;
+  const high=wheelHeight(px-s*front,py+f*front,c.lower),low=wheelHeight(px+s*rear,py-f*rear,c.lower);
+  car.position.set(-px,.101+(high*rear+low*front)/span,py);
+  car.rotation.set(-Math.atan2(high-low,span),yaw,Math.atan(driveGrade(px,py,f,-s,c.lower,model.bike?.19:.75)),'YXZ')
+ }else{
+  car.position.set(-px,.101+roadHeight(px,py),py);
+  car.rotation.set(-Math.atan(roadSlope(px,py,s,f)),yaw,Math.atan(roadSlope(px,py,f,-s)),'YXZ')
+ }
  const pitch=priorPose.pitch+(c.pitch-priorPose.pitch)*u,roll=priorPose.roll+(c.roll-priorPose.roll)*u;
- const steer=Math.tan(priorPose.steer+(c.steer-priorPose.steer)*u);
+ const rack=priorPose.steer+(c.steer-priorPose.steer)*u;
  const stop=c.brake>.08||touchDrive.hand||keys.has('Space');
  if(!drivePaused){
   if(model.bike){
@@ -572,10 +653,11 @@ function drivingFrame(dt){
  const age=c.impactAge;
  const impulse=age<.8&&!motionOff.matches?Math.min(1,c.impactLoss/13)*Math.exp(-age*6.8)*Math.sin(age*19):0;
  if(model.bike){
-  model.pose(Math.atan(steer),priorPose.spin+(c.spin-priorPose.spin)*u,roll,pitch,c,chaseLoad.at(u),bikeTuck.at(u),bikeKick.at(u),impulse)
+  model.pose(rack,priorPose.spin+(c.spin-priorPose.spin)*u,roll,pitch,c,chaseLoad.at(u),bikeTuck.at(u),bikeKick.at(u),impulse)
  }else{
   body.rotation.set(pitch,-impulse*c.impactTurn*.021,roll);
   body.position.set(-impulse*c.impactSide*.039,Math.abs(roll)*.12-impulse*.049,impulse*c.impactFront*.055);
+  const steer=Math.tan(rack);
   for(const w of Object.values(wheels)){
    w.spin.rotation.x=priorPose.spin+(c.spin-priorPose.spin)*u;
    if(w.front)w.steer.rotation.y=Math.atan(steer/(1-w.steer.position.x*steer/2.28))
