@@ -754,10 +754,6 @@ window.addEventListener('keydown',e=>{
   selectedLens=0;dirty=true;return
  }
  if(e.key==='/'){if(cleanView)frameOnly(false);e.preventDefault();setOpen(true);search.focus?.();return}
- if(e.code==='KeyF'){
-  if(!e.repeat){tween=null;setMouseLook(true);fly=!fly;showMode()}
-  e.preventDefault();return
- }
  if(e.code==='Space'&&e.target?.closest?.('button,a,input'))return;
  if(e.repeat&&!keys.has(e.code))return;
  if(!movement.has(e.code))return;

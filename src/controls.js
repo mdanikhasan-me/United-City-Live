@@ -38,10 +38,16 @@ tune(zoomKnob,'wheelSpeed',68);
 let touchOrbit=false;
 const pointers=new Map(),orbitDelta=new THREE.Vector2(),panDelta=new THREE.Vector2();
 const forward=new THREE.Vector3(),drift=new THREE.Vector3();
-let logZoom=0,lift=0,mouseLook=false,fly=false;
+let logZoom=0,lift=0,mouseLook=false,fly=false,looked=false;
+// The wheel sets the pace. Movement eases up to it and glides to a stop.
+let pace=1;
+const glide=new THREE.Vector3(),goal=new THREE.Vector3();
 function showMode(){
- $('lookHint').hidden=!mouseLook;
- $('lookHint').textContent=(fly?'Fly · F to walk':'Walk · F to fly')+' · E / Q or wheel for height · Esc to release'
+ const hint=$('lookHint');
+ looked||=mouseLook;
+ hint.hidden=!mouseLook&&(looked||driving||!matchMedia('(hover:hover) and (pointer:fine)').matches);
+ hint.textContent=mouseLook?'WASD move · Q E down, up · Shift faster · Wheel speed · Esc cursor'
+  :'Click the scene, then just move the mouse to look around'
 }
 const lookDelta=new THREE.Vector2();
 function setMouseLook(enabled){
@@ -49,19 +55,21 @@ function setMouseLook(enabled){
  if(mouseLook===enabled)return;
  mouseLook=enabled;lift=0;logZoom=0;
  if(enabled){
+  fly=true;
   orbitDelta.set(0,0);panDelta.set(0,0);
   if(canvas.requestPointerLock&&navigator.userActivation?.isActive){
-   try{canvas.requestPointerLock()?.catch(()=>{})}catch{}
+   // Browsers refuse for a moment after Esc. Stay on the cursor, ready for the next click.
+   try{canvas.requestPointerLock()?.catch(()=>{if(!keys.size)setMouseLook(false)})}catch{}
   }
  }else{
-  fly=false;
+  fly=false;glide.set(0,0,0);
   if(document.pointerLockElement===canvas)document.exitPointerLock()
  }
  canvas.style.cursor=enabled?'crosshair':'';
  showMode()
 }
 function stopInput(){
- setMouseLook(false);keys.clear();pointers.clear();orbitDelta.set(0,0);panDelta.set(0,0);logZoom=lift=0;
+ setMouseLook(false);keys.clear();pointers.clear();glide.set(0,0,0);orbitDelta.set(0,0);panDelta.set(0,0);logZoom=lift=0;
  for(const release of releaseSticks)release()
 }
 window.addEventListener('blur',stopInput);
@@ -73,14 +81,13 @@ canvas.addEventListener('pointerdown',e=>{
  if(e.button>2||pointers.size>=2)return;
  e.preventDefault();tween=null;
  if(mouseLook&&e.pointerType==='mouse'){
-  if(e.button===0&&document.pointerLockElement===canvas){stopInput();return}
   if(document.pointerLockElement===canvas)return
  }
  setMouseLook(false);
  if(canvas.hasPointerCapture?.(e.pointerId)===false&&e.isTrusted)canvas.setPointerCapture(e.pointerId);
  touchOrbit=e.pointerType==='touch';
  const level=cam.position.y-approachHeight(cam.position);
- pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,inPlace:level<6,pan:e.button===2||e.ctrlKey||e.metaKey||e.shiftKey,zoom:e.button===1})
+ pointers.set(e.pointerId,{x:e.clientX,y:e.clientY,click:e.pointerType==='mouse'&&e.button===0&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey,x0:e.clientX,y0:e.clientY,since:e.timeStamp,inPlace:level<6,pan:e.button===2||e.ctrlKey||e.metaKey||e.shiftKey,zoom:e.button===1})
 });
 canvas.addEventListener('pointermove',e=>{
  if(driving)return;
@@ -103,7 +110,7 @@ canvas.addEventListener('pointermove',e=>{
   panDelta.x+=dx;panDelta.y+=dy
  }else if(p.zoom)logZoom+=dy*.006;
  else if(p.inPlace){
-  const scale=touchOrbit?2.4:1.25;
+  const scale=touchOrbit?4.1:1.7;
   lookDelta.x+=dx*scale;lookDelta.y+=dy*scale
  }else{
   orbitDelta.x+=dx;orbitDelta.y+=dy
@@ -117,9 +124,12 @@ document.addEventListener('pointerlockchange',()=>{
  else if(document.pointerLockElement===canvas&&!mouseLook)document.exitPointerLock()
 });
 function releasePointer(e){
+ const held=pointers.get(e.pointerId);
  if(!pointers.delete(e.pointerId)||pointers.size)return;
  if(e.type!=='pointerup'){orbitDelta.set(0,0);lookDelta.set(0,0);panDelta.set(0,0);logZoom=0;return}
  if(touchOrbit)return;
+ // A plain click hands the mouse to the camera. A drag still orbits.
+ if(held.click&&e.timeStamp-held.since<350&&Math.hypot(e.clientX-held.x0,e.clientY-held.y0)<5){orbitDelta.set(0,0);setMouseLook(true);return}
  if(['KeyW','KeyA','KeyS','KeyD'].some(k=>keys.has(k)))setMouseLook(true)
 }
 for(const name of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,releasePointer);
@@ -128,8 +138,12 @@ canvas.addEventListener('wheel',e=>{
  tween=null;
  if(driving){followDistance=THREE.MathUtils.clamp(followDistance+e.deltaY*.004,5.8,10.5);return}
  const pixels=(e.deltaY||(e.shiftKey?e.deltaX:0))*(e.deltaMode===1?18:e.deltaMode===2?innerHeight:1);
+ if(mouseLook&&!e.ctrlKey){
+  pace=THREE.MathUtils.clamp(pace*Math.exp(-THREE.MathUtils.clamp(pixels,-240,240)*.0014*Number(zoomKnob.value)/68),.15,8);
+  logZoom=lift=0;return
+ }
  const increment=THREE.MathUtils.clamp(pixels*(e.ctrlKey?.004:.00125)*Number(zoomKnob.value)*.01,-.19,.19);
- if((mouseLook||e.shiftKey)&&!e.ctrlKey){
+ if(e.shiftKey&&!e.ctrlKey){
   logZoom=0;
   if(increment*lift>0)lift=0;
   const step=THREE.MathUtils.clamp(cam.position.y*.72,7,120);
@@ -140,9 +154,12 @@ canvas.addEventListener('wheel',e=>{
  if(increment*logZoom<0)logZoom=0;
  logZoom=THREE.MathUtils.clamp(logZoom+increment,-.68,.68)
 },{passive:false});
-function walking(){return keys.size||lookDelta.lengthSq()||moveStick.lengthSq()||lookStick.lengthSq()}
+function walking(){return keys.size||lookDelta.lengthSq()||glide.lengthSq()||moveStick.lengthSq()||lookStick.lengthSq()}
 function walkSpeed(){
- return !fly&&approachHeight(cam.position)>3?3.05:THREE.MathUtils.clamp(5.4+Math.max(0,cam.position.y-5)*.46,5.4,88)
+ const y=Math.max(0,cam.position.y);
+ // Quick over the rooftops, easy to place between buildings.
+ if(fly)return THREE.MathUtils.lerp(12,34,THREE.MathUtils.smoothstep(y,2,30))*(1+y/140)*pace;
+ return (approachHeight(cam.position)>3?3.05:THREE.MathUtils.clamp(5.4+Math.max(0,y-5)*.46,5.4,88))*pace
 }
 function walkCamera(dt){
  if(!walking()&&!orbitDelta.lengthSq()&&!panDelta.lengthSq()&&!logZoom&&!lift)return;
@@ -155,7 +172,7 @@ function walkCamera(dt){
  let yaw=Math.atan2(forward.x,forward.z),pitch=Math.asin(THREE.MathUtils.clamp(forward.y/radius,-1,1));
  const limit=THREE.MathUtils.clamp;
  if(orbiting){
-  const radians=3.8/Math.max(480,innerHeight)*(touchOrbit?.82:Number(sensitivityKnob.value)*.01);
+  const radians=3.8/Math.max(480,innerHeight)*(touchOrbit?.82:Number(sensitivityKnob.value)*.0075);
   yaw-=orbitDelta.x*blend*radians;
   pitch=limit(pitch-orbitDelta.y*blend*radians,-1.5703,1.5703);
   if(scroll)radius=limit(radius*Math.exp(scroll),2,865);
@@ -175,17 +192,23 @@ function walkCamera(dt){
   const turn=Number(keys.has('ArrowLeft'))-Number(keys.has('ArrowRight'))-lookStick.x;
   const tilt=Number(keys.has('ArrowUp'))-Number(keys.has('ArrowDown'))-lookStick.y;
   const looking=lookDelta.lengthSq()>0;
-  const sensitivity=Number(sensitivityKnob.value)*.000029;
-  lookDelta.clampLength(0,.34/sensitivity);
-  yaw+=turn*dt*1.65-lookDelta.x*sensitivity;
-  pitch=limit(pitch+tilt*dt*1.5-lookDelta.y*sensitivity,-1.5703,1.5703);
-  lookDelta.set(0,0);
+  const sensitivity=Number(sensitivityKnob.value)*.000017;
+  // Spread each mouse report over a few frames. The hand feels no delay, the
+  // view loses the steps.
+  lookDelta.clampLength(0,.68/sensitivity);
+  const settle=motionOff.matches?1:1-Math.exp(-dt/.030);
+  yaw+=turn*dt*1.65-lookDelta.x*settle*sensitivity;
+  pitch=limit(pitch+tilt*dt*1.5-lookDelta.y*settle*sensitivity,-1.5703,1.5703);
+  lookDelta.multiplyScalar(1-settle);if(lookDelta.lengthSq()<.02)lookDelta.set(0,0);
   const strafe=Number(keys.has('KeyD'))-Number(keys.has('KeyA'))+moveStick.x,ahead=Number(keys.has('KeyW'))-Number(keys.has('KeyS'))-moveStick.y;
-  const speed=walkSpeed()*(keys.has('ShiftLeft')||keys.has('ShiftRight')?2.5:1);
+  const speed=walkSpeed()*(keys.has('ShiftLeft')||keys.has('ShiftRight')?fly?3.8:2.5:1);
   const up=Number(keys.has('KeyE')||keys.has('Space'))-Number(keys.has('KeyQ')||keys.has('KeyC'));
   if(up)lift=0;
   const run=fly?ahead*Math.cos(pitch):ahead;
-  drift.set(Math.sin(yaw)*run-Math.cos(yaw)*strafe,up+(fly?ahead*Math.sin(pitch):0),Math.cos(yaw)*run+Math.sin(yaw)*strafe).clampLength(0,1).multiplyScalar(speed*dt);
+  goal.set(Math.sin(yaw)*run-Math.cos(yaw)*strafe,up+(fly?ahead*Math.sin(pitch):0),Math.cos(yaw)*run+Math.sin(yaw)*strafe).clampLength(0,1).multiplyScalar(speed);
+  if(motionOff.matches)glide.copy(goal);else glide.lerp(goal,1-Math.exp(-dt*9));
+  if(!goal.lengthSq()&&glide.lengthSq()<.0025)glide.set(0,0,0);
+  drift.copy(glide).multiplyScalar(dt);
   cam.position.add(drift);ctl.target.add(drift);
   if(turn||tilt||looking)ctl.target.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch)).multiplyScalar(radius).add(cam.position)
  }
@@ -196,3 +219,4 @@ function walkCamera(dt){
  }
  dirty=true
 }
+window.addEventListener('load',showMode);

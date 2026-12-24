@@ -74,7 +74,7 @@ On the **KTM 1290 Super Duke R**, you ride as a full character with a Dhaka Metr
 
 In **Drive**, select a vehicle and press **Continue**. Choose a starting point and press **Drive**. Tap a thumbnail, swipe across the scene or use the arrow keys to preview each choice. Enter confirms it and Escape returns to the previous step. Map data and model credits are in **Controls & credits** in the places menu.
 
-On desktop, use `WASD` to walk, `F` to fly, `E` and `Q` to move up or down, `/` to search all 112 views, `L` for Lively traffic, `N` for day and night, and `H` to hide the controls for clean shots.
+On desktop, click the scene once and move the mouse to look around, with no button held. `Esc` gives the cursor back. Use `WASD` to move, the wheel to go slower or faster, `Shift` for a burst of speed, `E` and `Q` to move up or down, `/` to search all 112 views, `L` for Lively traffic, `N` for day and night, and `H` to hide the controls for clean shots.
 
 While driving, use `WASD` or the arrow keys to steer and accelerate, drag the mouse to orbit around your vehicle, press `Space` for the handbrake, `B` for the horn, `C` to look behind you, `V` on the KTM for cockpit view, `R` to reset, and `Esc` to pause or exit. On a phone or tablet, slide the left thumb along the steering bar. The tall pedal accelerates. Hold the shorter pedal to brake and reverse. Hold the mirror to look back. Tap pause to change the KTM camera or reset the ride.
 
