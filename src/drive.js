@@ -204,7 +204,7 @@ function leaveCar(){
  readyTile?.image.close();readyTile=null;roadMap=null;
  chips.reset();
  dustWake.reset();
- driving=false;drivePaused=false;driveLook=null;setCockpit(false);model.car.visible=false;sound?.ctx.suspend();
+ driving=false;drivePaused=false;driveLook=null;showMode();setCockpit(false);model.car.visible=false;sound?.ctx.suspend();
  playerObstacle=null;document.body.classList.remove('racing');
  $('driveOptions').inert=$('pads').inert=false;clearDriveTouches();$('driveOptions').hidden=$('dash').hidden=$('driveMenu').hidden=true;
  $('driveLabel').textContent='Drive';$('driveToggle').setAttribute('aria-pressed','false');
@@ -292,7 +292,7 @@ async function enterCar(){
 
   if(loader.open)loader.close();
   viewBefore={eye:cam.position.clone(),target:ctl.target.clone(),fov:cam.fov,aspect:innerWidth/innerHeight,live,drawer:!drawer.hidden};
-  tween=null;resetDrive();driving=true;
+  tween=null;resetDrive();driving=true;showMode();
   if(!live)$('live').onclick();
   setOpen(false);document.body.classList.add('racing');
   $('dash').hidden=$('driveOptions').hidden=false;

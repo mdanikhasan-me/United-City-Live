@@ -58,9 +58,8 @@ try{
    console.log('Two-stick travel and direction change',travel,heading);
    assert(travel>.1);assert(heading>.02);
    await snap('Sticks');
-   await touch('touchEnd');await step();
-   assert.equal(await page.evaluate(()=>walking()),0);
-   await touch('touchStart',a);await touch('touchCancel');await step();assert.equal(await page.evaluate(()=>walking()),0);
+   await touch('touchEnd');await page.waitForFunction('walking()===0',null,{timeout:5000});
+   await touch('touchStart',a);await touch('touchCancel');await page.waitForFunction('walking()===0',null,{timeout:5000});
    await touch('touchStart',{x:200,y:411,id:1},{x:250,y:411,id:2});
    await touch('touchMove',{x:170,y:411,id:1},{x:290,y:411,id:2});await touch('touchEnd');await step();
    const zoom=await pose();assert(Math.abs(zoom[1]-post[1])>.1);
@@ -83,7 +82,8 @@ try{
    assert(Math.hypot(...from.map((n,i)=>n-to[i]))>.015,'Mouse-look should rotate with no buttons pressed');
    await page.keyboard.press('Escape');await step();assert(!await page.evaluate(()=>mouseLook));
    await page.keyboard.press('d');await step();await page.mouse.click(918,446);await step();
-   assert(!await page.evaluate(()=>mouseLook),'Click releases mouse look');
+   assert(await page.evaluate(()=>mouseLook),'Click keeps mouse look');
+   await page.evaluate(()=>stopInput());await step();assert(!await page.evaluate(()=>mouseLook||document.pointerLockElement===canvas));
    if(await page.locator('#drawer').isHidden())await page.locator('#choose').click();await page.locator('#help').click();assert(await page.locator('#guide').isVisible());const range=page.locator('#sensitivity');assert.equal(await range.inputValue(),'53');
    await range.focus();await page.keyboard.press('ArrowRight');assert.equal(await range.inputValue(),'54');
    await page.keyboard.press('ArrowLeft');assert.equal(await page.locator('#zoomRate').inputValue(),'68');

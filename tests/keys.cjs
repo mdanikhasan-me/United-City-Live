@@ -15,9 +15,9 @@ const url=process.env.UIU_URL||require('url').pathToFileURL(require('path').reso
    for(let bits=0;bits<128;bits++){
     const key=i=>Number(!!(bits&(1<<i)));
     keys.clear();codes.forEach((k,i)=>{if(key(i))keys.add(k)});
-    cam.position.set(0,20,0);ctl.target.set(0,20+Math.sin(pitch)*40,-Math.cos(pitch)*40);
+    glide.set(0,0,0);cam.position.set(0,20,0);ctl.target.set(0,20+Math.sin(pitch)*40,-Math.cos(pitch)*40);
     const a=key(0)-key(1),s=key(3)-key(2),u=key(4)-key(5);
-    const expected=new THREE.Vector3(s,u+(fly?Math.sin(pitch)*a:0),-a*(fly?Math.cos(pitch):1)).clampLength(0,1).multiplyScalar(dt*12.3*(key(6)?2.5:1));
+    const expected=new THREE.Vector3(s,u+(fly?Math.sin(pitch)*a:0),-a*(fly?Math.cos(pitch):1)).clampLength(0,1).multiplyScalar(dt*walkSpeed()*(key(6)?fly?3.8:2.5:1));
     expected.y+=20;walkCamera(dt);
     if(cam.position.distanceTo(expected)>.00001||Math.abs(cam.position.distanceTo(ctl.target)-40)>.00001)throw Error('key mix '+[bits,pitch,dt,mode]);
     checked++

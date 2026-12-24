@@ -8,7 +8,7 @@ const url=process.env.UIU_URL||require('url').pathToFileURL(require('path').reso
  const p=await browser.newPage({viewport:{width:1440,height:900}}),errors=[];
  p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,150))});
  await p.goto(url);await p.waitForFunction('document.getElementById("status").hidden');
- const pose=()=>p.evaluate(()=>({y:cam.position.y,heading:cam.getWorldDirection(new THREE.Vector3()).toArray(),distance:cam.position.distanceTo(ctl.target),look:mouseLook}));
+ const pose=()=>p.evaluate(()=>({y:cam.position.y,heading:cam.getWorldDirection(new THREE.Vector3()).toArray(),distance:cam.position.distanceTo(ctl.target),look:mouseLook,pace,fly}));
  const press=async(k,t)=>{await p.keyboard.down(k);await p.waitForTimeout(t);await p.keyboard.up(k);await p.waitForTimeout(70);return pose()};
  const preset=async()=>{await p.evaluate(()=>jump('Field approach',true));await p.waitForTimeout(150)};
  const sameAim=(a,b)=>{assert(Math.abs(a.distance-b.distance)<.001,'radius');a.heading.forEach((v,i)=>assert(Math.abs(v-b.heading[i])<.001,'direction'))};
@@ -18,11 +18,14 @@ const url=process.env.UIU_URL||require('url').pathToFileURL(require('path').reso
  console.log('Altitude',a.y,b.y,c.y);assert(b.y>a.y+.3 && c.y<b.y-.3,'E should lift and Q should descend');
  sameAim(a,b);sameAim(b,c);
  const d=await press('w',100);assert(d.look);
- await p.mouse.wheel(0,-120);await p.waitForTimeout(480);const e=await pose();
- await p.mouse.wheel(0,120);await p.waitForTimeout(480);const f=await pose();
- console.log('Wheel in mouse look',d.y,e.y,f.y);
- assert(e.y>d.y+.1&&f.y<e.y-.1);sameAim(d,e);sameAim(e,f);
- await p.mouse.move(820,282,{steps:8});await p.waitForTimeout(150);
+ assert(d.fly,'Mouse look starts in flight');
+ await p.waitForFunction('glide.lengthSq()===0');await p.waitForTimeout(80);const rest=await pose();
+ await p.mouse.wheel(0,-120);await p.waitForTimeout(200);const e=await pose();
+ await p.mouse.wheel(0,120);await p.waitForTimeout(200);const f=await pose();
+ console.log('Wheel in mouse look',rest.pace,e.pace,f.pace);
+ assert(e.pace>rest.pace*1.1&&Math.abs(f.pace-rest.pace)<.001,'Wheel sets the pace');
+ assert.equal(e.y,rest.y,'Wheel leaves the camera where it is');sameAim(rest,e);sameAim(e,f);
+ await p.mouse.move(820,182,{steps:8});await p.waitForTimeout(150);
  const up=await pose();assert(up.heading[1]>f.heading[1]+.1);
  await p.mouse.move(820,590,{steps:10});await p.waitForTimeout(150);
  const down=await pose();assert(down.heading[1]<up.heading[1]-.15);
@@ -34,11 +37,21 @@ const url=process.env.UIU_URL||require('url').pathToFileURL(require('path').reso
  const low=await press('ArrowDown',2700);assert(low.heading[1]<-.995);
  await p.evaluate(()=>jump('Waterfront',true));await p.waitForTimeout(180);
  const floor=await press('q',375);assert(Math.abs(floor.y-1.12)<.001);assert((await press('e',140)).y>1.35);
- await preset();await p.keyboard.press('f');await p.waitForTimeout(70);
- assert(await p.evaluate(()=>fly&&mouseLook));
- const start=await pose(),end=await press('w',180);
- assert(end.y<start.y-.14,'fly forward should descend along the view');
- await p.keyboard.press('f');const normal=await press('w',140);assert(Math.abs(normal.y-end.y)<.001);
+ // A click hands over the mouse. A drag must not.
+ await preset();await p.mouse.move(700,420);await p.mouse.down();await p.mouse.move(760,440,{steps:4});await p.mouse.up();await p.waitForTimeout(80);
+ assert(!(await pose()).look,'Drag kept the cursor');
+ await p.mouse.click(700,420);await p.waitForTimeout(120);
+ assert(await p.evaluate(()=>mouseLook&&document.pointerLockElement===canvas&&!$('lookHint').hidden),'Click starts mouse look');
+ await p.mouse.click(700,420);await p.waitForTimeout(80);assert((await pose()).look,'Only Esc releases the mouse');
+ await p.evaluate(()=>stopInput());await p.waitForTimeout(100);assert(!(await pose()).look);
+ // Movement eases in and glides out instead of starting and stopping dead.
+ await preset();const glided=await p.evaluate(async()=>{setMouseLook(true);const step=()=>new Promise(r=>requestAnimationFrame(r));keys.add('KeyD');await step();await step();const first=glide.length();for(let i=0;i<40;i++)await step();const full=glide.length();keys.clear();await step();await step();const after=glide.length();for(let i=0;i<90;i++)await step();return {first,full,after,end:glide.length()}});
+ console.log('Glide',glided);assert(glided.first<glided.full&&glided.after>0&&glided.after<glided.full&&glided.end===0);
+ await p.keyboard.press('Escape');await p.waitForTimeout(100);await p.evaluate(()=>stopInput());
+ // Mouse look always flies: forward follows the view.
+ await preset();const start=await pose(),end=await press('w',180);
+ assert(end.look&&end.fly&&end.y<start.y-.14,'Forward should follow the view');
+ await p.waitForFunction('glide.lengthSq()===0');const normal=await pose();
  await p.keyboard.press('Escape');await p.waitForTimeout(100);
  await p.locator('#c').focus();
  const space=await press('Space',180),lowC=await press('c',155);assert(space.y>normal.y+.2&&lowC.y<space.y-.2);
