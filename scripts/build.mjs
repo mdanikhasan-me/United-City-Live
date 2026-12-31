@@ -21,7 +21,7 @@ execFileSync(process.execPath,['tests/checkviewer.cjs'],{env:{...process.env,UIU
 
 // Clean stale hashed bundles so dist/ stays predictable for Pages and tests.
 for(const name of readdirSync('dist')){
- if(/^(?:three|world|drive|road|ktm)-[0-9a-f]{16}\.(?:js|json|glb)$/.test(name))rmSync('dist/'+name);
+ if(/^(?:app|three|world|drive|road|ktm)-[0-9a-f]{16}\.(?:css|js|json|glb)$/.test(name))rmSync('dist/'+name);
 }
 
 const pack=readFileSync('assets/930.json');
@@ -53,7 +53,12 @@ new vm.Script(worldJs);
 const worldPath='world-'+hash(Buffer.from(worldJs,'utf8'))+'.js';
 writeFileSync('dist/'+worldPath,worldJs);
 
+const appCss=readFileSync('.build/app-hosted.css','utf8');
+const cssPath='app-'+hash(Buffer.from(appCss,'utf8'))+'.css';
+writeFileSync('dist/'+cssPath,appCss);
+
 const hosted=readFileSync('.build/hosted.html','utf8')
+ .replace('APP_STYLE',cssPath)
  .replace('THREE_SCRIPT',threePath)
  .replace('WORLD_SCRIPT',worldPath);
 for(const entry of hosted.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(entry[1]);

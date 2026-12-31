@@ -29,12 +29,11 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: node tests/return-test.cjs && node tests/handling-test.cjs
-      - name: Publish the hosted 3D app, assets, and SEO files
+      - name: Publish canonical redirect to mdanikhasan.com/uiu-3d/
         run: |
           mkdir -p pages
-          cp dist/index.html dist/three-*.js dist/world-*.js dist/drive-*.json dist/road-*.json dist/ktm-*.glb pages/
-          cp dist/og-image.jpg dist/favicon.ico dist/favicon-32.png dist/favicon-48.png dist/apple-touch-icon.png dist/icon-192.png dist/icon-512.png dist/site.webmanifest dist/robots.txt dist/sitemap.xml dist/llms.txt dist/7f4c9a2e8b1d4063a5e7c9f1284b6d03.txt pages/
-          cp -r dist/media dist/previews pages/
+          cp seo/github-pages-redirect.html pages/index.html
+          cp seo/github-pages-redirect.html pages/404.html
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: pages

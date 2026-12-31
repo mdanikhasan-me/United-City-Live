@@ -4,10 +4,10 @@ const {chromium}=require('playwright-core');
 const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http');
 const offline=require('node:url').pathToFileURL(require('node:path').resolve('dist/UIU.html')).href;
 const requested=[];
-const mimeTypes={'.html':'text/html; charset=utf-8','.js':'application/javascript; charset=utf-8','.json':'application/json','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2','.ttf':'font/ttf','.ico':'image/x-icon','.jpg':'image/jpeg','.webmanifest':'application/manifest+json'};
+const mimeTypes={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'application/javascript; charset=utf-8','.json':'application/json','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2','.ttf':'font/ttf','.ico':'image/x-icon','.jpg':'image/jpeg','.webmanifest':'application/manifest+json'};
 const server=http.createServer((req,res)=>{
  const file=new URL(req.url,'http://localhost').pathname.slice(1)||'index.html';
- if(!/^(index\.html|(?:three|world)-[0-9a-f]{16}\.js|(?:road|drive|ktm)-[0-9a-f]{16}\.(?:glb|json)|media\/[A-Za-z0-9._-]+|favicon(?:-32|-48)?\.(?:ico|png)|apple-touch-icon\.png|icon-(?:192|512)\.png|site\.webmanifest|og-image\.jpg)$/.test(file))return res.writeHead(404).end();
+ if(!/^(index\.html|app-[0-9a-f]{16}\.css|(?:three|world)-[0-9a-f]{16}\.js|(?:road|drive|ktm)-[0-9a-f]{16}\.(?:glb|json)|media\/[A-Za-z0-9._-]+|favicon(?:-32|-48)?\.(?:ico|png)|apple-touch-icon\.png|icon-(?:192|512)\.png|site\.webmanifest|og-image\.jpg)$/.test(file))return res.writeHead(404).end();
  requested.push(file);
  const buf=fs.readFileSync('dist/'+file);
  const ext=file.slice(file.lastIndexOf('.'));
