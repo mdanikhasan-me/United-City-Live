@@ -16,7 +16,7 @@ An interactive 1:1 3D map of United International University (UIU) and United Ci
 </p>
 
 <p>
-  <a href="https://mdanikhasan-me.github.io/UIU-3D/">
+  <a href="https://mdanikhasan.com/uiu-3d/">
     <img src="https://img.shields.io/badge/Play_UIU_3D-Open_in_Browser-14B8A6?style=for-the-badge&logo=googlechrome&logoColor=white&labelColor=1E293B" alt="Play UIU 3D in browser" />
   </a>
   <a href="https://github.com/mdanikhasan-me/UIU-3D-Packs">
