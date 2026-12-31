@@ -2,7 +2,7 @@
 
 > Interactive 1:1 anime-style 3D open world of United International University (UIU) and United City in Dhaka, Bangladesh. Built in Three.js and JavaScript by MD Anik Hasan. Runs free in desktop and mobile browsers.
 
-- Live 3D world: https://mdanikhasan.com/uiu-3d/
+- Live 3D world: https://mdanikhasan-me.github.io/UIU-3D/
 - Case study and overview: https://mdanikhasan.com/work/uiu-3d/
 - Source code on GitHub: https://github.com/mdanikhasan-me/UIU-3D
 - Free Blender building models: https://github.com/mdanikhasan-me/UIU-3D-Packs
