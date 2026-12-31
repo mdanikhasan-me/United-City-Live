@@ -1,13 +1,33 @@
 const {chromium}=require('playwright-core');
 const assert=require('node:assert/strict'),fs=require('node:fs'),http=require('node:http');
 const html=fs.readFileSync('dist/index.html','utf8');
-const pack=html.match(/drive-[a-f0-9]{16}\.json/)[0],body=fs.readFileSync('dist/'+pack);
+const worldFile=html.match(/world-[a-f0-9]{16}\.js/)[0];
+const threeFile=html.match(/three-[a-f0-9]{16}\.js/)[0];
+const worldJs=fs.readFileSync('dist/'+worldFile,'utf8');
+const pack=worldJs.match(/drive-[a-f0-9]{16}\.json/)[0],body=fs.readFileSync('dist/'+pack);
 assert(!html.includes(body.toString().slice(0,1024)));
 assert.doesNotMatch(html,/dhaka-[a-f0-9]+\.bin/);
+assert.doesNotMatch(worldJs,/dhaka-[a-f0-9]+\.bin/);
+const mimeTypes={'.js':'application/javascript; charset=utf-8','.webp':'image/webp','.png':'image/png','.woff2':'font/woff2','.ttf':'font/ttf','.ico':'image/x-icon','.jpg':'image/jpeg','.webmanifest':'application/manifest+json'};
 let requests=0,finish;
 const server=http.createServer((req,res)=>{
- if(req.url==='/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(html)}
- if(req.url!=='/'+pack)return res.writeHead(404).end();
+ const urlPath=new URL(req.url,'http://localhost').pathname;
+ if(urlPath==='/'){res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});return res.end(html)}
+ if(urlPath==='/'+threeFile||urlPath==='/'+worldFile){
+  const buf=fs.readFileSync('dist'+urlPath);
+  res.writeHead(200,{'Content-Type':'application/javascript; charset=utf-8','Content-Length':buf.length});
+  return res.end(buf)
+ }
+ if(urlPath.startsWith('/media/')||/^\/(?:favicon|icon-|apple-touch|site\.webmanifest|og-image)/.test(urlPath)){
+  const filePath='dist'+urlPath;
+  if(fs.existsSync(filePath)){
+   const ext=urlPath.slice(urlPath.lastIndexOf('.'));
+   const buf=fs.readFileSync(filePath);
+   res.writeHead(200,{'Content-Type':mimeTypes[ext]||'application/octet-stream','Content-Length':buf.length});
+   return res.end(buf)
+  }
+ }
+ if(urlPath!=='/'+pack)return res.writeHead(404).end();
  requests++;
  if(requests===2)return res.writeHead(503).end();
  res.writeHead(200,{'Content-Type':'application/json','Content-Length':body.length,'Cache-Control':'public, max-age=31536000, immutable'});
@@ -24,7 +44,7 @@ const server=http.createServer((req,res)=>{
  const shot=async name=>{if(process.env.UIU_SHOTS)await p.screenshot({path:process.env.UIU_SHOTS+'/'+name+'.jpg',quality:95})};
  await p.goto('http://127.0.0.1:'+server.address().port+'/');
  await p.waitForFunction('statusEl.hidden');
- assert.equal(await p.getByRole('link',{name:'GitHub',exact:true}).getAttribute('href'),'https://github.com/mdanikhasan-me/United-City-Live');
+ assert.equal(await p.getByRole('link',{name:'GitHub',exact:true}).getAttribute('href'),'https://github.com/mdanikhasan-me/UIU-3D');
  assert.equal(requests,0);
  await p.click('#driveToggle');await p.click('#pickCar');await p.click('#advanceRide');await p.click('#fromGate');await p.click('#advanceRide');await p.waitForFunction("document.querySelector('#loadPercent').textContent==='43%'");
  assert(await p.evaluate(()=>!driving&&!model&&loader.open));

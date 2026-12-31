@@ -1,8 +1,8 @@
 <style>
-@font-face{font-family:Road;src:url(data:font/ttf;base64,DRIVE_TYPE) format('truetype');font-display:swap}
+@font-face{font-family:Road;src:url(DRIVE_TYPE_SRC) format('truetype');font-display:swap}
 /* DRIVE_LICENSE */
-@font-face{font-family:City;src:url(data:font/woff2;base64,CITY_FACE) format('woff2');font-weight:100 900;font-display:swap}
-@font-face{font-family:Marker;src:url(data:font/woff2;base64,BRUSH_FACE) format('woff2');font-display:swap}
+@font-face{font-family:City;src:url(CITY_FACE_SRC) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:Marker;src:url(BRUSH_FACE_SRC) format('woff2');font-display:swap}
 :root{--city:City,"Segoe UI",system-ui,sans-serif;--signal:#e4ff47}
 body.racing :is(header,.links,.pin,.sticks,#tools,#driveBar){display:none!important}
 #driveStarts,#driveLoad,#status,#dash{color:#fff;font-family:var(--city);-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
@@ -15,7 +15,7 @@ body.racing :is(header,.links,.pin,.sticks,#tools,#driveBar){display:none!import
 #driveStarts .switch:focus-visible span{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.32em}
 #driveStarts .switch:active{transform:scale(.98)}
 #startTitle{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.titleMark{display:inline-block;font:400 clamp(27px,2.83vw,74px)/1 Marker,cursive;text-transform:uppercase;letter-spacing:-.075em;transform:rotate(-5deg) skew(-6deg);text-shadow:1px 2px #080d1a;white-space:nowrap}
+.titleMark{display:inline-block;margin:0;font:400 clamp(27px,2.83vw,74px)/1 Marker,cursive;text-transform:uppercase;letter-spacing:-.075em;transform:rotate(-5deg) skew(-6deg);text-shadow:1px 2px #080d1a;white-space:nowrap}
 .titleMark em{font-style:normal;color:var(--signal)}
 .titleMark:after{content:"";position:absolute;top:94%;height:.24em;left:14%;right:-4%;background:currentColor;clip-path:polygon(0 68%,32% 12%,91% 0,100% 16%,71% 33%,91% 51%,42% 58%,15% 100%,24% 65%)}
 .gallery,.shot,.gallery:after,#driveLoad:after{position:absolute;inset:0;pointer-events:none}
@@ -65,7 +65,7 @@ body.racing :is(header,.links,.pin,.sticks,#tools,#driveBar){display:none!import
 #loadTrack{height:3px;background:#ffffff3d;margin-top:12px;overflow:hidden}
 #loadBar{height:100%;background:#fff}
 #driveLoad.failed #loadTrack{display:none}
-#status{display:flex;align-items:center;justify-content:flex-end;flex-direction:column;z-index:20;transform:none;gap:2.5dvh;padding:0 5vw max(10dvh,env(safe-area-inset-bottom));background:linear-gradient(0deg,#090d1c 0%,#0d1322c9 24%,#131b3321 68%),url(data:image/webp;base64,ENTRY_SCENE) 40% center/cover}
+#status{display:flex;align-items:center;justify-content:flex-end;flex-direction:column;z-index:20;transform:none;gap:2.5dvh;padding:0 5vw max(10dvh,env(safe-area-inset-bottom));background:linear-gradient(0deg,#090d1c 0%,#0d1322c9 24%,#131b3321 68%),url(ENTRY_SCENE_SRC) 40% center/cover}
 #status .titleMark{font-size:clamp(48px,min(14vw,16dvh),164px);text-shadow:.045em .065em #0a1021}
 #status small{margin-top:1.25em;font-size:clamp(14px,2dvh,22px);text-shadow:0 1px 4px #030715}
 #status:after{content:"";width:clamp(150px,29vw,480px);height:3px}
@@ -240,13 +240,13 @@ body.racing :is(header,.links,.pin,.sticks,#tools,#driveBar){display:none!import
 </style>
 <dialog id="driveStarts" aria-labelledby="startTitle">
  <div class="gallery" aria-hidden="true">
-  <img class="shot turbo" id="shot-car" src="data:image/webp;base64,CAR_SCENE" alt="">
-  <img class="shot duke" id="shot-bike" src="data:image/webp;base64,BIKE_SCENE" alt="">
-  <img class="shot bitumin" id="shot-gate" src="data:image/webp;base64,GATE_VIEW" alt="">
-  <img class="shot block" id="shot-north" src="data:image/webp;base64,NORTH_VIEW" alt="">
+  <img class="shot turbo" id="shot-car" src="CAR_SCENE_SRC" alt="">
+  <img class="shot duke" id="shot-bike" src="BIKE_SCENE_SRC" alt="">
+  <img class="shot bitumin" id="shot-gate" src="GATE_VIEW_SRC" alt="">
+  <img class="shot block" id="shot-north" src="NORTH_VIEW_SRC" alt="">
  </div>
  <div class="garageTop">
-  <span class="titleMark">United <em>City</em></span>
+  <span class="titleMark">UIU <em>3D</em></span>
   <h2 id="startTitle">Select vehicle</h2>
   <button id="cancelStart" aria-label="Close garage" title="Back to map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
  </div>
@@ -255,10 +255,10 @@ body.racing :is(header,.links,.pin,.sticks,#tools,#driveBar){display:none!import
    <div id="previewMake"></div><div id="previewName"></div>
   </div>
   <div id="machines">
-   <button id="pickCar" class="switch" aria-label="Porsche · 1975 911 Turbo" aria-pressed="true"><img alt="" src="data:image/webp;base64,TURBO_THUMB">
+   <button id="pickCar" class="switch" aria-label="Porsche · 1975 911 Turbo" aria-pressed="true"><img alt="" src="TURBO_THUMB_SRC">
     <span>Porsche</span>
    </button>
-   <button id="pickBike" class="switch" aria-label="KTM · V-twin 1290 Super Duke R" aria-pressed="false"><img alt="" src="data:image/webp;base64,DUKE_THUMB">
+   <button id="pickBike" class="switch" aria-label="KTM · V-twin 1290 Super Duke R" aria-pressed="false"><img alt="" src="DUKE_THUMB_SRC">
     <span>KTM</span>
    </button>
   </div>
@@ -277,7 +277,7 @@ body.racing :is(header,.links,.pin,.sticks,#tools,#driveBar){display:none!import
  </div>
 </dialog>
 <dialog id="driveLoad" aria-labelledby="loadTitle" aria-describedby="loadStatus">
- <div><span class="titleMark">United <em>City</em></span></div>
+ <div><span class="titleMark">UIU <em>3D</em></span></div>
  <div class="loadName"><small id="loadMake">Porsche</small><strong id="loadTitle">911 Turbo</strong><span id="loadGate"></span></div>
  <div id="loadingControls">
   <div><span id="loadPercent"></span><span id="loadStatus" role="status">Preparing your drive</span>

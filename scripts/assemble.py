@@ -101,14 +101,68 @@ viewer = viewer.replace('CANAL_DATA', text(assets/'canal.json')).replace('COMMUT
 viewer = viewer.replace('FLEET_PACK', "'"+encode('dhaka.bin')+"'")
 viewer = viewer.replace('CLOUD_VOLUME', base64.b64encode((build/'clouds.bin').read_bytes()).decode('ascii'))
 viewer = viewer.replace('DRIVE_EDGES', text(assets/'edges.json')).replace('/*MODEL*/', scene)
-drive = text(src/'drive.html').replace('DRIVE_TYPE', encode('BarlowCondensed-SemiBoldItalic.ttf'))
-drive = drive.replace('DRIVE_LICENSE', '\n'.join(text(assets/file) for file in ('Barlow-OFL.txt','Montserrat-OFL.txt','Marker-LICENSE.txt')))
-for token, file in [('CITY_FACE','montserrat.woff2'),('BRUSH_FACE','marker.woff2'),
-                    ('ENTRY_SCENE','madani-evening.webp'),('TURBO_THUMB','turbo-thumb.webp'),('DUKE_THUMB','duke-thumb.webp'),('CAR_SCENE','select-porsche.webp'),('BIKE_SCENE','select-ktm.webp'),
-                    ('GATE_VIEW','select-bitumin.webp'),('NORTH_VIEW','select-lblock.webp')]:
-    drive = drive.replace(token,encode(file))
-html = text(src/'ui.html').replace('<!--drive-->',drive)
-html += '\n<script>'+three+'</script>\n<script>\n'+viewer+'</script></body></html>'
-offline = html.replace('DUKE_SAMPLES',text(assets/'duke.json')).replace('ROAD_PACK','null').replace('CAR_ASSET',text(assets/'930.json')).replace('DRIVE_PACK','null').replace('BIKE_PACK',"'"+encode('ktm.glb')+"'")
+drive_base = text(src/'drive.html').replace('DRIVE_LICENSE', '\n'.join(text(assets/file) for file in ('Barlow-OFL.txt','Montserrat-OFL.txt','Marker-LICENSE.txt')))
+media_tokens = [
+    ('DRIVE_TYPE_SRC', 'BarlowCondensed-SemiBoldItalic.ttf', 'font/ttf'),
+    ('CITY_FACE_SRC', 'montserrat.woff2', 'font/woff2'),
+    ('BRUSH_FACE_SRC', 'marker.woff2', 'font/woff2'),
+    ('ENTRY_SCENE_SRC', 'madani-evening.webp', 'image/webp'),
+    ('TURBO_THUMB_SRC', 'turbo-thumb.webp', 'image/webp'),
+    ('DUKE_THUMB_SRC', 'duke-thumb.webp', 'image/webp'),
+    ('CAR_SCENE_SRC', 'select-porsche.webp', 'image/webp'),
+    ('BIKE_SCENE_SRC', 'select-ktm.webp', 'image/webp'),
+    ('GATE_VIEW_SRC', 'select-bitumin.webp', 'image/webp'),
+    ('NORTH_VIEW_SRC', 'select-lblock.webp', 'image/webp'),
+]
+crest_b64 = base64.b64encode((P('seo')/'crest.png').read_bytes()).decode('ascii')
+
+# Offline single-file viewer keeps all assets and scripts inline.
+drive_offline = drive_base
+for token, file, mime in media_tokens:
+    drive_offline = drive_offline.replace(token, f'data:{mime};base64,{encode(file)}')
+html_offline = text(src/'ui.html').replace('<!--hosted-head-->', '<link rel="icon" href="data:,">').replace('CREST_SRC', f'data:image/png;base64,{crest_b64}').replace('<!--drive-->', drive_offline)
+html_offline += '\n<script>'+three+'</script>\n<script>\n'+viewer+'</script></body></html>'
+offline = html_offline.replace('DUKE_SAMPLES',text(assets/'duke.json')).replace('ROAD_PACK','null').replace('CAR_ASSET',text(assets/'930.json')).replace('DRIVE_PACK','null').replace('BIKE_PACK',"'"+encode('ktm.glb')+"'")
 (build/'updated.html').write_text(offline,encoding='utf-8',newline='\n')
-(build/'hosted.html').write_text(html.replace('DUKE_SAMPLES','null').replace('CAR_ASSET','null'),encoding='utf-8',newline='\n')
+
+# Hosted web build keeps index.html tiny (~20 KB) for instant indexing and fast paint,
+# serving Three.js, the 3D world bundle, and media assets as external cacheable files.
+hosted_head = '''<link rel="canonical" href="https://mdanikhasan-me.github.io/UIU-3D/">
+<link rel="alternate" hreflang="en" href="https://mdanikhasan-me.github.io/UIU-3D/">
+<link rel="alternate" hreflang="x-default" href="https://mdanikhasan-me.github.io/UIU-3D/">
+<link rel="author" href="https://mdanikhasan.com/about/">
+<link rel="sitemap" type="application/xml" title="Sitemap" href="https://mdanikhasan-me.github.io/UIU-3D/sitemap.xml">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="favicon-48.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="manifest" href="site.webmanifest">
+<link rel="preload" as="image" href="media/madani-evening.webp">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="UIU 3D">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="UIU 3D — United International University Campus in 3D, Dhaka">
+<meta property="og:description" content="Explore United International University (UIU) and United City in 3D in your browser. 1:1 Dhaka world with 112 views, day/night, 78 vehicles, and driving.">
+<meta property="og:url" content="https://mdanikhasan-me.github.io/UIU-3D/">
+<meta property="og:image" content="https://mdanikhasan-me.github.io/UIU-3D/og-image.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="UIU 3D anime-style 1:1 model of United International University, Masjid Al Mustafa, and Madani Avenue in Dhaka">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@mdanikhasan_me">
+<meta name="twitter:creator" content="@mdanikhasan_me">
+<meta name="twitter:title" content="UIU 3D — United International University Campus in 3D, Dhaka">
+<meta name="twitter:description" content="Explore United International University (UIU) and United City in 3D in your browser. 1:1 Dhaka world with 112 views, day/night, 78 vehicles, and driving.">
+<meta name="twitter:image" content="https://mdanikhasan-me.github.io/UIU-3D/og-image.jpg">
+<meta name="twitter:image:alt" content="UIU 3D anime-style 1:1 model of United International University, Masjid Al Mustafa, and Madani Avenue in Dhaka">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://mdanikhasan-me.github.io/UIU-3D/#website","name":"UIU 3D","alternateName":["UIU Campus in 3D","United City Live","United International University 3D"],"url":"https://mdanikhasan-me.github.io/UIU-3D/","inLanguage":"en","author":{"@id":"https://mdanikhasan.com/#person"}},{"@type":["WebApplication","VideoGame"],"@id":"https://mdanikhasan-me.github.io/UIU-3D/#app","name":"UIU 3D — United International University Campus in 3D","alternateName":["UIU 3D","UIU Campus in 3D","United City Live","United International University 3D Map"],"url":"https://mdanikhasan-me.github.io/UIU-3D/","description":"Interactive 1:1 anime-style 3D open world of United International University (UIU) and United City along Madani Avenue in Dhaka, Bangladesh. Walk, fly, and drive through campus, Masjid Al Mustafa, United Medical College Hospital, Courtside, 112 views, day and night lighting, and 78 local Bangladeshi traffic vehicles in your browser.","image":{"@type":"ImageObject","url":"https://mdanikhasan-me.github.io/UIU-3D/og-image.jpg","width":1200,"height":630},"screenshot":["https://mdanikhasan-me.github.io/UIU-3D/og-image.jpg","https://mdanikhasan-me.github.io/UIU-3D/previews/campus-night.png","https://mdanikhasan-me.github.io/UIU-3D/previews/madani-avenue.png","https://mdanikhasan-me.github.io/UIU-3D/previews/porsche-day.png","https://mdanikhasan-me.github.io/UIU-3D/previews/ktm-rider.png"],"applicationCategory":"GameApplication","genre":["3D Campus Map","Open World","Driving Simulator"],"gamePlatform":"Web browser","operatingSystem":"Any","browserRequirements":"Requires JavaScript and WebGL","inLanguage":"en","isAccessibleForFree":true,"codeRepository":"https://github.com/mdanikhasan-me/UIU-3D","sameAs":["https://mdanikhasan.com/work/uiu-3d/","https://github.com/mdanikhasan-me/UIU-3D","https://github.com/mdanikhasan-me/UIU-3D-Packs","https://sketchfab.com/mdanikhasan"],"author":{"@type":"Person","@id":"https://mdanikhasan.com/#person","name":"MD Anik Hasan","alternateName":["Anik Hasan","Md. Anik Hasan","Sawlper","mdanikhasan-me"],"url":"https://mdanikhasan.com/about/","sameAs":["https://mdanikhasan.com/","https://github.com/mdanikhasan-me","https://sketchfab.com/mdanikhasan","https://www.linkedin.com/in/mdanikhasan-me/"]},"about":{"@type":"CollegeOrUniversity","name":"United International University","alternateName":"UIU","url":"https://www.uiu.ac.bd/","address":{"@type":"PostalAddress","streetAddress":"United City, Madani Avenue","addressLocality":"Dhaka","postalCode":"1212","addressCountry":"BD"}},"spatialCoverage":{"@type":"Place","name":"United City, Madani Avenue, Dhaka","geo":{"@type":"GeoCoordinates","latitude":23.7979,"longitude":90.4497}}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"MD Anik Hasan","item":"https://mdanikhasan.com/"},{"@type":"ListItem","position":2,"name":"UIU 3D Case Study","item":"https://mdanikhasan.com/work/uiu-3d/"},{"@type":"ListItem","position":3,"name":"UIU 3D","item":"https://mdanikhasan-me.github.io/UIU-3D/"}]}]}</script>'''
+
+drive_hosted = drive_base
+for token, file, _ in media_tokens:
+    drive_hosted = drive_hosted.replace(token, f'media/{file}')
+html_hosted = text(src/'ui.html').replace('<!--hosted-head-->', hosted_head).replace('CREST_SRC', 'media/crest.png').replace('<!--drive-->', drive_hosted)
+html_hosted += '\n<script src="THREE_SCRIPT"></script>\n<script src="WORLD_SCRIPT"></script></body></html>'
+(build/'hosted.html').write_text(html_hosted,encoding='utf-8',newline='\n')
+(build/'three-hosted.js').write_text(three,encoding='utf-8',newline='\n')
+(build/'world-hosted.js').write_text(viewer.replace('DUKE_SAMPLES','null').replace('CAR_ASSET','null'),encoding='utf-8',newline='\n')

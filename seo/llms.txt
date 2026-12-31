@@ -1,0 +1,30 @@
+# UIU 3D
+
+> Interactive 1:1 anime-style 3D open world of United International University (UIU) and United City in Dhaka, Bangladesh. Built in Three.js and JavaScript by MD Anik Hasan. Runs free in desktop and mobile browsers.
+
+- Live 3D world: https://mdanikhasan-me.github.io/UIU-3D/
+- Case study and overview: https://mdanikhasan.com/work/uiu-3d/
+- Source code on GitHub: https://github.com/mdanikhasan-me/UIU-3D
+- Free Blender building models: https://github.com/mdanikhasan-me/UIU-3D-Packs
+- Creator portfolio: https://mdanikhasan.com/
+- Creator Sketchfab models: https://sketchfab.com/mdanikhasan
+
+## What is inside UIU 3D
+
+UIU 3D recreates the United International University (UIU) campus and the surrounding United City area along Madani Avenue in Dhaka, Bangladesh.
+
+- Scale and layout: 1:1 browser 3D world following real roads, bridges, canal banks, and campus landmarks.
+- Hand-modeled buildings: United International University main building (with corridors, stair courts, and rooftops), Masjid Al Mustafa, United Medical College Hospital (including raised fountain drive and B1 ramps), A.K. Palace, United House, Unimart Metro, Courtside, and the karting circuit.
+- Saved views: 112 searchable camera positions across the campus and United City.
+- Bangladeshi traffic (Lively mode): 78 custom low-poly vehicles including CNGs, cycle rickshaws, city buses, UIU campus shuttles, AC coaches, trucks, pickups, vans, cars, and motorbikes.
+- Day and night lighting: volumetric clouds in daytime and lit UIU sign, building windows, minaret rings, headlights, and curved Madani Avenue streetlamps at night.
+- Drive mode: drive the 1975 Porsche 911 Turbo or ride the KTM 1290 Super Duke R (with first-person cockpit view) from Bitumin Gate on Madani Avenue or L Block Gate on 300 Feet Road, with custom vehicle physics, building collisions, and engine audio.
+- Free standalone 3D models: the handmade Blender files for UIU Main Building, Masjid Al Mustafa, and United Medical College Hospital are also published free in UIU 3D Packs (https://github.com/mdanikhasan-me/UIU-3D-Packs) and on Sketchfab (https://sketchfab.com/mdanikhasan).
+
+## Author
+
+MD Anik Hasan (Sawlper) is a software developer and computer science student at United International University in Bangladesh.
+- Website: https://mdanikhasan.com/
+- About: https://mdanikhasan.com/about/
+- GitHub: https://github.com/mdanikhasan-me
+- Sketchfab: https://sketchfab.com/mdanikhasan

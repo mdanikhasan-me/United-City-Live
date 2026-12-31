@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://mdanikhasan-me.github.io/UIU-3D/</loc>
+    <lastmod>2026-12-31</lastmod>
+    <image:image>
+      <image:loc>https://mdanikhasan-me.github.io/UIU-3D/og-image.jpg</image:loc>
+      <image:title>UIU 3D — United International University Campus and Masjid Al Mustafa in United City, Dhaka</image:title>
+      <image:caption>Daytime 1:1 anime-style 3D view of United International University (UIU), Masjid Al Mustafa, and Madani Avenue in Dhaka.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://mdanikhasan-me.github.io/UIU-3D/previews/campus-night.png</image:loc>
+      <image:title>UIU 3D Campus and Masjid Al Mustafa at Night</image:title>
+      <image:caption>Night mode in UIU 3D showing the red UIU sign, glowing campus windows, minaret rings, and streetlamps.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://mdanikhasan-me.github.io/UIU-3D/previews/madani-avenue.png</image:loc>
+      <image:title>Madani Avenue 3D Traffic near UIU in Dhaka</image:title>
+      <image:caption>Madani Avenue street view in UIU 3D with Bangladeshi CNGs, cycle rickshaws, motorbikes, and curved streetlamps.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://mdanikhasan-me.github.io/UIU-3D/previews/porsche-day.png</image:loc>
+      <image:title>Driving in UIU 3D Past Masjid Al Mustafa</image:title>
+      <image:caption>Driving the 1975 Porsche 911 Turbo past Masjid Al Mustafa alongside Dhaka traffic in UIU 3D.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://mdanikhasan-me.github.io/UIU-3D/previews/ktm-rider.png</image:loc>
+      <image:title>Riding a KTM 1290 Super Duke R in UIU 3D</image:title>
+      <image:caption>Riding the KTM 1290 Super Duke R past United International University and Masjid Al Mustafa in UIU 3D.</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://mdanikhasan-me.github.io/UIU-3D/previews/uiu-road.png</image:loc>
+      <image:title>UIU Road in 3D Leading to Campus</image:title>
+      <image:caption>Brick-paved UIU Road lined with palms and hedges leading toward United International University.</image:caption>
+    </image:image>
+  </url>
+</urlset>

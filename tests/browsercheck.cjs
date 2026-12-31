@@ -23,7 +23,7 @@ try{
   await step();await snap('Home');
   const repo=page.getByRole('link',{name:'GitHub',exact:true});
   assert(await repo.isVisible());
-  assert.equal(await repo.getAttribute('href'),'https://github.com/mdanikhasan-me/United-City-Live');
+  assert.equal(await repo.getAttribute('href'),'https://github.com/mdanikhasan-me/UIU-3D');
   const quick=async name=>{
    if(await page.locator('#drawer').isHidden())await page.locator('#choose').click();
    await page.locator('#shortcuts').getByText(name,{exact:true}).click();
